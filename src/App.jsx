@@ -124,6 +124,7 @@ export default function App() {
   const [profileStudioName, setProfileStudioName] = useState("");
   const [profileWhatsapp, setProfileWhatsapp] = useState("");
   const [profileSpecialty, setProfileSpecialty] = useState("");
+  const [profileBankInfo, setProfileBankInfo] = useState("");
   const [profileMsg, setProfileMsg] = useState("");
 
   const [myWorks, setMyWorks] = useState([]);
@@ -194,6 +195,7 @@ export default function App() {
       setProfileStudioName(myProfile.studio_name || "");
       setProfileWhatsapp(myProfile.whatsapp || "");
       setProfileSpecialty(myProfile.specialty || "");
+      setProfileBankInfo(myProfile.bank_info || "");
     }
   }, [myProfile]);
 
@@ -376,6 +378,7 @@ export default function App() {
         studio_name: profileStudioName.trim() || null,
         whatsapp: profileWhatsapp.trim(),
         specialty: profileSpecialty.trim() || null,
+        bank_info: profileBankInfo.trim() || null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", myProfile.id)
@@ -391,7 +394,7 @@ export default function App() {
 
     if (data) {
       setMyProfile(data);
-      setProfileMsg("Informations personnelles enregistrées !");
+      setProfileMsg("Informations personnelles et coordonnées bancaires enregistrées !");
       await fetchDirectory();
     }
   }
@@ -1032,11 +1035,12 @@ export default function App() {
           <div className="grid">
             {filteredPhotographers.map((p) => {
               const works = worksByPhotographer[p.id] || [];
-              const activeShopCount = p.is_available_now
-                ? photoSales.filter((s) => s.photographer_id === p.id && s.status !== "Vendu").length
-                : 0;
+              const activeShopPhotos = p.is_available_now
+                ? photoSales.filter((s) => s.photographer_id === p.id && s.status !== "Vendu")
+                : [];
               const cover =
                 works[0]?.image_url ||
+                activeShopPhotos[0]?.image_url ||
                 "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80";
               const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
@@ -1096,11 +1100,6 @@ export default function App() {
                       <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
                         À partir de ${p.starting_price} USD
                       </span>
-                      {activeShopCount > 0 && (
-                        <span className="meta-row">
-                          • {activeShopCount} {activeShopCount > 1 ? "photos" : "photo"} en boutique
-                        </span>
-                      )}
                     </div>
 
                     <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
@@ -1110,6 +1109,59 @@ export default function App() {
                     {p.address && (
                       <div className="meta-row">
                         <span>Adresse / Zone : {p.address}</span>
+                      </div>
+                    )}
+
+                    {activeShopPhotos.length > 0 && (
+                      <div
+                        style={{
+                          padding: "10px",
+                          borderRadius: "10px",
+                          background: "var(--surface-2)",
+                          border: "1px solid var(--border)",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                          <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                            Boutique active ({activeShopPhotos.length})
+                          </span>
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ padding: "3px 8px", fontSize: "0.75rem" }}
+                            onClick={() => navigateTo("photo_shop")}
+                          >
+                            Boutique
+                          </button>
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px" }}>
+                          {activeShopPhotos.slice(0, 2).map((sale) => (
+                            <div
+                              key={sale.id}
+                              style={{ cursor: "pointer" }}
+                              onClick={() => {
+                                setSelectedPhotographer(p);
+                                setBookingSent(false);
+                                setReviewMsg("");
+                              }}
+                            >
+                              <img
+                                src={sale.image_url}
+                                alt={sale.title}
+                                style={{
+                                  width: "100%",
+                                  height: "66px",
+                                  objectFit: "cover",
+                                  borderRadius: "6px",
+                                  display: "block",
+                                }}
+                              />
+                              <div style={{ fontSize: "0.75rem", marginTop: "4px", fontWeight: 600 }}>
+                                {sale.title} • ${sale.price}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
 
@@ -1251,7 +1303,7 @@ export default function App() {
               <div>
                 <h2>Boutique Photos — Images en vente par nos photographes</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Achetez des fichiers HD, tirages ou licences directement auprès des photographes via WhatsApp (MonCash / PayPal / accord direct).
+                  Achetez des fichiers HD, tirages ou licences par paiement direct bancaire ou confirmation sur WhatsApp.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -1311,7 +1363,7 @@ export default function App() {
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
+                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (paiement direct bancaire / confirmation).`
               );
 
               return (
@@ -1352,6 +1404,22 @@ export default function App() {
                         </span>
                       )}
                     </div>
+
+                    {owner?.bank_info && !isSold && (
+                      <div
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          background: "var(--surface-2)",
+                          border: "1px solid var(--border)",
+                          fontSize: "0.8rem",
+                          color: "var(--muted)",
+                          whiteSpace: "pre-line",
+                        }}
+                      >
+                        <strong>Paiement direct banque :</strong> {owner.bank_info}
+                      </div>
+                    )}
 
                     <div className="card-actions">
                       {cleanPhone && !isSold && (
@@ -1824,9 +1892,9 @@ export default function App() {
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
           <div className="dashboard-box">
-            <h2>Informations Personnelles & Profil</h2>
+            <h2>Informations Personnelles, Profil & Paiement Bancaire</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Modifiez votre nom, votre nom de studio, votre WhatsApp et votre spécialité.
+              Modifiez votre nom, votre studio, votre WhatsApp, votre spécialité et vos coordonnées pour le paiement direct par banque.
             </p>
 
             <form onSubmit={handleSavePersonalInfo} className="form-grid">
@@ -1868,6 +1936,18 @@ export default function App() {
                   value={profileSpecialty}
                   onChange={(e) => setProfileSpecialty(e.target.value)}
                   placeholder="Ex: Portrait, Studio, Événementiel, Mariage"
+                />
+              </div>
+
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Coordonnées bancaires / Paiement direct par banque (Banque, Compte, Titulaire)
+                </label>
+                <textarea
+                  rows={2}
+                  value={profileBankInfo}
+                  onChange={(e) => setProfileBankInfo(e.target.value)}
+                  placeholder="Ex: Unibank / Sogebank — Compte : XXXX — Titulaire : ..."
                 />
               </div>
 
@@ -2074,7 +2154,7 @@ export default function App() {
           <div className="dashboard-box">
             <h3>Mettre une image en vente (Boutique Photos)</h3>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec commande directe sur WhatsApp.
+              Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec paiement direct bancaire et confirmation sur WhatsApp.
             </p>
 
             <form onSubmit={handleCreatePhotoSale} className="form-grid">
@@ -2433,11 +2513,28 @@ export default function App() {
                   </button>
                 </div>
 
+                {selectedPhotographer.bank_info && (
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                      fontSize: "0.82rem",
+                      color: "var(--muted)",
+                      marginBottom: "12px",
+                      whiteSpace: "pre-line",
+                    }}
+                  >
+                    <strong>Paiement direct par banque :</strong> {selectedPhotographer.bank_info}
+                  </div>
+                )}
+
                 <div className="portfolio-mini-grid">
                   {suggestedShopPhotosForSelected.map((sale) => {
                     const cleanPhone = (selectedPhotographer.whatsapp || "").replace(/\D/g, "");
                     const waText = encodeURIComponent(
-                      `Bonjour ${selectedPhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
+                      `Bonjour ${selectedPhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (paiement direct bancaire).`
                     );
 
                     return (
