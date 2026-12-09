@@ -41,6 +41,7 @@ const POST_TYPE_LABELS = {
 export default function App() {
   const [session, setSession] = useState(null);
   const [view, setView] = useState("home");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [photographers, setPhotographers] = useState([]);
   const [worksByPhotographer, setWorksByPhotographer] = useState({});
   const [allWorks, setAllWorks] = useState([]);
@@ -683,6 +684,11 @@ export default function App() {
     await fetchDirectory();
   }
 
+  function navigateTo(nextView) {
+    setView(nextView);
+    setMenuOpen(false);
+  }
+
   const photographersById = {};
   photographers.forEach((p) => {
     photographersById[p.id] = p;
@@ -718,29 +724,43 @@ export default function App() {
     <div>
       <header className="navbar">
         <div className="container nav-inner">
-          <div className="logo" onClick={() => setView("home")}>
+          <span className="nav-spacer" aria-hidden="true" />
+
+          <div className="logo" onClick={() => navigateTo("home")}>
             Fotograf<span>Ayiti</span>
           </div>
 
-          <div className="nav-actions">
-            <button className="btn" onClick={() => setView("home")}>
+          <button
+            type="button"
+            className="burger-btn"
+            aria-label="Ouvrir ou fermer le menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            <span className="burger-bar" />
+            <span className="burger-bar" />
+            <span className="burger-bar" />
+          </button>
+
+          <div className={`nav-actions ${menuOpen ? "open" : ""}`}>
+            <button className="btn" onClick={() => navigateTo("home")}>
               Explorer les photographes
             </button>
-            <button className="btn" onClick={() => setView("works_by_category")}>
+            <button className="btn" onClick={() => navigateTo("works_by_category")}>
               Travaux par catégorie
             </button>
-            <button className="btn" onClick={() => setView("news")}>
+            <button className="btn" onClick={() => navigateTo("news")}>
               Nouvelles
             </button>
-            <button className="btn" onClick={() => setView("updates")}>
+            <button className="btn" onClick={() => navigateTo("updates")}>
               Actus & Appareils
             </button>
-            <button className="btn" onClick={() => setView("marketplace")}>
+            <button className="btn" onClick={() => navigateTo("marketplace")}>
               Matériel à vendre
             </button>
             {session ? (
               <>
-                <button className="btn btn-primary" onClick={() => setView("dashboard")}>
+                <button className="btn btn-primary" onClick={() => navigateTo("dashboard")}>
                   <Radio size={16} /> Mon Espace Live
                 </button>
                 <button
@@ -748,14 +768,14 @@ export default function App() {
                   title="Se déconnecter"
                   onClick={async () => {
                     await supabase.auth.signOut();
-                    setView("home");
+                    navigateTo("home");
                   }}
                 >
                   <LogOut size={16} />
                 </button>
               </>
             ) : (
-              <button className="btn btn-primary" onClick={() => setView("auth")}>
+              <button className="btn btn-primary" onClick={() => navigateTo("auth")}>
                 <Camera size={16} /> Espace Photographe
               </button>
             )}
@@ -1250,7 +1270,7 @@ export default function App() {
               </form>
             ) : (
               <div style={{ marginTop: "14px" }}>
-                <button className="btn btn-primary" onClick={() => setView("auth")}>
+                <button className="btn btn-primary" onClick={() => navigateTo("auth")}>
                   Se connecter pour vendre un matériel
                 </button>
               </div>
