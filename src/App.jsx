@@ -122,6 +122,13 @@ export default function App() {
   const [projectDetails, setProjectDetails] = useState("");
   const [bookingSent, setBookingSent] = useState(false);
 
+  const [reviewsByPhotographer, setReviewsByPhotographer] = useState({});
+  const [reviewName, setReviewName] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewMsg, setReviewMsg] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -169,6 +176,22 @@ export default function App() {
   }, [myProfile]);
 
   async function fetchDirectory() {
+    const { data: reviewsList } = await supabase
+      .from("photographer_reviews")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (reviewsList) {
+      const groupedReviews = {};
+      reviewsList.forEach((rev) => {
+        if (!groupedReviews[rev.photographer_id]) {
+          groupedReviews[rev.photographer_id] = [];
+        }
+        groupedReviews[rev.photographer_id].push(rev);
+      });
+      setReviewsByPhotographer(groupedReviews);
+    }
+
     const { data: photosList } = await supabase
       .from("photographers")
       .select("*")
@@ -481,6 +504,33 @@ export default function App() {
     }
   }
 
+  async function handleAddReview(e) {
+    e.preventDefault();
+    if (!selectedPhotographer) return;
+    setReviewMsg("");
+    setSubmittingReview(true);
+
+    const { error } = await supabase.from("photographer_reviews").insert({
+      photographer_id: selectedPhotographer.id,
+      client_name: reviewName.trim(),
+      rating: Number(reviewRating),
+      comment: reviewComment.trim(),
+    });
+
+    setSubmittingReview(false);
+
+    if (error) {
+      setReviewMsg(`Erreur : ${error.message}`);
+      return;
+    }
+
+    setReviewName("");
+    setReviewRating(5);
+    setReviewComment("");
+    setReviewMsg("Merci ! Votre avis est maintenant visible.");
+    await fetchDirectory();
+  }
+
   async function handleEditorialMediaUpload(e) {
     const files = Array.from(e.target.files || []);
     if (!files.length || !session?.user) return;
@@ -720,6 +770,10 @@ export default function App() {
     return true;
   });
 
+  const selectedReviews = selectedPhotographer
+    ? reviewsByPhotographer[selectedPhotographer.id] || []
+    : [];
+
   return (
     <div>
       <header className="navbar">
@@ -850,6 +904,13 @@ export default function App() {
               const waText = encodeURIComponent(
                 `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`
               );
+              const photographerReviews = reviewsByPhotographer[p.id] || [];
+              const avgRating = photographerReviews.length
+                ? (
+                    photographerReviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) /
+                    photographerReviews.length
+                  ).toFixed(1)
+                : null;
 
               return (
                 <article key={p.id} className="card">
@@ -877,9 +938,16 @@ export default function App() {
                           flexShrink: 0,
                         }}
                       />
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flex: 1 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flex: 1, gap: "8px" }}>
                         <h3>{p.studio_name || p.full_name}</h3>
-                        {p.is_verified && <CheckCircle size={18} color="#f59e0b" />}
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {avgRating && (
+                            <span className="meta-row">
+                              ★ {avgRating} ({photographerReviews.length})
+                            </span>
+                          )}
+                          {p.is_verified && <CheckCircle size={18} color="#f59e0b" />}
+                        </div>
                       </div>
                     </div>
 
@@ -909,6 +977,7 @@ export default function App() {
                         onClick={() => {
                           setSelectedPhotographer(p);
                           setBookingSent(false);
+                          setReviewMsg("");
                         }}
                       >
                         Voir travaux ({works.length}) & Réserver
@@ -999,6 +1068,7 @@ export default function App() {
                           onClick={() => {
                             setSelectedPhotographer(owner);
                             setBookingSent(false);
+                            setReviewMsg("");
                           }}
                         >
                           Profil & Réserver
@@ -2016,6 +2086,77 @@ export default function App() {
                 </button>
               </form>
             )}
+
+            <div style={{ marginTop: "24px", borderTop: "1px solid var(--border)", paddingTop: "18px" }}>
+              <h4 style={{ marginBottom: "12px" }}>
+                Avis des clients ({selectedReviews.length})
+              </h4>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "18px" }}>
+                {selectedReviews.length === 0 ? (
+                  <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                    Aucun avis pour le moment. Soyez le premier à partager votre expérience.
+                  </p>
+                ) : (
+                  selectedReviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      style={{
+                        padding: "12px",
+                        borderRadius: "10px",
+                        background: "var(--surface-2)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <strong>{rev.client_name}</strong>
+                        <span>{"★".repeat(rev.rating)}{"☆".repeat(5 - rev.rating)}</span>
+                      </div>
+                      <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "6px" }}>
+                        {rev.comment}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <h4 style={{ marginBottom: "10px" }}>Laisser un avis</h4>
+              <form onSubmit={handleAddReview} className="form-grid">
+                <input
+                  type="text"
+                  placeholder="Votre nom"
+                  value={reviewName}
+                  onChange={(e) => setReviewName(e.target.value)}
+                  required
+                />
+                <select
+                  value={reviewRating}
+                  onChange={(e) => setReviewRating(Number(e.target.value))}
+                >
+                  <option value={5}>★★★★★ (5/5 - Excellent)</option>
+                  <option value={4}>★★★★☆ (4/5 - Très bien)</option>
+                  <option value={3}>★★★☆☆ (3/5 - Bien)</option>
+                  <option value={2}>★★☆☆☆ (2/5 - Moyen)</option>
+                  <option value={1}>★☆☆☆☆ (1/5 - Insuffisant)</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Votre avis sur la prestation..."
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  required
+                  style={{ gridColumn: "1 / -1" }}
+                />
+                <button type="submit" className="btn btn-primary" disabled={submittingReview}>
+                  {submittingReview ? "Envoi..." : "Publier l'avis"}
+                </button>
+              </form>
+              {reviewMsg && (
+                <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "8px" }}>
+                  {reviewMsg}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}
