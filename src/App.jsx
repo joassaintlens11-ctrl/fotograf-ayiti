@@ -1,0 +1,2004 @@
+import React, { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+import {
+  Camera, MapPin, Phone, PlusCircle, LogOut,
+  CheckCircle, Send, Trash2, Radio
+} from "lucide-react";
+import "./styles.css";
+
+const HAITI_CITIES = [
+  "Port-au-Prince",
+  "Pétion-Ville",
+  "Delmas",
+  "Tabarre",
+  "Carrefour",
+  "Léogâne",
+  "Jacmel",
+  "Cap-Haïtien",
+  "Les Cayes",
+  "Gonaïves",
+  "Saint-Marc",
+  "Jérémie",
+  "Hinche",
+  "Fort-Liberté",
+  "Ouanaminthe",
+];
+
+const WORK_CATEGORIES = [
+  "Portrait",
+  "Mariage",
+  "Événementiel",
+  "Mode / Studio",
+  "Produit / Business",
+];
+
+const POST_TYPE_LABELS = {
+  portrait_photographe: "Photographe haïtien",
+  activite_recente: "Activité récente",
+  a_venir: "À venir",
+};
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [view, setView] = useState("home");
+  const [photographers, setPhotographers] = useState([]);
+  const [worksByPhotographer, setWorksByPhotographer] = useState({});
+  const [allWorks, setAllWorks] = useState([]);
+  const [visitorWorkCategory, setVisitorWorkCategory] = useState("Tous");
+  const [myWorkFilterCategory, setMyWorkFilterCategory] = useState("Tous");
+  const [gearUpdates, setGearUpdates] = useState([]);
+  const [marketItems, setMarketItems] = useState([]);
+  const [editorialPosts, setEditorialPosts] = useState([]);
+  const [myEditorialPosts, setMyEditorialPosts] = useState([]);
+  const [postFilter, setPostFilter] = useState("Tous");
+
+  const [marketCity, setMarketCity] = useState("");
+  const [marketCategory, setMarketCategory] = useState("Tous");
+  const [itemTitle, setItemTitle] = useState("");
+  const [itemCategory, setItemCategory] = useState("Boîtier");
+  const [itemCondition, setItemCondition] = useState("Bon état");
+  const [itemPrice, setItemPrice] = useState("");
+  const [itemCity, setItemCity] = useState("Port-au-Prince");
+  const [itemWhatsapp, setItemWhatsapp] = useState("");
+  const [itemDesc, setItemDesc] = useState("");
+  const [itemFile, setItemFile] = useState(null);
+  const [marketMsg, setMarketMsg] = useState("");
+  const [marketError, setMarketError] = useState("");
+  const [postingItem, setPostingItem] = useState(false);
+  const [updateCategory, setUpdateCategory] = useState("Tous");
+  const [selectedPhotographer, setSelectedPhotographer] = useState(null);
+
+  const [postTitle, setPostTitle] = useState("");
+  const [postType, setPostType] = useState("activite_recente");
+  const [writerName, setWriterName] = useState("");
+  const [mediaOutlet, setMediaOutlet] = useState("");
+  const [postCity, setPostCity] = useState("Port-au-Prince");
+  const [eventPostDate, setEventPostDate] = useState("");
+  const [postContent, setPostContent] = useState("");
+  const [postImageUrls, setPostImageUrls] = useState([]);
+  const [imageCredit, setImageCredit] = useState("");
+  const [publishNow, setPublishNow] = useState(true);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [savingPost, setSavingPost] = useState(false);
+  const [postMsg, setPostMsg] = useState("");
+  const [postError, setPostError] = useState("");
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [cityFilter, setCityFilter] = useState("");
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [city, setCity] = useState("Port-au-Prince");
+  const [authMsg, setAuthMsg] = useState("");
+  const [authSuccess, setAuthSuccess] = useState("");
+
+  const [myProfile, setMyProfile] = useState(null);
+  const [profileFullName, setProfileFullName] = useState("");
+  const [profileStudioName, setProfileStudioName] = useState("");
+  const [profileWhatsapp, setProfileWhatsapp] = useState("");
+  const [profileSpecialty, setProfileSpecialty] = useState("");
+  const [profileMsg, setProfileMsg] = useState("");
+
+  const [myWorks, setMyWorks] = useState([]);
+  const [myInquiries, setMyInquiries] = useState([]);
+  const [workTitle, setWorkTitle] = useState("");
+  const [workCategory, setWorkCategory] = useState("Portrait");
+  const [workFile, setWorkFile] = useState(null);
+  const [workMsg, setWorkMsg] = useState("");
+  const [workError, setWorkError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const [clientName, setClientName] = useState("");
+  const [clientWhatsapp, setClientWhatsapp] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [projectDetails, setProjectDetails] = useState("");
+  const [bookingSent, setBookingSent] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    fetchDirectory();
+
+    const realtimeChannel = supabase
+      .channel("public:photographers")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "photographers" },
+        () => {
+          fetchDirectory();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      listener.subscription.unsubscribe();
+      supabase.removeChannel(realtimeChannel);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (session?.user) {
+      loadMyDashboard(session.user.id, session.user.email);
+    } else {
+      setMyProfile(null);
+      setMyEditorialPosts([]);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (myProfile) {
+      setProfileFullName(myProfile.full_name || "");
+      setProfileStudioName(myProfile.studio_name || "");
+      setProfileWhatsapp(myProfile.whatsapp || "");
+      setProfileSpecialty(myProfile.specialty || "");
+    }
+  }, [myProfile]);
+
+  async function fetchDirectory() {
+    const { data: photosList } = await supabase
+      .from("photographers")
+      .select("*")
+      .order("is_available_now", { ascending: false })
+      .order("updated_at", { ascending: false });
+
+    const { data: worksList } = await supabase
+      .from("portfolio_works")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (photosList) setPhotographers(photosList);
+
+    const { data: updatesList } = await supabase
+      .from("gear_updates")
+      .select("*")
+      .order("published_at", { ascending: false });
+    if (updatesList) setGearUpdates(updatesList);
+
+    const { data: itemsList } = await supabase
+      .from("marketplace_items")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (itemsList) setMarketItems(itemsList);
+
+    const { data: postsList } = await supabase
+      .from("editorial_posts")
+      .select("*")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false });
+    if (postsList) setEditorialPosts(postsList);
+
+    if (worksList) {
+      setAllWorks(worksList);
+      const grouped = {};
+      worksList.forEach((w) => {
+        if (!grouped[w.photographer_id]) grouped[w.photographer_id] = [];
+        grouped[w.photographer_id].push(w);
+      });
+      setWorksByPhotographer(grouped);
+    }
+  }
+
+  async function loadMyDashboard(userId, userEmail = "") {
+    const { data: profile } = await supabase
+      .from("photographers")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profile) {
+      setMyProfile(profile);
+    } else {
+      const { data: created } = await supabase
+        .from("photographers")
+        .insert({
+          id: userId,
+          full_name: fullName || userEmail.split("@")[0] || "Photographe",
+          whatsapp: whatsapp || "",
+          current_city: city || "Port-au-Prince",
+          is_available_now: true,
+        })
+        .select()
+        .maybeSingle();
+      if (created) setMyProfile(created);
+    }
+
+    const { data: works } = await supabase
+      .from("portfolio_works")
+      .select("*")
+      .eq("photographer_id", userId)
+      .order("created_at", { ascending: false });
+    if (works) setMyWorks(works);
+
+    const { data: inquiries } = await supabase
+      .from("booking_inquiries")
+      .select("*")
+      .eq("photographer_id", userId)
+      .order("created_at", { ascending: false });
+    if (inquiries) setMyInquiries(inquiries);
+
+    const { data: ownPosts } = await supabase
+      .from("editorial_posts")
+      .select("*")
+      .eq("created_by", userId)
+      .order("created_at", { ascending: false });
+    if (ownPosts) setMyEditorialPosts(ownPosts);
+  }
+
+  async function handleAuth(e) {
+    e.preventDefault();
+    setAuthMsg("");
+    setAuthSuccess("");
+
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            whatsapp: whatsapp,
+            current_city: city,
+          },
+        },
+      });
+
+      if (error) return setAuthMsg(error.message);
+
+      setAuthSuccess(
+        `Un email de validation a été envoyé à ${email}. Cliquez sur le lien dans votre boîte mail pour confirmer votre compte, puis connectez-vous.`
+      );
+      setIsSignUp(false);
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        if (error.message.toLowerCase().includes("email not confirmed")) {
+          return setAuthMsg("Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).");
+        }
+        return setAuthMsg(error.message);
+      }
+      setView("dashboard");
+    }
+  }
+
+  async function updateLiveStatus(updates) {
+    if (!myProfile) return;
+    setSaving(true);
+    const payload = { ...updates, updated_at: new Date().toISOString() };
+    const { data, error } = await supabase
+      .from("photographers")
+      .update(payload)
+      .eq("id", myProfile.id)
+      .select()
+      .single();
+
+    if (!error && data) {
+      setMyProfile(data);
+      fetchDirectory();
+    }
+    setSaving(false);
+  }
+
+  async function handleSavePersonalInfo(e) {
+    e.preventDefault();
+    if (!myProfile) return;
+    setProfileMsg("");
+    setSaving(true);
+
+    const { data, error } = await supabase
+      .from("photographers")
+      .update({
+        full_name: profileFullName.trim() || myProfile.full_name,
+        studio_name: profileStudioName.trim() || null,
+        whatsapp: profileWhatsapp.trim(),
+        specialty: profileSpecialty.trim() || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", myProfile.id)
+      .select()
+      .single();
+
+    setSaving(false);
+
+    if (error) {
+      setProfileMsg(`Erreur : ${error.message}`);
+      return;
+    }
+
+    if (data) {
+      setMyProfile(data);
+      setProfileMsg("Informations personnelles enregistrées !");
+      await fetchDirectory();
+    }
+  }
+
+  async function handleUploadAvatar() {
+    if (!avatarFile || !myProfile) return;
+    setUploadingAvatar(true);
+
+    try {
+      const fileExt = avatarFile.name.split(".").pop();
+      const filePath = `${myProfile.id}/avatar-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("portfolios")
+        .upload(filePath, avatarFile, { upsert: true });
+
+      if (uploadError) {
+        alert(`Erreur upload photo de profil : ${uploadError.message}`);
+        return;
+      }
+
+      const { data: pubUrl } = supabase.storage
+        .from("portfolios")
+        .getPublicUrl(filePath);
+
+      const cacheBustedUrl = `${pubUrl.publicUrl}?t=${Date.now()}`;
+
+      const { data: updated, error: updateError } = await supabase
+        .from("photographers")
+        .update({
+          avatar_url: cacheBustedUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", myProfile.id)
+        .select()
+        .single();
+
+      if (updateError) {
+        alert(`Erreur mise à jour profil : ${updateError.message}`);
+        return;
+      }
+
+      if (updated) {
+        setMyProfile(updated);
+        setAvatarFile(null);
+        await fetchDirectory();
+        alert("Photo de profil enregistrée avec succès !");
+      }
+    } catch (err) {
+      alert(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function handleUploadWork(e) {
+    e.preventDefault();
+    setWorkMsg("");
+    setWorkError("");
+
+    if (!workFile || !myProfile) {
+      setWorkError("Sélectionnez une image avant de publier.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const fileExt = workFile.name.split(".").pop();
+      const filePath = `${myProfile.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("portfolios")
+        .upload(filePath, workFile);
+
+      if (uploadError) {
+        setWorkError(`Échec de l’envoi de l’image : ${uploadError.message}`);
+        return;
+      }
+
+      const { data: pubUrl } = supabase.storage
+        .from("portfolios")
+        .getPublicUrl(filePath);
+
+      const { error: insertError } = await supabase
+        .from("portfolio_works")
+        .insert({
+          photographer_id: myProfile.id,
+          title: workTitle || "Réalisation photo",
+          category: workCategory,
+          city_taken: myProfile.current_city,
+          image_url: pubUrl.publicUrl,
+        });
+
+      if (insertError) {
+        setWorkError(`Image envoyée mais erreur d’enregistrement : ${insertError.message}`);
+        return;
+      }
+
+      setWorkTitle("");
+      setWorkFile(null);
+      e.target.reset();
+      setWorkMsg("Photo ajoutée au portfolio avec succès !");
+      await loadMyDashboard(myProfile.id);
+      await fetchDirectory();
+    } catch (err) {
+      setWorkError(`Erreur réseau ou timeout : ${err.message || err}`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteWork(workId) {
+    await supabase.from("portfolio_works").delete().eq("id", workId);
+    loadMyDashboard(myProfile.id);
+    fetchDirectory();
+  }
+
+  async function handleSendInquiry(e) {
+    e.preventDefault();
+    if (!selectedPhotographer) return;
+
+    const { error } = await supabase.from("booking_inquiries").insert({
+      photographer_id: selectedPhotographer.id,
+      client_name: clientName,
+      client_whatsapp: clientWhatsapp,
+      event_city: selectedPhotographer.current_city,
+      event_date: eventDate || null,
+      project_details: projectDetails,
+    });
+
+    if (!error) {
+      setBookingSent(true);
+      setClientName("");
+      setClientWhatsapp("");
+      setEventDate("");
+      setProjectDetails("");
+    }
+  }
+
+  async function handleEditorialMediaUpload(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !session?.user) return;
+
+    setUploadingMedia(true);
+    setPostError("");
+
+    try {
+      const uploadedUrls = [];
+
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const filePath = `editorial/${session.user.id}/${Date.now()}-${i}-${cleanName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("portfolios")
+          .upload(filePath, file, { upsert: false });
+
+        if (uploadError) {
+          setPostError(`Erreur upload image/flyer (${file.name}) : ${uploadError.message}`);
+          return;
+        }
+
+        const { data: pubUrl } = supabase.storage
+          .from("portfolios")
+          .getPublicUrl(filePath);
+
+        if (pubUrl?.publicUrl) {
+          uploadedUrls.push(pubUrl.publicUrl);
+        }
+      }
+
+      setPostImageUrls((prev) => [...prev, ...uploadedUrls]);
+    } catch (err) {
+      setPostError(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = "";
+    }
+  }
+
+  function handleRemoveSelectedPostImage(urlToRemove) {
+    setPostImageUrls((prev) => prev.filter((url) => url !== urlToRemove));
+  }
+
+  async function handleCreateEditorialPost(e) {
+    e.preventDefault();
+    setPostMsg("");
+    setPostError("");
+
+    if (!session?.user) {
+      setPostError("Connectez-vous pour enregistrer ou soumettre une nouvelle.");
+      return;
+    }
+
+    setSavingPost(true);
+
+    try {
+      const trimmed = postContent.trim();
+      const summary =
+        trimmed.length > 180 ? `${trimmed.slice(0, 177).trim()}...` : trimmed;
+      const finalImages = postImageUrls.filter(Boolean);
+
+      const { error } = await supabase.from("editorial_posts").insert({
+        title: postTitle.trim(),
+        post_type: postType,
+        writer_name: writerName.trim(),
+        media_outlet: mediaOutlet.trim() || null,
+        city: postCity || null,
+        event_date: eventPostDate || null,
+        summary,
+        content: trimmed,
+        image_url: finalImages[0] || null,
+        image_urls: finalImages,
+        image_credit: imageCredit.trim() || null,
+        is_published: Boolean(publishNow),
+        created_by: session.user.id,
+      });
+
+      if (error) {
+        setPostError(`Erreur : ${error.message}`);
+        return;
+      }
+
+      setPostTitle("");
+      setWriterName("");
+      setMediaOutlet("");
+      setEventPostDate("");
+      setPostContent("");
+      setPostImageUrls([]);
+      setImageCredit("");
+      setPostMsg(
+        publishNow
+          ? "Nouvelle publiée dans l'espace Nouvelles !"
+          : "Brouillon enregistré en attente de publication admin."
+      );
+
+      await loadMyDashboard(session.user.id, session.user.email);
+      await fetchDirectory();
+    } catch (err) {
+      setPostError(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setSavingPost(false);
+    }
+  }
+
+  async function handleDeleteEditorialPost(postId) {
+    await supabase.from("editorial_posts").delete().eq("id", postId);
+    if (session?.user) {
+      await loadMyDashboard(session.user.id, session.user.email);
+    }
+    await fetchDirectory();
+  }
+
+  async function handleCreateMarketItem(e) {
+    e.preventDefault();
+    setMarketMsg("");
+    setMarketError("");
+
+    if (!session?.user) {
+      setMarketError("Connectez-vous pour publier un matériel.");
+      return;
+    }
+
+    const numericPrice = Number(itemPrice);
+    if (Number.isNaN(numericPrice) || numericPrice < 0) {
+      setMarketError("Entrez un prix valide en USD.");
+      return;
+    }
+
+    setPostingItem(true);
+
+    try {
+      let publicImageUrl = null;
+
+      if (itemFile) {
+        const fileExt = itemFile.name.split(".").pop();
+        const filePath = `marketplace/${session.user.id}/${Date.now()}.${fileExt}`;
+        const { error: uploadErr } = await supabase.storage
+          .from("portfolios")
+          .upload(filePath, itemFile);
+
+        if (uploadErr) {
+          setMarketError(`Erreur upload photo : ${uploadErr.message}`);
+          return;
+        }
+
+        const { data: pubUrl } = supabase.storage
+          .from("portfolios")
+          .getPublicUrl(filePath);
+        publicImageUrl = pubUrl.publicUrl;
+      }
+
+      const { error: insertErr } = await supabase
+        .from("marketplace_items")
+        .insert({
+          seller_id: session.user.id,
+          title: itemTitle.trim(),
+          category: itemCategory,
+          condition: itemCondition,
+          price: numericPrice,
+          city: itemCity,
+          whatsapp: itemWhatsapp.trim(),
+          description: itemDesc.trim(),
+          image_url: publicImageUrl,
+          status: "Disponible",
+        });
+
+      if (insertErr) {
+        setMarketError(`Erreur publication : ${insertErr.message}`);
+        return;
+      }
+
+      setItemTitle("");
+      setItemPrice("");
+      setItemWhatsapp("");
+      setItemDesc("");
+      setItemFile(null);
+      e.target.reset();
+      setMarketMsg("Votre matériel est maintenant en ligne !");
+      await fetchDirectory();
+    } catch (err) {
+      setMarketError(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setPostingItem(false);
+    }
+  }
+
+  async function handleToggleSold(item) {
+    const nextStatus = item.status === "Disponible" ? "Vendu" : "Disponible";
+    await supabase
+      .from("marketplace_items")
+      .update({ status: nextStatus })
+      .eq("id", item.id);
+    await fetchDirectory();
+  }
+
+  async function handleDeleteMarketItem(itemId) {
+    await supabase.from("marketplace_items").delete().eq("id", itemId);
+    await fetchDirectory();
+  }
+
+  const photographersById = {};
+  photographers.forEach((p) => {
+    photographersById[p.id] = p;
+  });
+
+  const filteredPhotographers = photographers.filter((p) => {
+    const matchesSearch =
+      p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.studio_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCity = cityFilter ? p.current_city === cityFilter : true;
+    const matchesLive = onlyAvailable ? p.is_available_now : true;
+    return matchesSearch && matchesCity && matchesLive;
+  });
+
+  const filteredVisitorWorks = allWorks.filter((w) =>
+    visitorWorkCategory === "Tous" ? true : w.category === visitorWorkCategory
+  );
+
+  const visibleMyWorks = myWorks.filter((w) =>
+    myWorkFilterCategory === "Tous" ? true : w.category === myWorkFilterCategory
+  );
+
+  const filteredEditorialPosts = editorialPosts.filter((post) => {
+    if (postFilter === "Tous") return true;
+    if (postFilter === "Photographes haïtiens") return post.post_type === "portrait_photographe";
+    if (postFilter === "Activités récentes") return post.post_type === "activite_recente";
+    if (postFilter === "À venir") return post.post_type === "a_venir";
+    return true;
+  });
+
+  return (
+    <div>
+      <header className="navbar">
+        <div className="container nav-inner">
+          <div className="logo" onClick={() => setView("home")}>
+            Fotograf<span>Ayiti</span>
+          </div>
+
+          <div className="nav-actions">
+            <button className="btn" onClick={() => setView("home")}>
+              Explorer les photographes
+            </button>
+            <button className="btn" onClick={() => setView("works_by_category")}>
+              Travaux par catégorie
+            </button>
+            <button className="btn" onClick={() => setView("news")}>
+              Nouvelles
+            </button>
+            <button className="btn" onClick={() => setView("updates")}>
+              Actus & Appareils
+            </button>
+            <button className="btn" onClick={() => setView("marketplace")}>
+              Matériel à vendre
+            </button>
+            {session ? (
+              <>
+                <button className="btn btn-primary" onClick={() => setView("dashboard")}>
+                  <Radio size={16} /> Mon Espace Live
+                </button>
+                <button
+                  className="btn"
+                  title="Se déconnecter"
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    setView("home");
+                  }}
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : (
+              <button className="btn btn-primary" onClick={() => setView("auth")}>
+                <Camera size={16} /> Espace Photographe
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {view === "home" && (
+        <main className="container">
+          <section className="hero">
+            <div
+              className="hero-bg"
+              style={{
+                backgroundImage:
+                  "url('https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1600&q=85')",
+              }}
+            />
+            <div className="hero-overlay" />
+            <div className="hero-content">
+              <div className="hero-badge">
+                <Radio size={14} /> Studio & Terrain • Haïti en Temps Réel
+              </div>
+              <h1>Trouvez un photographe disponible en temps réel en Haïti</h1>
+              <p>
+                Découvrez les portfolios des photographes par ville, vérifiez qui est sur place
+                en ce moment et contactez-les directement pour vos shootings et événements.
+              </p>
+            </div>
+          </section>
+
+          <div className="filters-bar">
+            <input
+              type="text"
+              placeholder="Nom, studio ou spécialité..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+
+            <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)}>
+              <option value="">Toutes les villes (Temps réel)</option>
+              {HAITI_CITIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                cursor: "pointer",
+                padding: "0 8px",
+              }}
+            >
+              <input
+                type="checkbox"
+                style={{ width: "auto" }}
+                checked={onlyAvailable}
+                onChange={(e) => setOnlyAvailable(e.target.checked)}
+              />
+              <span>Disponibles maintenant uniquement</span>
+            </label>
+          </div>
+
+          <div className="grid">
+            {filteredPhotographers.map((p) => {
+              const works = worksByPhotographer[p.id] || [];
+              const cover =
+                works[0]?.image_url ||
+                "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80";
+              const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
+              const waText = encodeURIComponent(
+                `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`
+              );
+
+              return (
+                <article key={p.id} className="card">
+                  <div className="card-cover">
+                    <img src={cover} alt={p.full_name} />
+                    <div className="live-badge">
+                      <span className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`} />
+                      {p.is_available_now ? "En ligne / Disponible" : "Occupé"}
+                    </div>
+                  </div>
+
+                  <div className="card-body">
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <img
+                        src={
+                          p.avatar_url ||
+                          "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=200&q=80"
+                        }
+                        alt={p.full_name}
+                        style={{
+                          width: "40px",
+                          height: "40px",
+                          borderRadius: "50%",
+                          objectFit: "cover",
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flex: 1 }}>
+                        <h3>{p.studio_name || p.full_name}</h3>
+                        {p.is_verified && <CheckCircle size={18} color="#f59e0b" />}
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                      <span className="city-pill">
+                        <MapPin size={14} /> Actuellement à : {p.current_city}
+                      </span>
+                      <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                        À partir de ${p.starting_price} USD
+                      </span>
+                    </div>
+
+                    <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                      {p.specialty} — {p.status_note}
+                    </p>
+
+                    {p.address && (
+                      <div className="meta-row">
+                        <span>Adresse / Zone : {p.address}</span>
+                      </div>
+                    )}
+
+                    <div className="card-actions">
+                      <button
+                        className="btn"
+                        style={{ flex: 1, justifyContent: "center" }}
+                        onClick={() => {
+                          setSelectedPhotographer(p);
+                          setBookingSent(false);
+                        }}
+                      >
+                        Voir travaux ({works.length}) & Réserver
+                      </button>
+
+                      {cleanPhone && (
+                        <a
+                          className="btn btn-whatsapp"
+                          href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Phone size={16} /> WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </main>
+      )}
+
+      {view === "works_by_category" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div className="dashboard-box" style={{ marginBottom: "24px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <h2>Travaux des photographes par catégorie</h2>
+                <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                  Explorez les styles et réalisations d’un même photographe ou de plusieurs photographes réunis par catégorie.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                {["Tous", ...WORK_CATEGORIES].map((cat) => (
+                  <button
+                    key={cat}
+                    className={`btn ${visitorWorkCategory === cat ? "btn-primary" : ""}`}
+                    onClick={() => setVisitorWorkCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid">
+            {filteredVisitorWorks.map((w) => {
+              const owner = photographersById[w.photographer_id];
+              const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
+              const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
+              const waText = encodeURIComponent(
+                `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`
+              );
+
+              return (
+                <article key={w.id} className="card">
+                  <div className="card-cover">
+                    <img src={w.image_url} alt={w.title} />
+                    <div className="live-badge">{w.category}</div>
+                  </div>
+
+                  <div className="card-body">
+                    <h3>{w.title}</h3>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                      <span className="city-pill">
+                        <MapPin size={14} /> {w.city_taken || owner?.current_city || "Haïti"}
+                      </span>
+                      <span className="meta-row">Par {ownerLabel}</span>
+                    </div>
+
+                    <div className="card-actions">
+                      {owner && (
+                        <button
+                          className="btn"
+                          style={{ flex: 1, justifyContent: "center" }}
+                          onClick={() => {
+                            setSelectedPhotographer(owner);
+                            setBookingSent(false);
+                          }}
+                        >
+                          Profil & Réserver
+                        </button>
+                      )}
+                      {cleanPhone && (
+                        <a
+                          className="btn btn-whatsapp"
+                          href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Phone size={16} /> WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </main>
+      )}
+
+      {view === "news" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div className="dashboard-box" style={{ marginBottom: "24px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <h2>Nouvelles & Médias — Photographie Haïtienne</h2>
+                <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                  Portraits de photographes haïtiens d’ici et d’ailleurs, activités récentes et événements à venir.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                {["Tous", "Photographes haïtiens", "Activités récentes", "À venir"].map((tab) => (
+                  <button
+                    key={tab}
+                    className={`btn ${postFilter === tab ? "btn-primary" : ""}`}
+                    onClick={() => setPostFilter(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid">
+            {filteredEditorialPosts.map((post) => {
+              const postImages =
+                Array.isArray(post.image_urls) && post.image_urls.length > 0
+                  ? post.image_urls
+                  : post.image_url
+                  ? [post.image_url]
+                  : [
+                      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
+                    ];
+
+              return (
+                <article key={post.id} className="card">
+                  <div className="card-cover">
+                    <img src={postImages[0]} alt={post.title} />
+                    <div className="live-badge">
+                      {POST_TYPE_LABELS[post.post_type] || "Nouvelle"}
+                    </div>
+                  </div>
+
+                  <div className="card-body">
+                    {postImages.length > 1 && (
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(3, 1fr)",
+                          gap: "6px",
+                        }}
+                      >
+                        {postImages.slice(1).map((imgUrl, idx) => (
+                          <img
+                            key={`${post.id}-img-${idx}`}
+                            src={imgUrl}
+                            alt={`${post.title} ${idx + 2}`}
+                            style={{
+                              width: "100%",
+                              height: "68px",
+                              objectFit: "cover",
+                              borderRadius: "6px",
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    <h3>{post.title}</h3>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                      {post.city && (
+                        <span className="city-pill">
+                          <MapPin size={14} /> {post.city}
+                        </span>
+                      )}
+                      {post.event_date && (
+                        <span className="meta-row">Date : {post.event_date}</span>
+                      )}
+                    </div>
+
+                    <p style={{ fontSize: "0.9rem", color: "var(--muted)", whiteSpace: "pre-line" }}>
+                      {post.content}
+                    </p>
+
+                    <div className="meta-row" style={{ marginTop: "4px" }}>
+                      <span>
+                        Rédaction : <strong>{post.writer_name}</strong>
+                        {post.media_outlet ? ` (${post.media_outlet})` : ""}
+                      </span>
+                    </div>
+
+                    {post.image_credit && (
+                      <div className="meta-row">
+                        <span>Crédit : {post.image_credit}</span>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </main>
+      )}
+
+      {view === "updates" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div className="dashboard-box" style={{ marginBottom: "24px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+              <div>
+                <h2>Nouveaux Appareils & Mises à Jour</h2>
+                <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                  Veille automatique conservée pour les visiteurs et les photographes.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                {["Tous", "Nouvel appareil", "Mise à jour"].map((cat) => (
+                  <button
+                    key={cat}
+                    className={`btn ${updateCategory === cat ? "btn-primary" : ""}`}
+                    onClick={() => setUpdateCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid">
+            {gearUpdates
+              .filter((u) => updateCategory === "Tous" || u.category === updateCategory)
+              .map((u) => (
+                <article key={u.id} className="card">
+                  <div className="card-cover">
+                    <img
+                      src={
+                        u.image_url ||
+                        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80"
+                      }
+                      alt={u.title}
+                    />
+                    <div className="live-badge">{u.category || "Nouvel appareil"}</div>
+                  </div>
+                  <div className="card-body">
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "center" }}>
+                      <h3>{u.title}</h3>
+                      {u.brand && <span className="city-pill">{u.brand}</span>}
+                    </div>
+                    <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{u.summary}</p>
+                    <div className="card-actions">
+                      {u.source_url && (
+                        <a
+                          href={u.source_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-primary"
+                          style={{ width: "100%", justifyContent: "center" }}
+                        >
+                          Lire l'annonce complète
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+          </div>
+        </main>
+      )}
+
+      {view === "marketplace" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div className="dashboard-box" style={{ marginBottom: "24px" }}>
+            <h2>Marketplace Matériel Photo</h2>
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+              Achetez ou vendez du matériel photo entre photographes et membres de la communauté en Haïti.
+            </p>
+
+            {session?.user ? (
+              <form onSubmit={handleCreateMarketItem} className="form-grid" style={{ marginTop: "18px" }}>
+                <input
+                  type="text"
+                  placeholder="Nom du matériel (ex: Canon EOS R6, Godox V1...)"
+                  value={itemTitle}
+                  onChange={(e) => setItemTitle(e.target.value)}
+                  required
+                />
+                <select value={itemCategory} onChange={(e) => setItemCategory(e.target.value)}>
+                  <option value="Boîtier">Boîtier</option>
+                  <option value="Objectif">Objectif</option>
+                  <option value="Éclairage / Flash">Éclairage / Flash</option>
+                  <option value="Trépied / Stabilisateur">Trépied / Stabilisateur</option>
+                  <option value="Accessoires">Accessoires</option>
+                </select>
+                <select value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
+                  <option value="Neuf">Neuf</option>
+                  <option value="Comme neuf">Comme neuf</option>
+                  <option value="Bon état">Bon état</option>
+                  <option value="Usage intensif">Usage intensif</option>
+                </select>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="Prix en USD (ex: 450)"
+                  value={itemPrice}
+                  onChange={(e) => setItemPrice(e.target.value)}
+                  required
+                />
+                <select value={itemCity} onChange={(e) => setItemCity(e.target.value)}>
+                  {HAITI_CITIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  placeholder="Votre WhatsApp (ex: 50937000000)"
+                  value={itemWhatsapp}
+                  onChange={(e) => setItemWhatsapp(e.target.value)}
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Description (état, accessoires inclus...)"
+                  value={itemDesc}
+                  onChange={(e) => setItemDesc(e.target.value)}
+                />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setItemFile(e.target.files?.[0] || null)}
+                />
+                <button type="submit" className="btn btn-primary" disabled={postingItem}>
+                  <PlusCircle size={16} /> {postingItem ? "Publication..." : "Publier l'annonce"}
+                </button>
+              </form>
+            ) : (
+              <div style={{ marginTop: "14px" }}>
+                <button className="btn btn-primary" onClick={() => setView("auth")}>
+                  Se connecter pour vendre un matériel
+                </button>
+              </div>
+            )}
+
+            {marketError && (
+              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>{marketError}</p>
+            )}
+            {marketMsg && (
+              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>{marketMsg}</p>
+            )}
+          </div>
+
+          <div className="filters-bar">
+            <select value={marketCategory} onChange={(e) => setMarketCategory(e.target.value)}>
+              <option value="Tous">Toutes les catégories</option>
+              <option value="Boîtier">Boîtier</option>
+              <option value="Objectif">Objectif</option>
+              <option value="Éclairage / Flash">Éclairage / Flash</option>
+              <option value="Trépied / Stabilisateur">Trépied / Stabilisateur</option>
+              <option value="Accessoires">Accessoires</option>
+            </select>
+
+            <select value={marketCity} onChange={(e) => setMarketCity(e.target.value)}>
+              <option value="">Toutes les villes</option>
+              {HAITI_CITIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid">
+            {marketItems
+              .filter((item) => (marketCategory === "Tous" || item.category === marketCategory) && (!marketCity || item.city === marketCity))
+              .map((item) => {
+                const cleanWa = (item.whatsapp || "").replace(/\D/g, "");
+                const isOwner = session?.user?.id === item.seller_id;
+                const waMsg = encodeURIComponent(
+                  `Bonjour, je suis intéressé par votre annonce sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`
+                );
+
+                return (
+                  <article key={item.id} className="card">
+                    <div className="card-cover">
+                      <img
+                        src={
+                          item.image_url ||
+                          "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80"
+                        }
+                        alt={item.title}
+                      />
+                      <div className="live-badge">{item.status || "Disponible"}</div>
+                    </div>
+
+                    <div className="card-body">
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                        <h3>{item.title}</h3>
+                        <strong>${item.price} USD</strong>
+                      </div>
+
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                        <span className="city-pill"><MapPin size={14} /> {item.city}</span>
+                        <span className="meta-row">{item.category} • {item.condition}</span>
+                      </div>
+
+                      {item.description && (
+                        <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{item.description}</p>
+                      )}
+
+                      <div className="card-actions">
+                        {cleanWa && item.status !== "Vendu" && (
+                          <a
+                            className="btn btn-whatsapp"
+                            style={{ flex: 1, justifyContent: "center" }}
+                            href={`https://wa.me/${cleanWa}?text=${waMsg}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Phone size={16} /> Contacter sur WhatsApp
+                          </a>
+                        )}
+
+                        {isOwner && (
+                          <>
+                            <button className="btn" onClick={() => handleToggleSold(item)}>
+                              {item.status === "Vendu" ? "Remettre dispo" : "Marquer vendu"}
+                            </button>
+                            <button className="btn" onClick={() => handleDeleteMarketItem(item.id)}>
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+          </div>
+        </main>
+      )}
+
+      {view === "auth" && (
+        <main className="container" style={{ maxWidth: "480px", padding: "48px 20px" }}>
+          <div className="dashboard-box">
+            <h2 style={{ marginBottom: "8px" }}>
+              {isSignUp ? "Créer un compte Photographe" : "Connexion Photographe"}
+            </h2>
+            <p style={{ color: "var(--muted)", marginBottom: "20px", fontSize: "0.9rem" }}>
+              Partagez vos réalisations et indiquez votre ville en temps réel aux clients.
+            </p>
+
+            <form onSubmit={handleAuth} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {isSignUp && (
+                <>
+                  <input
+                    type="text"
+                    placeholder="Votre nom complet ou nom de studio"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="text"
+                    placeholder="Numéro WhatsApp (ex: 50937000000)"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    required
+                  />
+                  <select value={city} onChange={(e) => setCity(e.target.value)}>
+                    {HAITI_CITIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+
+              <input
+                type="email"
+                placeholder="Adresse email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+              <input
+                type="password"
+                placeholder="Mot de passe"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+
+              {authMsg && <p style={{ color: "var(--red)", fontSize: "0.9rem" }}>{authMsg}</p>}
+              {authSuccess && <p style={{ color: "var(--green)", fontSize: "0.9rem" }}>{authSuccess}</p>}
+
+              <button type="submit" className="btn btn-primary" style={{ justifyContent: "center" }}>
+                {isSignUp ? "Créer mon profil photographe" : "Se connecter"}
+              </button>
+            </form>
+
+            <p
+              style={{ marginTop: "16px", textAlign: "center", cursor: "pointer", color: "var(--accent)" }}
+              onClick={() => {
+                setAuthMsg("");
+                setAuthSuccess("");
+                setIsSignUp(!isSignUp);
+              }}
+            >
+              {isSignUp ? "Déjà inscrit ? Se connecter" : "Pas encore de compte ? Créer un profil"}
+            </p>
+          </div>
+        </main>
+      )}
+
+      {view === "dashboard" && !myProfile && (
+        <main className="container" style={{ padding: "48px 20px" }}>
+          <div className="dashboard-box">
+            <p style={{ color: "var(--muted)" }}>Chargement de votre espace photographe...</p>
+          </div>
+        </main>
+      )}
+
+      {view === "dashboard" && myProfile && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div className="dashboard-box">
+            <h2>Informations Personnelles & Profil</h2>
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
+              Modifiez votre nom, votre nom de studio, votre WhatsApp et votre spécialité.
+            </p>
+
+            <form onSubmit={handleSavePersonalInfo} className="form-grid">
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Nom complet</label>
+                <input
+                  type="text"
+                  value={profileFullName}
+                  onChange={(e) => setProfileFullName(e.target.value)}
+                  placeholder="Votre nom complet"
+                  required
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Nom du studio</label>
+                <input
+                  type="text"
+                  value={profileStudioName}
+                  onChange={(e) => setProfileStudioName(e.target.value)}
+                  placeholder="Ex: MP Haïti Studio"
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Numéro WhatsApp</label>
+                <input
+                  type="text"
+                  value={profileWhatsapp}
+                  onChange={(e) => setProfileWhatsapp(e.target.value)}
+                  placeholder="Ex: 50937000000"
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Spécialité</label>
+                <input
+                  type="text"
+                  value={profileSpecialty}
+                  onChange={(e) => setProfileSpecialty(e.target.value)}
+                  placeholder="Ex: Portrait, Studio, Événementiel, Mariage"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving}
+                style={{ gridColumn: "1 / -1", justifyContent: "center" }}
+              >
+                {saving ? "Enregistrement..." : "Enregistrer mes informations"}
+              </button>
+            </form>
+
+            {profileMsg && (
+              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {profileMsg}
+              </p>
+            )}
+          </div>
+
+          <div className="dashboard-box">
+            <h2>Statut & Localisation en Temps Réel</h2>
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
+              Dès que vous changez votre ville ou votre disponibilité, les visiteurs le voient instantanément.
+            </p>
+
+            <div className="form-grid">
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Ville actuelle</label>
+                <select
+                  value={myProfile.current_city}
+                  onChange={(e) => updateLiveStatus({ current_city: e.target.value })}
+                >
+                  {HAITI_CITIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Disponibilité</label>
+                <select
+                  value={myProfile.is_available_now ? "true" : "false"}
+                  onChange={(e) => updateLiveStatus({ is_available_now: e.target.value === "true" })}
+                >
+                  <option value="true">Disponible maintenant (En direct)</option>
+                  <option value="false">Occupé / Indisponible</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Message rapide</label>
+                <input
+                  type="text"
+                  defaultValue={myProfile.status_note}
+                  onBlur={(e) => updateLiveStatus({ status_note: e.target.value })}
+                  placeholder="Ex: En shooting à Pétion-Ville jusqu'à 18h"
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Adresse / Quartier</label>
+                <input
+                  type="text"
+                  defaultValue={myProfile.address || ""}
+                  onBlur={(e) => updateLiveStatus({ address: e.target.value })}
+                  placeholder="Ex: Pétion-Ville, Rue Panaméricaine"
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Tarif de départ (USD)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  defaultValue={myProfile?.starting_price ?? 70}
+                  onBlur={(e) => {
+                    const val = Number(e.target.value);
+                    if (!Number.isNaN(val) && val >= 0) {
+                      updateLiveStatus({ starting_price: val });
+                    }
+                  }}
+                  placeholder="Ex: 70"
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                  Photo de profil
+                </label>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <img
+                    src={
+                      myProfile?.avatar_url ||
+                      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=200&q=80"
+                    }
+                    alt={myProfile?.full_name || "Photographe"}
+                    style={{
+                      width: "52px",
+                      height: "52px",
+                      borderRadius: "50%",
+                      objectFit: "cover",
+                      border: "2px solid var(--accent)",
+                    }}
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                    disabled={uploadingAvatar}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleUploadAvatar}
+                    disabled={!avatarFile || uploadingAvatar}
+                  >
+                    {uploadingAvatar ? "Enregistrement..." : "Enregistrer la photo de profil"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="dashboard-box">
+            <h3>Publier une photo dans mon portfolio</h3>
+            <form onSubmit={handleUploadWork} className="form-grid">
+              <input
+                type="text"
+                placeholder="Titre ou style de la photo (ex: Studio lumière douce)"
+                value={workTitle}
+                onChange={(e) => setWorkTitle(e.target.value)}
+                required
+              />
+              <select value={workCategory} onChange={(e) => setWorkCategory(e.target.value)}>
+                {WORK_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setWorkFile(e.target.files?.[0] || null)}
+                required
+              />
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                <PlusCircle size={16} /> {saving ? "Envoi..." : "Ajouter au portfolio"}
+              </button>
+            </form>
+
+            {workError && (
+              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {workError}
+              </p>
+            )}
+            {workMsg && (
+              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {workMsg}
+              </p>
+            )}
+
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "16px" }}>
+              {["Tous", ...WORK_CATEGORIES].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`btn ${myWorkFilterCategory === cat ? "btn-primary" : ""}`}
+                  onClick={() => setMyWorkFilterCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="portfolio-mini-grid">
+              {visibleMyWorks.map((w) => (
+                <div key={w.id} style={{ position: "relative" }}>
+                  <img src={w.image_url} alt={w.title} />
+                  <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "4px" }}>
+                    {w.title} • <strong>{w.category}</strong>
+                  </p>
+                  <button
+                    onClick={() => handleDeleteWork(w.id)}
+                    style={{
+                      position: "absolute",
+                      top: "6px",
+                      right: "6px",
+                      background: "rgba(0,0,0,0.75)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "4px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="dashboard-box">
+            <h3>Rédaction & Publication — Nouvelles / Activités / Flyers</h3>
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
+              Ajoutez le texte, le nom du rédacteur, une ou plusieurs photos ou un flyer, et le crédit.
+            </p>
+
+            <form onSubmit={handleCreateEditorialPost} className="form-grid">
+              <input
+                type="text"
+                placeholder="Titre de la nouvelle, du portrait ou de l'événement"
+                value={postTitle}
+                onChange={(e) => setPostTitle(e.target.value)}
+                required
+              />
+
+              <select value={postType} onChange={(e) => setPostType(e.target.value)}>
+                <option value="portrait_photographe">Photographe haïtien (d’ici ou d’ailleurs)</option>
+                <option value="activite_recente">Activité récente</option>
+                <option value="a_venir">À venir (Événement / Agenda)</option>
+              </select>
+
+              <input
+                type="text"
+                placeholder="Nom du rédacteur"
+                value={writerName}
+                onChange={(e) => setWriterName(e.target.value)}
+                required
+              />
+
+              <input
+                type="text"
+                placeholder="Média / Rubrique (optionnel)"
+                value={mediaOutlet}
+                onChange={(e) => setMediaOutlet(e.target.value)}
+              />
+
+              <select value={postCity} onChange={(e) => setPostCity(e.target.value)}>
+                {HAITI_CITIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+                <option value="Diaspora / International">Diaspora / International</option>
+              </select>
+
+              <input
+                type="date"
+                value={eventPostDate}
+                onChange={(e) => setEventPostDate(e.target.value)}
+              />
+
+              <textarea
+                rows={4}
+                placeholder="Texte complet de la nouvelle, informations sur le photographe ou détails de l'activité..."
+                value={postContent}
+                onChange={(e) => setPostContent(e.target.value)}
+                required
+                style={{ gridColumn: "1 / -1" }}
+              />
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                  Photo(s) de l'activité ou flyer (1 photo ou sélection multiple)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleEditorialMediaUpload}
+                  disabled={uploadingMedia}
+                />
+              </div>
+
+              <input
+                type="text"
+                placeholder="Crédit photo / flyer (ex: Photo : ... / Flyer : ...)"
+                value={imageCredit}
+                onChange={(e) => setImageCredit(e.target.value)}
+              />
+
+              {uploadingMedia && (
+                <p style={{ fontSize: "0.85rem", color: "var(--muted)", gridColumn: "1 / -1" }}>
+                  Envoi des images/flyers en cours...
+                </p>
+              )}
+
+              {postImageUrls.length > 0 && (
+                <div
+                  style={{
+                    gridColumn: "1 / -1",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "10px",
+                    alignItems: "center",
+                  }}
+                >
+                  {postImageUrls.map((url, idx) => (
+                    <div key={`${url}-${idx}`} style={{ position: "relative" }}>
+                      <img
+                        src={url}
+                        alt={`Aperçu ${idx + 1}`}
+                        style={{
+                          width: "120px",
+                          height: "90px",
+                          borderRadius: "8px",
+                          objectFit: "cover",
+                          display: "block",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSelectedPostImage(url)}
+                        title="Retirer cette image"
+                        style={{
+                          position: "absolute",
+                          top: "4px",
+                          right: "4px",
+                          background: "rgba(0,0,0,0.75)",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "6px",
+                          padding: "3px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  gridColumn: "1 / -1",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  style={{ width: "auto" }}
+                  checked={publishNow}
+                  onChange={(e) => setPublishNow(e.target.checked)}
+                />
+                <span>Publier immédiatement (Admin)</span>
+              </label>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={savingPost || uploadingMedia}
+                style={{ gridColumn: "1 / -1", justifyContent: "center" }}
+              >
+                <PlusCircle size={16} />{" "}
+                {savingPost
+                  ? "Enregistrement..."
+                  : publishNow
+                  ? "Publier la nouvelle"
+                  : "Enregistrer en brouillon"}
+              </button>
+            </form>
+
+            {postError && (
+              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {postError}
+              </p>
+            )}
+            {postMsg && (
+              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {postMsg}
+              </p>
+            )}
+
+            {myEditorialPosts.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "18px" }}>
+                {myEditorialPosts.map((p) => {
+                  const countPhotos =
+                    Array.isArray(p.image_urls) && p.image_urls.length > 0
+                      ? p.image_urls.length
+                      : p.image_url
+                      ? 1
+                      : 0;
+
+                  return (
+                    <div
+                      key={p.id}
+                      style={{
+                        padding: "12px",
+                        borderRadius: "10px",
+                        background: "var(--surface-2)",
+                        border: "1px solid var(--border)",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "12px",
+                      }}
+                    >
+                      <div>
+                        <strong>{p.title}</strong> —{" "}
+                        <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                          {POST_TYPE_LABELS[p.post_type] || p.post_type} • Rédacteur : {p.writer_name} •{" "}
+                          {countPhotos} {countPhotos > 1 ? "photos" : "photo"} •{" "}
+                          {p.is_published ? "Publié" : "Brouillon"}
+                        </span>
+                      </div>
+                      <button className="btn" onClick={() => handleDeleteEditorialPost(p.id)}>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="dashboard-box">
+            <h3>Demandes de prestations reçues ({myInquiries.length})</h3>
+            {myInquiries.length === 0 ? (
+              <p style={{ color: "var(--muted)", marginTop: "8px" }}>Aucune demande pour le moment.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "12px" }}>
+                {myInquiries.map((inq) => (
+                  <div
+                    key={inq.id}
+                    style={{
+                      padding: "12px",
+                      borderRadius: "10px",
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <strong>{inq.client_name}</strong> — WhatsApp : {inq.client_whatsapp} — Ville : {inq.event_city}
+                    {inq.event_date && <span> | Date : {inq.event_date}</span>}
+                    <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "4px" }}>
+                      {inq.project_details}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </main>
+      )}
+
+      {selectedPhotographer && (
+        <div className="modal-backdrop" onClick={() => setSelectedPhotographer(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+              <h2>{selectedPhotographer.studio_name || selectedPhotographer.full_name}</h2>
+              <button className="btn" onClick={() => setSelectedPhotographer(null)}>Fermer</button>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "16px" }}>
+              <span className="city-pill">
+                <MapPin size={14} /> Ville en direct : {selectedPhotographer.current_city}
+              </span>
+              {selectedPhotographer.address && (
+                <span className="btn" style={{ padding: "4px 10px", fontSize: "0.85rem" }}>
+                  Adresse : {selectedPhotographer.address}
+                </span>
+              )}
+            </div>
+
+            <h4 style={{ marginBottom: "10px" }}>Travaux récents</h4>
+            <div className="portfolio-mini-grid" style={{ marginBottom: "24px" }}>
+              {(worksByPhotographer[selectedPhotographer.id] || []).map((w) => (
+                <div key={w.id}>
+                  <img src={w.image_url} alt={w.title} />
+                  <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "4px" }}>
+                    {w.title} ({w.category})
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <h4>Contacter ce photographe pour un travail</h4>
+            {bookingSent ? (
+              <p style={{ color: "var(--green)", marginTop: "10px" }}>
+                Votre demande a bien été envoyée au photographe !
+              </p>
+            ) : (
+              <form onSubmit={handleSendInquiry} className="form-grid">
+                <input
+                  type="text"
+                  placeholder="Votre nom"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Votre numéro WhatsApp"
+                  value={clientWhatsapp}
+                  onChange={(e) => setClientWhatsapp(e.target.value)}
+                  required
+                />
+                <input
+                  type="date"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="Détails (type de shooting, lieu, heure...)"
+                  value={projectDetails}
+                  onChange={(e) => setProjectDetails(e.target.value)}
+                  required
+                />
+                <button type="submit" className="btn btn-primary">
+                  <Send size={16} /> Envoyer la demande
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
