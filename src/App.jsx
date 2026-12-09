@@ -75,10 +75,13 @@ export default function App() {
   const [postingItem, setPostingItem] = useState(false);
 
   const [saleFilterCategory, setSaleFilterCategory] = useState("Tous");
+  const [saleFilterFormat, setSaleFilterFormat] = useState("Tous");
+  const [saleFilterCity, setSaleFilterCity] = useState("");
   const [saleTitle, setSaleTitle] = useState("");
   const [saleCategory, setSaleCategory] = useState("Portrait");
   const [saleFormat, setSaleFormat] = useState("Fichier numérique HD");
   const [salePrice, setSalePrice] = useState("");
+  const [saleDesc, setSaleDesc] = useState("");
   const [saleFile, setSaleFile] = useState(null);
   const [postingSale, setPostingSale] = useState(false);
   const [saleMsg, setSaleMsg] = useState("");
@@ -546,7 +549,7 @@ export default function App() {
         .from("portfolios")
         .getPublicUrl(filePath);
 
-      const { error: insertError } = await supabase.from("photo_sales").insert({
+      const payload = {
         photographer_id: myProfile.id,
         title: saleTitle.trim(),
         category: saleCategory,
@@ -555,7 +558,12 @@ export default function App() {
         city: myProfile.current_city || "Port-au-Prince",
         image_url: pubUrl.publicUrl,
         status: "Disponible",
-      });
+      };
+      if (saleDesc.trim()) {
+        payload.description = saleDesc.trim();
+      }
+
+      const { error: insertError } = await supabase.from("photo_sales").insert(payload);
 
       if (insertError) {
         setSaleError(`Erreur enregistrement : ${insertError.message}`);
@@ -564,6 +572,7 @@ export default function App() {
 
       setSaleTitle("");
       setSalePrice("");
+      setSaleDesc("");
       setSaleFile(null);
       e.target.reset();
       setSaleMsg("Votre image est maintenant mise en vente sur le site !");
@@ -573,6 +582,15 @@ export default function App() {
     } finally {
       setPostingSale(false);
     }
+  }
+
+  async function handleTogglePhotoSaleStatus(sale) {
+    const nextStatus = sale.status === "Disponible" ? "Vendu" : "Disponible";
+    await supabase
+      .from("photo_sales")
+      .update({ status: nextStatus })
+      .eq("id", sale.id);
+    await fetchDirectory();
   }
 
   async function handleDeletePhotoSale(saleId) {
@@ -860,9 +878,12 @@ export default function App() {
     myWorkFilterCategory === "Tous" ? true : w.category === myWorkFilterCategory
   );
 
-  const filteredPhotoSales = photoSales.filter((s) =>
-    saleFilterCategory === "Tous" ? true : s.category === saleFilterCategory
-  );
+  const filteredPhotoSales = photoSales.filter((s) => {
+    const matchesCat = saleFilterCategory === "Tous" || s.category === saleFilterCategory;
+    const matchesFmt = saleFilterFormat === "Tous" || s.format_type === saleFilterFormat;
+    const matchesCity = !saleFilterCity || s.city === saleFilterCity;
+    return matchesCat && matchesFmt && matchesCity;
+  });
 
   const filteredEditorialPosts = editorialPosts.filter((post) => {
     if (postFilter === "Tous") return true;
@@ -1213,7 +1234,7 @@ export default function App() {
               <div>
                 <h2>Boutique Photos — Images en vente par nos photographes</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Achetez directement des fichiers HD, tirages ou licences photo auprès des photographes de la plateforme.
+                  Achetez des fichiers HD, tirages ou licences directement auprès des photographes via WhatsApp (MonCash / PayPal / accord direct).
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -1230,12 +1251,29 @@ export default function App() {
             </div>
           </div>
 
+          <div className="filters-bar">
+            <select value={saleFilterFormat} onChange={(e) => setSaleFilterFormat(e.target.value)}>
+              <option value="Tous">Tous les formats</option>
+              {PHOTO_SALE_FORMATS.map((fmt) => (
+                <option key={fmt} value={fmt}>{fmt}</option>
+              ))}
+            </select>
+
+            <select value={saleFilterCity} onChange={(e) => setSaleFilterCity(e.target.value)}>
+              <option value="">Toutes les villes</option>
+              {HAITI_CITIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid">
             {filteredPhotoSales.map((sale) => {
               const owner = photographersById[sale.photographer_id];
               const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const isOwner = session?.user?.id === sale.photographer_id;
+              const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
                 `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
               );
@@ -1244,11 +1282,16 @@ export default function App() {
                 <article key={sale.id} className="card">
                   <div className="card-cover">
                     <img src={sale.image_url} alt={sale.title} />
-                    <div className="live-badge">${sale.price} USD</div>
+                    <div className="live-badge">
+                      {isSold ? "Vendu" : `$${sale.price} USD`}
+                    </div>
                   </div>
 
                   <div className="card-body">
-                    <h3>{sale.title}</h3>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <h3>{sale.title}</h3>
+                      {!isSold && <strong>${sale.price} USD</strong>}
+                    </div>
 
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                       <span className="city-pill">
@@ -1259,12 +1302,18 @@ export default function App() {
                       </span>
                     </div>
 
+                    {sale.description && (
+                      <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                        {sale.description}
+                      </p>
+                    )}
+
                     <div className="meta-row">
                       <span>Par {ownerLabel}</span>
                     </div>
 
                     <div className="card-actions">
-                      {cleanPhone && (
+                      {cleanPhone && !isSold && (
                         <a
                           className="btn btn-whatsapp"
                           style={{ flex: 1, justifyContent: "center" }}
@@ -1276,13 +1325,22 @@ export default function App() {
                         </a>
                       )}
                       {isOwner && (
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() => handleDeletePhotoSale(sale.id)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleTogglePhotoSaleStatus(sale)}
+                          >
+                            {isSold ? "Remettre dispo" : "Marquer vendu"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleDeletePhotoSale(sale.id)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -2006,12 +2064,23 @@ export default function App() {
                 required
               />
               <input
+                type="text"
+                placeholder="Détails (résolution, dimensions, usage...)"
+                value={saleDesc}
+                onChange={(e) => setSaleDesc(e.target.value)}
+              />
+              <input
                 type="file"
                 accept="image/*"
                 onChange={(e) => setSaleFile(e.target.files?.[0] || null)}
                 required
               />
-              <button type="submit" className="btn btn-primary" disabled={postingSale}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={postingSale}
+                style={{ gridColumn: "1 / -1", justifyContent: "center" }}
+              >
                 <PlusCircle size={16} /> {postingSale ? "Publication..." : "Mettre l'image en vente"}
               </button>
             </form>
