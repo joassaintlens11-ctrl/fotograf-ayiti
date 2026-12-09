@@ -32,6 +32,12 @@ const WORK_CATEGORIES = [
   "Produit / Business",
 ];
 
+const PHOTO_SALE_FORMATS = [
+  "Fichier numérique HD",
+  "Tirage photo (Print)",
+  "Licence / Presse",
+];
+
 const POST_TYPE_LABELS = {
   portrait_photographe: "Photographe haïtien",
   activite_recente: "Activité récente",
@@ -49,6 +55,7 @@ export default function App() {
   const [myWorkFilterCategory, setMyWorkFilterCategory] = useState("Tous");
   const [gearUpdates, setGearUpdates] = useState([]);
   const [marketItems, setMarketItems] = useState([]);
+  const [photoSales, setPhotoSales] = useState([]);
   const [editorialPosts, setEditorialPosts] = useState([]);
   const [myEditorialPosts, setMyEditorialPosts] = useState([]);
   const [postFilter, setPostFilter] = useState("Tous");
@@ -66,6 +73,17 @@ export default function App() {
   const [marketMsg, setMarketMsg] = useState("");
   const [marketError, setMarketError] = useState("");
   const [postingItem, setPostingItem] = useState(false);
+
+  const [saleFilterCategory, setSaleFilterCategory] = useState("Tous");
+  const [saleTitle, setSaleTitle] = useState("");
+  const [saleCategory, setSaleCategory] = useState("Portrait");
+  const [saleFormat, setSaleFormat] = useState("Fichier numérique HD");
+  const [salePrice, setSalePrice] = useState("");
+  const [saleFile, setSaleFile] = useState(null);
+  const [postingSale, setPostingSale] = useState(false);
+  const [saleMsg, setSaleMsg] = useState("");
+  const [saleError, setSaleError] = useState("");
+
   const [updateCategory, setUpdateCategory] = useState("Tous");
   const [selectedPhotographer, setSelectedPhotographer] = useState(null);
 
@@ -216,6 +234,12 @@ export default function App() {
       .select("*")
       .order("created_at", { ascending: false });
     if (itemsList) setMarketItems(itemsList);
+
+    const { data: salesList } = await supabase
+      .from("photo_sales")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (salesList) setPhotoSales(salesList);
 
     const { data: postsList } = await supabase
       .from("editorial_posts")
@@ -480,6 +504,80 @@ export default function App() {
     await supabase.from("portfolio_works").delete().eq("id", workId);
     loadMyDashboard(myProfile.id);
     fetchDirectory();
+  }
+
+  async function handleCreatePhotoSale(e) {
+    e.preventDefault();
+    setSaleMsg("");
+    setSaleError("");
+
+    if (!session?.user || !myProfile) {
+      setSaleError("Connectez-vous en tant que photographe pour mettre une image en vente.");
+      return;
+    }
+
+    if (!saleFile) {
+      setSaleError("Sélectionnez l'image à mettre en vente.");
+      return;
+    }
+
+    const numericPrice = Number(salePrice);
+    if (Number.isNaN(numericPrice) || numericPrice <= 0) {
+      setSaleError("Entrez un prix valide supérieur à 0 USD.");
+      return;
+    }
+
+    setPostingSale(true);
+
+    try {
+      const fileExt = saleFile.name.split(".").pop();
+      const filePath = `sales/${session.user.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("portfolios")
+        .upload(filePath, saleFile);
+
+      if (uploadError) {
+        setSaleError(`Erreur upload image : ${uploadError.message}`);
+        return;
+      }
+
+      const { data: pubUrl } = supabase.storage
+        .from("portfolios")
+        .getPublicUrl(filePath);
+
+      const { error: insertError } = await supabase.from("photo_sales").insert({
+        photographer_id: myProfile.id,
+        title: saleTitle.trim(),
+        category: saleCategory,
+        format_type: saleFormat,
+        price: numericPrice,
+        city: myProfile.current_city || "Port-au-Prince",
+        image_url: pubUrl.publicUrl,
+        status: "Disponible",
+      });
+
+      if (insertError) {
+        setSaleError(`Erreur enregistrement : ${insertError.message}`);
+        return;
+      }
+
+      setSaleTitle("");
+      setSalePrice("");
+      setSaleFile(null);
+      e.target.reset();
+      setSaleMsg("Votre image est maintenant mise en vente sur le site !");
+      await fetchDirectory();
+    } catch (err) {
+      setSaleError(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setPostingSale(false);
+    }
+  }
+
+  async function handleDeletePhotoSale(saleId) {
+    await supabase.from("photo_sales").delete().eq("id", saleId);
+    await fetchDirectory();
   }
 
   async function handleSendInquiry(e) {
@@ -762,6 +860,10 @@ export default function App() {
     myWorkFilterCategory === "Tous" ? true : w.category === myWorkFilterCategory
   );
 
+  const filteredPhotoSales = photoSales.filter((s) =>
+    saleFilterCategory === "Tous" ? true : s.category === saleFilterCategory
+  );
+
   const filteredEditorialPosts = editorialPosts.filter((post) => {
     if (postFilter === "Tous") return true;
     if (postFilter === "Photographes haïtiens") return post.post_type === "portrait_photographe";
@@ -802,6 +904,9 @@ export default function App() {
             </button>
             <button className="btn" onClick={() => navigateTo("works_by_category")}>
               Travaux par catégorie
+            </button>
+            <button className="btn" onClick={() => navigateTo("photo_shop")}>
+              Boutique Photos
             </button>
             <button className="btn" onClick={() => navigateTo("news")}>
               Nouvelles
@@ -1083,6 +1188,101 @@ export default function App() {
                         >
                           <Phone size={16} /> WhatsApp
                         </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </main>
+      )}
+
+      {view === "photo_shop" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div className="dashboard-box" style={{ marginBottom: "24px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <h2>Boutique Photos — Images en vente par nos photographes</h2>
+                <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                  Achetez directement des fichiers HD, tirages ou licences photo auprès des photographes de la plateforme.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                {["Tous", ...WORK_CATEGORIES].map((cat) => (
+                  <button
+                    key={cat}
+                    className={`btn ${saleFilterCategory === cat ? "btn-primary" : ""}`}
+                    onClick={() => setSaleFilterCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid">
+            {filteredPhotoSales.map((sale) => {
+              const owner = photographersById[sale.photographer_id];
+              const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
+              const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
+              const isOwner = session?.user?.id === sale.photographer_id;
+              const waText = encodeURIComponent(
+                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
+              );
+
+              return (
+                <article key={sale.id} className="card">
+                  <div className="card-cover">
+                    <img src={sale.image_url} alt={sale.title} />
+                    <div className="live-badge">${sale.price} USD</div>
+                  </div>
+
+                  <div className="card-body">
+                    <h3>{sale.title}</h3>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                      <span className="city-pill">
+                        <MapPin size={14} /> {sale.city || owner?.current_city || "Haïti"}
+                      </span>
+                      <span className="meta-row">
+                        {sale.category} • {sale.format_type}
+                      </span>
+                    </div>
+
+                    <div className="meta-row">
+                      <span>Par {ownerLabel}</span>
+                    </div>
+
+                    <div className="card-actions">
+                      {cleanPhone && (
+                        <a
+                          className="btn btn-whatsapp"
+                          style={{ flex: 1, justifyContent: "center" }}
+                          href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Phone size={16} /> Acheter via WhatsApp
+                        </a>
+                      )}
+                      {isOwner && (
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => handleDeletePhotoSale(sale.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       )}
                     </div>
                   </div>
@@ -1770,6 +1970,62 @@ export default function App() {
                 </div>
               ))}
             </div>
+          </div>
+
+          <div className="dashboard-box">
+            <h3>Mettre une image en vente (Boutique Photos)</h3>
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
+              Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec commande directe sur WhatsApp.
+            </p>
+
+            <form onSubmit={handleCreatePhotoSale} className="form-grid">
+              <input
+                type="text"
+                placeholder="Titre de l'image (ex: Coucher de soleil à Jacmel)"
+                value={saleTitle}
+                onChange={(e) => setSaleTitle(e.target.value)}
+                required
+              />
+              <select value={saleCategory} onChange={(e) => setSaleCategory(e.target.value)}>
+                {WORK_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+              <select value={saleFormat} onChange={(e) => setSaleFormat(e.target.value)}>
+                {PHOTO_SALE_FORMATS.map((fmt) => (
+                  <option key={fmt} value={fmt}>{fmt}</option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Prix en USD (ex: 25)"
+                value={salePrice}
+                onChange={(e) => setSalePrice(e.target.value)}
+                required
+              />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setSaleFile(e.target.files?.[0] || null)}
+                required
+              />
+              <button type="submit" className="btn btn-primary" disabled={postingSale}>
+                <PlusCircle size={16} /> {postingSale ? "Publication..." : "Mettre l'image en vente"}
+              </button>
+            </form>
+
+            {saleError && (
+              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {saleError}
+              </p>
+            )}
+            {saleMsg && (
+              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {saleMsg}
+              </p>
+            )}
           </div>
 
           <div className="dashboard-box">
