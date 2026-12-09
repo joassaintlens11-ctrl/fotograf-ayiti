@@ -241,56 +241,44 @@
 }
 
 @media (max-width: 860px) {
-  .navbar-inner {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 0.85rem 0.9rem;
+  header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.75rem !important;
+    padding: 0.85rem 0.75rem !important;
+    width: 100% !important;
   }
 
-  .navbar-top {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  header > div,
+  header > a:first-child {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
   }
 
-  .brand-logo {
-    font-size: 1.45rem;
-    text-align: center;
-    margin: 0 auto;
-    white-space: nowrap;
+  header nav {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.45rem !important;
   }
 
-  /* Cache le bouton hamburger si tu l'avais ajouté, car les boutons s'affichent directement dessous */
-  .mobile-menu-toggle {
-    display: none;
+  header nav button,
+  header nav a {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    font-size: 0.8rem !important;
+    padding: 0.5rem 0.45rem !important;
+    margin: 0 !important;
   }
 
-  .nav-links {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.45rem;
-    width: 100%;
-    padding-top: 0.25rem;
-  }
-
-  .nav-links button,
-  .nav-links a {
-    width: 100%;
-    padding: 0.5rem 0.55rem;
-    font-size: 0.82rem;
-    text-align: center;
-    justify-content: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Met le bouton jaune "Espace Photographe" sur toute la largeur en bas pour un rendu équilibré */
-  .nav-links button:last-child,
-  .nav-links a:last-child {
-    grid-column: 1 / -1;
+  header nav button:last-child,
+  header nav a:last-child {
+    grid-column: 1 / -1 !important;
   }
 }
