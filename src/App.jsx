@@ -77,6 +77,7 @@ export default function App() {
   const [saleFilterCategory, setSaleFilterCategory] = useState("Tous");
   const [saleFilterFormat, setSaleFilterFormat] = useState("Tous");
   const [saleFilterCity, setSaleFilterCity] = useState("");
+  const [onlyActiveShopPhotographers, setOnlyActiveShopPhotographers] = useState(false);
   const [saleTitle, setSaleTitle] = useState("");
   const [saleCategory, setSaleCategory] = useState("Portrait");
   const [saleFormat, setSaleFormat] = useState("Fichier numérique HD");
@@ -879,10 +880,12 @@ export default function App() {
   );
 
   const filteredPhotoSales = photoSales.filter((s) => {
+    const owner = photographersById[s.photographer_id];
     const matchesCat = saleFilterCategory === "Tous" || s.category === saleFilterCategory;
     const matchesFmt = saleFilterFormat === "Tous" || s.format_type === saleFilterFormat;
     const matchesCity = !saleFilterCity || s.city === saleFilterCity;
-    return matchesCat && matchesFmt && matchesCity;
+    const matchesActive = !onlyActiveShopPhotographers || Boolean(owner?.is_available_now);
+    return matchesCat && matchesFmt && matchesCity && matchesActive;
   });
 
   const filteredEditorialPosts = editorialPosts.filter((post) => {
@@ -895,6 +898,12 @@ export default function App() {
 
   const selectedReviews = selectedPhotographer
     ? reviewsByPhotographer[selectedPhotographer.id] || []
+    : [];
+
+  const suggestedShopPhotosForSelected = selectedPhotographer?.is_available_now
+    ? photoSales.filter(
+        (s) => s.photographer_id === selectedPhotographer.id && s.status !== "Vendu"
+      )
     : [];
 
   return (
@@ -1023,6 +1032,9 @@ export default function App() {
           <div className="grid">
             {filteredPhotographers.map((p) => {
               const works = worksByPhotographer[p.id] || [];
+              const activeShopCount = p.is_available_now
+                ? photoSales.filter((s) => s.photographer_id === p.id && s.status !== "Vendu").length
+                : 0;
               const cover =
                 works[0]?.image_url ||
                 "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80";
@@ -1084,6 +1096,11 @@ export default function App() {
                       <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
                         À partir de ${p.starting_price} USD
                       </span>
+                      {activeShopCount > 0 && (
+                        <span className="meta-row">
+                          • {activeShopCount} {activeShopCount > 1 ? "photos" : "photo"} en boutique
+                        </span>
+                      )}
                     </div>
 
                     <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
@@ -1265,12 +1282,31 @@ export default function App() {
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                cursor: "pointer",
+                padding: "0 8px",
+              }}
+            >
+              <input
+                type="checkbox"
+                style={{ width: "auto" }}
+                checked={onlyActiveShopPhotographers}
+                onChange={(e) => setOnlyActiveShopPhotographers(e.target.checked)}
+              />
+              <span>Photographes actifs uniquement</span>
+            </label>
           </div>
 
           <div className="grid">
             {filteredPhotoSales.map((sale) => {
               const owner = photographersById[sale.photographer_id];
               const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
+              const isPhotographerActive = Boolean(owner?.is_available_now);
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
@@ -1308,8 +1344,13 @@ export default function App() {
                       </p>
                     )}
 
-                    <div className="meta-row">
+                    <div className="meta-row" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                       <span>Par {ownerLabel}</span>
+                      {isPhotographerActive && (
+                        <span className="city-pill">
+                          <span className="dot dot-online" /> Photographe actif
+                        </span>
+                      )}
                     </div>
 
                     <div className="card-actions">
@@ -2372,6 +2413,59 @@ export default function App() {
                 </div>
               ))}
             </div>
+
+            {selectedPhotographer.is_available_now && suggestedShopPhotosForSelected.length > 0 && (
+              <div style={{ marginBottom: "24px", borderTop: "1px solid var(--border)", paddingTop: "18px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+                  <h4 style={{ margin: 0 }}>
+                    Photos en vente ({suggestedShopPhotosForSelected.length}) — Photographe actif
+                  </h4>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "4px 10px", fontSize: "0.85rem" }}
+                    onClick={() => {
+                      setSelectedPhotographer(null);
+                      navigateTo("photo_shop");
+                    }}
+                  >
+                    Voir toute la boutique
+                  </button>
+                </div>
+
+                <div className="portfolio-mini-grid">
+                  {suggestedShopPhotosForSelected.map((sale) => {
+                    const cleanPhone = (selectedPhotographer.whatsapp || "").replace(/\D/g, "");
+                    const waText = encodeURIComponent(
+                      `Bonjour ${selectedPhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
+                    );
+
+                    return (
+                      <div key={sale.id}>
+                        <img src={sale.image_url} alt={sale.title} />
+                        <p style={{ fontSize: "0.8rem", fontWeight: 600, marginTop: "4px" }}>
+                          {sale.title} • ${sale.price} USD
+                        </p>
+                        <p style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                          {sale.format_type}
+                        </p>
+                        {cleanPhone && (
+                          <a
+                            className="btn btn-whatsapp"
+                            style={{ marginTop: "6px", padding: "5px 8px", fontSize: "0.78rem", justifyContent: "center" }}
+                            href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Phone size={13} /> Acheter
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <h4>Contacter ce photographe pour un travail</h4>
             {bookingSent ? (
