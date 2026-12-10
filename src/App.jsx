@@ -45,6 +45,12 @@ const POST_TYPE_LABELS = {
   a_venir: "À venir",
 };
 
+const DEFAULT_COVER_IMAGE =
+  "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=80";
+
+const DEFAULT_AVATAR_IMAGE =
+  "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=200&q=80";
+
 function getOrCreateVisitorToken() {
   const key = "fotografayiti_visitor_token";
   let token = localStorage.getItem(key);
@@ -221,6 +227,8 @@ export default function App() {
 
   const [avatarFile, setAvatarFile] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [coverFile, setCoverFile] = useState(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
 
   const [clientName, setClientName] = useState("");
   const [clientWhatsapp, setClientWhatsapp] = useState("");
@@ -748,6 +756,57 @@ export default function App() {
       alert(`Erreur inattendue : ${err.message || err}`);
     } finally {
       setUploadingAvatar(false);
+    }
+  }
+
+  async function handleUploadCover() {
+    if (!coverFile || !myProfile) return;
+    setUploadingCover(true);
+
+    try {
+      const fileExt = coverFile.name.split(".").pop();
+      const filePath = `${myProfile.id}/cover-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("portfolios")
+        .upload(filePath, coverFile, { upsert: true });
+
+      if (uploadError) {
+        alert(`Erreur upload photo de couverture : ${uploadError.message}`);
+        return;
+      }
+
+      const { data: pubUrl } = supabase.storage
+        .from("portfolios")
+        .getPublicUrl(filePath);
+
+      const cacheBustedUrl = `${pubUrl.publicUrl}?t=${Date.now()}`;
+
+      const { data: updated, error: updateError } = await supabase
+        .from("photographers")
+        .update({
+          cover_url: cacheBustedUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", myProfile.id)
+        .select()
+        .single();
+
+      if (updateError) {
+        alert(`Erreur mise à jour couverture : ${updateError.message}`);
+        return;
+      }
+
+      if (updated) {
+        setMyProfile(updated);
+        setCoverFile(null);
+        await fetchDirectory();
+        alert("Photo de couverture enregistrée avec succès !");
+      }
+    } catch (err) {
+      alert(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setUploadingCover(false);
     }
   }
 
@@ -1309,6 +1368,12 @@ export default function App() {
       ).toFixed(1)
     : null;
 
+  const profileBannerUrl = profilePhotographer
+    ? profilePhotographer.cover_url ||
+      profileWorksAll[0]?.image_url ||
+      DEFAULT_COVER_IMAGE
+    : DEFAULT_COVER_IMAGE;
+
   return (
     <div>
       <header className="navbar">
@@ -1547,173 +1612,207 @@ export default function App() {
             </div>
           ) : (
             <>
-              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+              <section
+                className="dashboard-box"
+                style={{ marginBottom: "24px", padding: 0, overflow: "hidden" }}
+              >
                 <div
                   style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "20px",
+                    height: "230px",
+                    width: "100%",
+                    position: "relative",
+                    background: "var(--surface-2)",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
-                    <img
-                      src={
-                        profilePhotographer.avatar_url ||
-                        profileWorksAll[0]?.image_url ||
-                        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=300&q=80"
-                      }
-                      alt={profilePhotographer.full_name}
+                  <img
+                    src={profileBannerUrl}
+                    alt={`Couverture de ${profilePhotographer.studio_name || profilePhotographer.full_name}`}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      display: "block",
+                    }}
+                  />
+                </div>
+
+                <div style={{ padding: "20px 24px 24px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      alignItems: "flex-end",
+                      gap: "20px",
+                      marginTop: "-62px",
+                    }}
+                  >
+                    <div
                       style={{
-                        width: "84px",
-                        height: "84px",
-                        borderRadius: "50%",
-                        objectFit: "cover",
-                        border: "3px solid var(--accent)",
-                        flexShrink: 0,
+                        display: "flex",
+                        alignItems: "flex-end",
+                        gap: "16px",
+                        flexWrap: "wrap",
                       }}
-                    />
-
-                    <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                        <h1 style={{ margin: 0, fontSize: "1.6rem" }}>
-                          {profilePhotographer.studio_name || profilePhotographer.full_name}
-                        </h1>
-                        {profilePhotographer.is_verified && (
-                          <CheckCircle size={20} color="#f59e0b" />
-                        )}
-                        <span className="live-badge" style={{ position: "static" }}>
-                          <span
-                            className={`dot ${
-                              profilePhotographer.is_available_now ? "dot-online" : "dot-busy"
-                            }`}
-                          />
-                          {profilePhotographer.is_available_now
-                            ? "En ligne / Disponible"
-                            : "Occupé"}
-                        </span>
-                      </div>
-
-                      <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.95rem" }}>
-                        {profilePhotographer.full_name}
-                        {profilePhotographer.specialty ? ` • ${profilePhotographer.specialty}` : ""}
-                        {profileAvgRating
-                          ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
-                          : ""}
-                        {` • ${getFollowersCount(profilePhotographer.id)} abonné(s)`}
-                      </p>
-
-                      <div
+                    >
+                      <img
+                        src={
+                          profilePhotographer.avatar_url ||
+                          DEFAULT_AVATAR_IMAGE
+                        }
+                        alt={profilePhotographer.full_name}
                         style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: "10px",
-                          marginTop: "10px",
-                          alignItems: "center",
+                          width: "96px",
+                          height: "96px",
+                          borderRadius: "50%",
+                          objectFit: "cover",
+                          border: "4px solid var(--surface, #16181d)",
+                          boxShadow: "0 6px 18px rgba(0,0,0,0.35)",
+                          flexShrink: 0,
+                          background: "var(--surface-2)",
                         }}
-                      >
-                        <span className="city-pill">
-                          <MapPin size={14} /> Actuellement à : {profilePhotographer.current_city}
-                        </span>
-                        {profilePhotographer.address && (
-                          <span className="meta-row">Adresse : {profilePhotographer.address}</span>
-                        )}
-                        {typeof profilePhotographer.starting_price === "number" && (
-                          <span className="meta-row">
-                            À partir de ${profilePhotographer.starting_price} USD
+                      />
+
+                      <div style={{ paddingTop: "62px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                          <h1 style={{ margin: 0, fontSize: "1.6rem" }}>
+                            {profilePhotographer.studio_name || profilePhotographer.full_name}
+                          </h1>
+                          {profilePhotographer.is_verified && (
+                            <CheckCircle size={20} color="#f59e0b" />
+                          )}
+                          <span className="live-badge" style={{ position: "static" }}>
+                            <span
+                              className={`dot ${
+                                profilePhotographer.is_available_now ? "dot-online" : "dot-busy"
+                              }`}
+                            />
+                            {profilePhotographer.is_available_now
+                              ? "En ligne / Disponible"
+                              : "Occupé"}
                           </span>
+                        </div>
+
+                        <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.95rem" }}>
+                          {profilePhotographer.full_name}
+                          {profilePhotographer.specialty ? ` • ${profilePhotographer.specialty}` : ""}
+                          {profileAvgRating
+                            ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
+                            : ""}
+                          {` • ${getFollowersCount(profilePhotographer.id)} abonné(s)`}
+                        </p>
+
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "10px",
+                            marginTop: "10px",
+                            alignItems: "center",
+                          }}
+                        >
+                          <span className="city-pill">
+                            <MapPin size={14} /> Actuellement à : {profilePhotographer.current_city}
+                          </span>
+                          {profilePhotographer.address && (
+                            <span className="meta-row">Adresse : {profilePhotographer.address}</span>
+                          )}
+                          {typeof profilePhotographer.starting_price === "number" && (
+                            <span className="meta-row">
+                              À partir de ${profilePhotographer.starting_price} USD
+                            </span>
+                          )}
+                        </div>
+
+                        {profilePhotographer.status_note && (
+                          <p style={{ color: "var(--muted)", marginTop: "8px", fontSize: "0.9rem" }}>
+                            {profilePhotographer.status_note}
+                          </p>
                         )}
                       </div>
+                    </div>
 
-                      {profilePhotographer.status_note && (
-                        <p style={{ color: "var(--muted)", marginTop: "8px", fontSize: "0.9rem" }}>
-                          {profilePhotographer.status_note}
-                        </p>
+                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", paddingTop: "12px" }}>
+                      <button
+                        type="button"
+                        className={`btn ${
+                          isFollowingPhotographer(profilePhotographer.id) ? "btn-primary" : ""
+                        }`}
+                        disabled={togglingFollowId === profilePhotographer.id}
+                        onClick={(e) => handleToggleFollow(e, profilePhotographer)}
+                      >
+                        {isFollowingPhotographer(profilePhotographer.id) ? (
+                          <>
+                            <UserCheck size={16} /> Abonné ({getFollowersCount(profilePhotographer.id)})
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus size={16} /> Suivre ({getFollowersCount(profilePhotographer.id)})
+                          </>
+                        )}
+                      </button>
+
+                      {profilePhotographer.whatsapp && (
+                        <a
+                          className="btn btn-whatsapp"
+                          href={`https://wa.me/${profilePhotographer.whatsapp.replace(
+                            /\D/g,
+                            ""
+                          )}?text=${encodeURIComponent(
+                            `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Phone size={16} /> WhatsApp direct
+                        </a>
                       )}
+
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() =>
+                          handleShareLink(
+                            profilePhotographer.studio_name || profilePhotographer.full_name,
+                            `Page de ${
+                              profilePhotographer.studio_name || profilePhotographer.full_name
+                            } (${profilePhotographer.current_city}) sur FotografAyiti`
+                          )
+                        }
+                      >
+                        <Share2 size={16} /> Partager
+                      </button>
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className={`btn ${
-                        isFollowingPhotographer(profilePhotographer.id) ? "btn-primary" : ""
-                      }`}
-                      disabled={togglingFollowId === profilePhotographer.id}
-                      onClick={(e) => handleToggleFollow(e, profilePhotographer)}
+                  {(profilePhotographer.bank_info || profilePhotographer.moncash_info) && (
+                    <div
+                      style={{
+                        marginTop: "18px",
+                        padding: "12px 14px",
+                        borderRadius: "10px",
+                        background: "var(--surface-2)",
+                        border: "1px solid var(--border)",
+                        fontSize: "0.85rem",
+                        color: "var(--muted)",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "20px",
+                      }}
                     >
-                      {isFollowingPhotographer(profilePhotographer.id) ? (
-                        <>
-                          <UserCheck size={16} /> Abonné ({getFollowersCount(profilePhotographer.id)})
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus size={16} /> Suivre ({getFollowersCount(profilePhotographer.id)})
-                        </>
+                      {profilePhotographer.bank_info && (
+                        <div style={{ whiteSpace: "pre-line" }}>
+                          <strong>Coordonnées bancaires :</strong> {profilePhotographer.bank_info}
+                        </div>
                       )}
-                    </button>
-
-                    {profilePhotographer.whatsapp && (
-                      <a
-                        className="btn btn-whatsapp"
-                        href={`https://wa.me/${profilePhotographer.whatsapp.replace(
-                          /\D/g,
-                          ""
-                        )}?text=${encodeURIComponent(
-                          `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Phone size={16} /> WhatsApp direct
-                      </a>
-                    )}
-
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() =>
-                        handleShareLink(
-                          profilePhotographer.studio_name || profilePhotographer.full_name,
-                          `Page de ${
-                            profilePhotographer.studio_name || profilePhotographer.full_name
-                          } (${profilePhotographer.current_city}) sur FotografAyiti`
-                        )
-                      }
-                    >
-                      <Share2 size={16} /> Partager
-                    </button>
-                  </div>
+                      {profilePhotographer.moncash_info && (
+                        <div style={{ whiteSpace: "pre-line" }}>
+                          <strong>MonCash :</strong> {profilePhotographer.moncash_info}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-
-                {(profilePhotographer.bank_info || profilePhotographer.moncash_info) && (
-                  <div
-                    style={{
-                      marginTop: "18px",
-                      padding: "12px 14px",
-                      borderRadius: "10px",
-                      background: "var(--surface-2)",
-                      border: "1px solid var(--border)",
-                      fontSize: "0.85rem",
-                      color: "var(--muted)",
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: "20px",
-                    }}
-                  >
-                    {profilePhotographer.bank_info && (
-                      <div style={{ whiteSpace: "pre-line" }}>
-                        <strong>Coordonnées bancaires :</strong> {profilePhotographer.bank_info}
-                      </div>
-                    )}
-                    {profilePhotographer.moncash_info && (
-                      <div style={{ whiteSpace: "pre-line" }}>
-                        <strong>MonCash :</strong> {profilePhotographer.moncash_info}
-                      </div>
-                    )}
-                  </div>
-                )}
               </section>
 
               <section className="dashboard-box" style={{ marginBottom: "24px" }}>
@@ -1855,7 +1954,7 @@ export default function App() {
                             <img
                               src={
                                 item.image_url ||
-                                "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80"
+                                DEFAULT_AVATAR_IMAGE
                               }
                               alt={item.title}
                             />
@@ -2102,9 +2201,10 @@ export default function App() {
                 ? photoSales.filter((s) => s.photographer_id === p.id && s.status !== "Vendu")
                 : [];
               const cover =
+                p.cover_url ||
                 works[0]?.image_url ||
                 activeShopPhotos[0]?.image_url ||
-                "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80";
+                DEFAULT_COVER_IMAGE;
               const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`
@@ -2136,10 +2236,7 @@ export default function App() {
                   <div className="card-body">
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                       <img
-                        src={
-                          p.avatar_url ||
-                          "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=200&q=80"
-                        }
+                        src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
                         alt={p.full_name}
                         style={{
                           width: "40px",
@@ -2735,9 +2832,7 @@ export default function App() {
                   ? post.image_urls
                   : post.image_url
                   ? [post.image_url]
-                  : [
-                      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
-                    ];
+                  : [DEFAULT_COVER_IMAGE];
 
               return (
                 <article key={post.id} className="card">
@@ -2841,10 +2936,7 @@ export default function App() {
                 <article key={u.id} className="card">
                   <div className="card-cover">
                     <img
-                      src={
-                        u.image_url ||
-                        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80"
-                      }
+                      src={u.image_url || DEFAULT_COVER_IMAGE}
                       alt={u.title}
                     />
                     <div className="live-badge">{u.category || "Nouvel appareil"}</div>
@@ -2990,10 +3082,7 @@ export default function App() {
                   <article key={item.id} className="card">
                     <div className="card-cover">
                       <img
-                        src={
-                          item.image_url ||
-                          "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80"
-                        }
+                        src={item.image_url || DEFAULT_COVER_IMAGE}
                         alt={item.title}
                       />
                       <div className="live-badge">{item.status || "Disponible"}</div>
@@ -3359,10 +3448,7 @@ export default function App() {
                 </label>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
                   <img
-                    src={
-                      myProfile?.avatar_url ||
-                      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=200&q=80"
-                    }
+                    src={myProfile?.avatar_url || DEFAULT_AVATAR_IMAGE}
                     alt={myProfile?.full_name || "Photographe"}
                     style={{
                       width: "52px",
@@ -3385,6 +3471,39 @@ export default function App() {
                     disabled={!avatarFile || uploadingAvatar}
                   >
                     {uploadingAvatar ? "Enregistrement..." : "Enregistrer la photo de profil"}
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                  Photo de couverture du profil
+                </label>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <img
+                    src={myProfile?.cover_url || DEFAULT_COVER_IMAGE}
+                    alt={`Couverture ${myProfile?.full_name || "Photographe"}`}
+                    style={{
+                      width: "140px",
+                      height: "66px",
+                      borderRadius: "8px",
+                      objectFit: "cover",
+                      border: "1px solid var(--border)",
+                    }}
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+                    disabled={uploadingCover}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleUploadCover}
+                    disabled={!coverFile || uploadingCover}
+                  >
+                    {uploadingCover ? "Enregistrement..." : "Enregistrer la photo de couverture"}
                   </button>
                 </div>
               </div>
