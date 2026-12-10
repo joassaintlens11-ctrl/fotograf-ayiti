@@ -47,7 +47,7 @@ const POST_TYPE_LABELS = {
   a_venir: "À venir",
 };
 
-const BLUE_BADGE_OFFER_TEXT = "Abonnement Badge Bleu — $10 USD / mois (ou 1 500 HTG / mois)";
+const BLUE_BADGE_OFFER_TEXT = "Abonnement Badge Bleu — 50 $ USD / an";
 const ADMIN_PAYMENT_WHATSAPP = "50937000000"; // Remplace par ton numéro WhatsApp de confirmation
 const ADMIN_MONCASH_INFO = "MonCash — Confirmez votre référence de paiement sur WhatsApp";
 
@@ -806,7 +806,7 @@ export default function App() {
 
       if (data) {
         setMyProfile(data);
-        setBadgeMsg("Demande envoyée ! Confirmez votre paiement sur WhatsApp pour activer votre Badge Bleu.");
+        setBadgeMsg("Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp pour activer votre Badge Bleu.");
         await fetchDirectory();
       }
     } finally {
@@ -816,7 +816,7 @@ export default function App() {
 
   async function handleModerationBadgeDecision(targetId, approve) {
     const expiresAt = approve
-      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
     const { error } = await supabase
@@ -3500,7 +3500,7 @@ export default function App() {
                 Vérification d'identité (Selfie) & Abonnements Badge Bleu ({badgeCandidates.length})
               </h3>
               <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
-                Vérifiez le selfie de chaque photographe avant d'activer son Badge Bleu (30 jours) ou de le retirer.
+                Vérifiez le selfie de chaque photographe avant d'activer son Badge Bleu (1 an) ou de le retirer.
               </p>
 
               {badgeCandidates.length === 0 ? (
@@ -3566,7 +3566,7 @@ export default function App() {
                             className="btn btn-primary"
                             onClick={() => handleModerationBadgeDecision(cand.id, true)}
                           >
-                            <BadgeCheck size={15} /> Activer Badge Bleu (30j)
+                            <BadgeCheck size={15} /> Activer Badge Bleu (1 an)
                           </button>
                           {activeBlue && (
                             <button
@@ -3673,13 +3673,13 @@ export default function App() {
                   ? "Badge Bleu Actif"
                   : myProfile.blue_badge_status === "pending"
                   ? "Demande déjà envoyée"
-                  : "Demander mon Badge Bleu"}
+                  : "Demander mon Badge Bleu (50 $ / an)"}
               </button>
 
               <a
                 className="btn btn-whatsapp"
                 href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu sur FotografAyiti.`
+                  `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu (50 $ USD / an) sur FotografAyiti.`
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -4381,3 +4381,4 @@ export default function App() {
     </div>
   );
 }
+   
