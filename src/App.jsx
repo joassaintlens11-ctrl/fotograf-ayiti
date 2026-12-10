@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "./supabase";
 import {
   Camera, MapPin, Phone, PlusCircle, LogOut,
   CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft,
   Bell, UserPlus, UserCheck, BadgeCheck, ShieldCheck,
   Heart, Eye
 } from "lucide-react";
+import { supabase } from "./supabase";
 import "./styles.css";
 
 const HAITI_CITIES = [
@@ -121,6 +121,10 @@ function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate,
 }
 
 export default function App() {
+  const [workLikesList, setWorkLikesList] = useState([]);
+  const [togglingWorkLikeId, setTogglingWorkLikeId] = useState(null);
+
+  const [viewedWorkIds, setViewedWorkIds] = useState([]);
   const [session, setSession] = useState(null);
   const [visitorToken] = useState(() => getOrCreateVisitorToken());
   const [view, setView] = useState("home");
@@ -2079,11 +2083,62 @@ export default function App() {
                           <div className="live-badge">{w.category}</div>
                         </div>
                         <div className="card-body">
+                          
                           <h3>{w.title}</h3>
                           <span className="city-pill">
                             <MapPin size={14} />{" "}
                             {w.city_taken || profilePhotographer.current_city || "Haïti"}
                           </span>
+                        {(() => {
+  const likesCount = getWorkLikesCount(w.id);
+  const liked = hasLikedWork(w.id);
+  const isWorkOwner = session?.user?.id === w.photographer_id;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "8px",
+        flexWrap: "wrap",
+        marginTop: "6px",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <button
+          type="button"
+          className={`btn ${liked ? "btn-primary" : ""}`}
+          disabled={togglingWorkLikeId === w.id}
+          onClick={(e) => handleToggleWorkLike(e, w)}
+        >
+          <Heart size={15} /> {likesCount} Like{likesCount > 1 ? "s" : ""}
+        </button>
+
+        <button
+          type="button"
+          className="btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleRecordWorkView(w);
+            handleShareLink(
+              w.title,
+              `Découvrez la photo "${w.title}" (${w.category}) sur FotografAyiti`
+            );
+          }}
+        >
+          <Share2 size={15} /> Partager
+        </button>
+      </div>
+
+      {isWorkOwner && (
+        <span className="meta-row" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+          <Eye size={15} /> {w.views_count || 0} vue{(w.views_count || 0) > 1 ? "s" : ""}
+        </span>
+      )}
+    </div>
+  );
+})()}
                         </div>
                       </article>
                     ))}
