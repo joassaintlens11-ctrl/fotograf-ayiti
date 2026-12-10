@@ -109,12 +109,12 @@ function formatNotesToArticle({
   }
 
   const lines = cleanNotes
-    .split(/\n+/)
+    .split(/\\n+/)
     .map((l) => l.trim())
     .filter(Boolean);
 
   const firstSentence =
-    cleanNotes.split(/[.!?\n]/)[0]?.trim() || "Actualité photographie en Haïti";
+    cleanNotes.split(/[.!?\\n]/)[0]?.trim() || "Actualité photographie en Haïti";
 
   const generatedTitle =
     currentTitle?.trim() ||
@@ -131,14 +131,14 @@ function formatNotesToArticle({
         ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
         : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
 
-  const bodyParagraphs = lines.join("\n\n");
+  const bodyParagraphs = lines.join("\\n\\n");
   const signature = writerName?.trim()
-    ? `\n\nContribution / Rédaction : ${writerName.trim()}.`
+    ? `\\n\\nContribution / Rédaction : ${writerName.trim()}.`
     : "";
 
   return {
     title: generatedTitle,
-    content: `${intro}\n\n${bodyParagraphs}${signature}`,
+    content: `${intro}\\n\\n${bodyParagraphs}${signature}`,
   };
 }
 
@@ -291,6 +291,13 @@ export default function App() {
   const [reviewMsg, setReviewMsg] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  const [storiesList, setStoriesList] = useState([]);
+  const [storyFile, setStoryFile] = useState(null);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyCity, setStoryCity] = useState("");
+  const [uploadingStory, setUploadingStory] = useState(false);
+  const [activeStory, setActiveStory] = useState(null);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -304,6 +311,8 @@ export default function App() {
 
     fetchDirectory();
     fetchFollows();
+    fetchStories();
+    fetchWorkLikes();
 
     const realtimeChannel = supabase
       .channel("public:photographers")
@@ -319,6 +328,13 @@ export default function App() {
         { event: "*", schema: "public", table: "photographer_follows" },
         () => {
           fetchFollows();
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "photographer_stories" },
+        () => {
+          fetchStories();
         },
       )
       .subscribe();
@@ -369,6 +385,7 @@ export default function App() {
       setProfileMoncashInfo(myProfile.moncash_info || "");
     }
   }, [myProfile]);
+
   const fetchWorkLikes = async () => {
     const { data, error } = await supabase
       .from("portfolio_work_likes")
@@ -1223,12 +1240,6 @@ export default function App() {
     loadMyDashboard(myProfile.id);
     fetchDirectory();
   }
-  const [storiesList, setStoriesList] = useState([]);
-  const [storyFile, setStoryFile] = useState(null);
-  const [storyCaption, setStoryCaption] = useState("");
-  const [storyCity, setStoryCity] = useState("");
-  const [uploadingStory, setUploadingStory] = useState(false);
-  const [activeStory, setActiveStory] = useState(null);
 
   const fetchStories = async () => {
     const { data, error } = await supabase
@@ -1253,7 +1264,6 @@ export default function App() {
       return;
     }
 
-    // Limite conseillée côté client (ex: 40 Mo max pour éviter les timeouts upload)
     const maxBytes = 40 * 1024 * 1024;
     if (storyFile.size > maxBytes) {
       alert("Le fichier est trop lourd (maximum 40 Mo).");
@@ -1287,7 +1297,7 @@ export default function App() {
           media_url: publicUrlData.publicUrl,
           media_type: isVideo ? "video" : "image",
           caption: storyCaption.trim(),
-          city: (storyCity || profile?.current_city || "Haïti").trim(),
+          city: (storyCity || myProfile?.current_city || "Haïti").trim(),
         })
         .select("*")
         .single();
@@ -1297,6 +1307,7 @@ export default function App() {
       setStoriesList((prev) => [inserted, ...prev]);
       setStoryFile(null);
       setStoryCaption("");
+      setStoryCity("");
     } catch (err) {
       console.error("Erreur publication story:", err);
       alert("Impossible de publier la story pour le moment.");
@@ -1319,6 +1330,7 @@ export default function App() {
       if (activeStory?.id === story.id) setActiveStory(null);
     }
   };
+
   async function handleCreatePhotoSale(e) {
     e.preventDefault();
     setSaleMsg("");
@@ -2346,7 +2358,7 @@ export default function App() {
                         <a
                           className="btn btn-whatsapp"
                           href={`https://wa.me/${profilePhotographer.whatsapp.replace(
-                            /\D/g,
+                            /\\D/g,
                             "",
                           )}?text=${encodeURIComponent(
                             `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`,
@@ -2550,7 +2562,7 @@ export default function App() {
                     {profileShopPhotos.map((sale) => {
                       const cleanPhone = (
                         profilePhotographer.whatsapp || ""
-                      ).replace(/\D/g, "");
+                      ).replace(/\\D/g, "");
                       const isSold = sale.status === "Vendu";
                       const waText = encodeURIComponent(
                         `Bonjour ${profilePhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`,
@@ -2626,7 +2638,7 @@ export default function App() {
                         item.whatsapp ||
                         profilePhotographer.whatsapp ||
                         ""
-                      ).replace(/\D/g, "");
+                      ).replace(/\\D/g, "");
                       const isSold = item.status === "Vendu";
                       const waMsg = encodeURIComponent(
                         `Bonjour, je suis intéressé par votre matériel sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`,
@@ -2920,6 +2932,232 @@ export default function App() {
             </label>
           </div>
 
+          {/* Bandeau Stories */}
+          <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "12px",
+                flexWrap: "wrap",
+                marginBottom: "14px",
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0 }}>Stories en direct</h2>
+                <p
+                  style={{
+                    color: "var(--muted)",
+                    fontSize: "0.9rem",
+                    margin: "4px 0 0",
+                  }}
+                >
+                  Photos et vidéos rapides partagées par les photographes.
+                </p>
+              </div>
+            </div>
+
+            {session?.user && (
+              <form
+                onSubmit={handlePublishStory}
+                className="form-grid"
+                style={{
+                  marginBottom: "18px",
+                  paddingBottom: "16px",
+                  borderBottom: "1px solid var(--border)",
+                }}
+              >
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  onChange={(e) => setStoryFile(e.target.files?.[0] || null)}
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Ville (ex: Port-au-Prince)"
+                  value={storyCity}
+                  onChange={(e) => setStoryCity(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="Légende de la story..."
+                  value={storyCaption}
+                  onChange={(e) => setStoryCaption(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={uploadingStory || !storyFile}
+                >
+                  <PlusCircle size={16} />
+                  {uploadingStory ? "Publication..." : "Publier la story"}
+                </button>
+              </form>
+            )}
+
+            {storiesList.length === 0 ? (
+              <p style={{ color: "var(--muted)", fontSize: "0.9rem", margin: 0 }}>
+                Aucune story publiée pour le moment.
+              </p>
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  gap: "12px",
+                  overflowX: "auto",
+                  paddingBottom: "6px",
+                }}
+              >
+                {storiesList.map((st) => {
+                  const author = photographersById[st.photographer_id];
+                  const authorLabel =
+                    author?.studio_name || author?.full_name || "Photographe";
+
+                  return (
+                    <div
+                      key={st.id}
+                      onClick={() => setActiveStory(st)}
+                      style={{
+                        minWidth: "150px",
+                        maxWidth: "150px",
+                        cursor: "pointer",
+                        borderRadius: "12px",
+                        overflow: "hidden",
+                        border: "2px solid var(--accent)",
+                        background: "var(--surface-2)",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <div style={{ height: "190px", background: "#0d0f14" }}>
+                        {st.media_type === "video" ? (
+                          <video
+                            src={st.media_url}
+                            muted
+                            playsInline
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        ) : (
+                          <img
+                            src={st.media_url}
+                            alt={st.caption || authorLabel}
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div style={{ padding: "8px" }}>
+                        <div style={{ fontWeight: 600, fontSize: "0.82rem" }}>
+                          {authorLabel}
+                        </div>
+                        <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
+                          {st.city || "Haïti"}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeStory && (
+              <div
+                onClick={() => setActiveStory(null)}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  background: "rgba(0, 0, 0, 0.85)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 2000,
+                  padding: "20px",
+                }}
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="dashboard-box"
+                  style={{ maxWidth: "460px", width: "100%", margin: 0 }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <strong>
+                      {photographersById[activeStory.photographer_id]
+                        ?.studio_name ||
+                        photographersById[activeStory.photographer_id]
+                          ?.full_name ||
+                        "Photographe"}{" "}
+                      • {activeStory.city || "Haïti"}
+                    </strong>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setActiveStory(null)}
+                    >
+                      Fermer
+                    </button>
+                  </div>
+
+                  {activeStory.media_type === "video" ? (
+                    <video
+                      src={activeStory.media_url}
+                      controls
+                      autoPlay
+                      style={{
+                        width: "100%",
+                        maxHeight: "65vh",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={activeStory.media_url}
+                      alt={activeStory.caption || "Story"}
+                      style={{
+                        width: "100%",
+                        maxHeight: "65vh",
+                        objectFit: "contain",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  )}
+
+                  {activeStory.caption && (
+                    <p style={{ marginTop: "10px", color: "var(--muted)" }}>
+                      {activeStory.caption}
+                    </p>
+                  )}
+
+                  {session?.user?.id === activeStory.photographer_id && (
+                    <div style={{ marginTop: "12px" }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => handleDeleteStory(activeStory)}
+                      >
+                        <Trash2 size={15} /> Supprimer cette story
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
           <div className="grid">
             {filteredPhotographers.map((p) => {
               const works = worksByPhotographer[p.id] || [];
@@ -2933,7 +3171,7 @@ export default function App() {
                 works[0]?.image_url ||
                 activeShopPhotos[0]?.image_url ||
                 DEFAULT_COVER_IMAGE;
-              const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
+              const cleanPhone = (p.whatsapp || "").replace(/\\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`,
               );
@@ -3238,7 +3476,7 @@ export default function App() {
               const ownerLabel =
                 owner?.studio_name || owner?.full_name || "Photographe";
               const hasBlue = isBlueBadgeActive(owner);
-              const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
+              const cleanPhone = (owner?.whatsapp || "").replace(/\\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`,
               );
@@ -3395,7 +3633,7 @@ export default function App() {
                 owner?.studio_name || owner?.full_name || "Photographe";
               const isPhotographerActive = Boolean(owner?.is_available_now);
               const hasBlue = isBlueBadgeActive(owner);
-              const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
+              const cleanPhone = (owner?.whatsapp || "").replace(/\\D/g, "");
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
@@ -4087,7 +4325,7 @@ export default function App() {
                   (!marketCity || item.city === marketCity),
               )
               .map((item) => {
-                const cleanWa = (item.whatsapp || "").replace(/\D/g, "");
+                const cleanWa = (item.whatsapp || "").replace(/\\D/g, "");
                 const isOwner = session?.user?.id === item.seller_id;
                 const seller = photographersById[item.seller_id];
                 const waMsg = encodeURIComponent(
@@ -4655,7 +4893,7 @@ export default function App() {
 
               <a
                 className="btn btn-whatsapp"
-                href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(
+                href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\\D/g, "")}?text=${encodeURIComponent(
                   `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu (50 $ USD / an) sur FotografAyiti.`,
                 )}`}
                 target="_blank"
