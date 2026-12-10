@@ -262,6 +262,12 @@ export default function App() {
     }
   }, [myProfile]);
 
+  function openPhotographerModal(photographer) {
+    setSelectedPhotographer(photographer);
+    setBookingSent(false);
+    setReviewMsg("");
+  }
+
   async function fetchDirectory() {
     const { data: reviewsList } = await supabase
       .from("photographer_reviews")
@@ -377,7 +383,6 @@ export default function App() {
       .order("created_at", { ascending: false });
     if (ownPosts) setMyEditorialPosts(ownPosts);
 
-    // Si profil vérifié ou modérateur d'articles, charger les propositions en attente (is_published = false)
     if (activeProfile?.is_verified || activeProfile?.can_moderate_posts) {
       const { data: drafts } = await supabase
         .from("editorial_posts")
@@ -1260,7 +1265,11 @@ export default function App() {
 
               return (
                 <article key={p.id} className="card">
-                  <div className="card-cover">
+                  <div
+                    className="card-cover"
+                    style={{ cursor: "pointer" }}
+                    onClick={() => openPhotographerModal(p)}
+                  >
                     <img src={cover} alt={p.full_name} />
                     <div className="live-badge">
                       <span className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`} />
@@ -1282,10 +1291,17 @@ export default function App() {
                           borderRadius: "50%",
                           objectFit: "cover",
                           flexShrink: 0,
+                          cursor: "pointer",
                         }}
+                        onClick={() => openPhotographerModal(p)}
                       />
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flex: 1, gap: "8px" }}>
-                        <h3>{p.studio_name || p.full_name}</h3>
+                        <h3
+                          style={{ cursor: "pointer" }}
+                          onClick={() => openPhotographerModal(p)}
+                        >
+                          {p.studio_name || p.full_name}
+                        </h3>
                         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                           {avgRating && (
                             <span className="meta-row">
@@ -1343,11 +1359,7 @@ export default function App() {
                             <div
                               key={sale.id}
                               style={{ cursor: "pointer" }}
-                              onClick={() => {
-                                setSelectedPhotographer(p);
-                                setBookingSent(false);
-                                setReviewMsg("");
-                              }}
+                              onClick={() => openPhotographerModal(p)}
                             >
                               <img
                                 src={sale.image_url}
@@ -1373,11 +1385,7 @@ export default function App() {
                       <button
                         className="btn"
                         style={{ flex: 1, justifyContent: "center" }}
-                        onClick={() => {
-                          setSelectedPhotographer(p);
-                          setBookingSent(false);
-                          setReviewMsg("");
-                        }}
+                        onClick={() => openPhotographerModal(p)}
                       >
                         Voir travaux ({works.length}) & Réserver
                       </button>
@@ -1478,11 +1486,7 @@ export default function App() {
                         <button
                           className="btn"
                           style={{ flex: 1, justifyContent: "center" }}
-                          onClick={() => {
-                            setSelectedPhotographer(owner);
-                            setBookingSent(false);
-                            setReviewMsg("");
-                          }}
+                          onClick={() => openPhotographerModal(owner)}
                         >
                           Profil & Réserver
                         </button>
