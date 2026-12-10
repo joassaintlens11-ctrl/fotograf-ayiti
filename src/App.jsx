@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import {
   Camera, MapPin, Phone, PlusCircle, LogOut,
-  CheckCircle, Send, Trash2, Radio
+  CheckCircle, Send, Trash2, Radio, Share2
 } from "lucide-react";
 import "./styles.css";
 
@@ -44,6 +44,49 @@ const POST_TYPE_LABELS = {
   a_venir: "À venir",
 };
 
+function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate, currentTitle }) {
+  const cleanNotes = (rawNotes || "").trim();
+  if (!cleanNotes) {
+    return {
+      title: currentTitle || "",
+      content: "",
+    };
+  }
+
+  const lines = cleanNotes
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const firstSentence =
+    cleanNotes.split(/[.!?\n]/)[0]?.trim() || "Actualité photographie en Haïti";
+
+  const generatedTitle =
+    currentTitle?.trim() ||
+    (postType === "portrait_photographe"
+      ? `Portrait — ${firstSentence.slice(0, 75)}`
+      : postType === "a_venir"
+      ? `À venir (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`
+      : `Activité récente (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`);
+
+  const intro =
+    postType === "portrait_photographe"
+      ? `Focus sur le parcours et la démarche visuelle${city ? ` lié(e) à ${city}` : ""} :`
+      : postType === "a_venir"
+      ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
+      : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
+
+  const bodyParagraphs = lines.join("\n\n");
+  const signature = writerName?.trim()
+    ? `\n\nContribution / Rédaction : ${writerName.trim()}.`
+    : "";
+
+  return {
+    title: generatedTitle,
+    content: `${intro}\n\n${bodyParagraphs}${signature}`,
+  };
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [view, setView] = useState("home");
@@ -57,8 +100,10 @@ export default function App() {
   const [marketItems, setMarketItems] = useState([]);
   const [photoSales, setPhotoSales] = useState([]);
   const [editorialPosts, setEditorialPosts] = useState([]);
+  const [pendingPosts, setPendingPosts] = useState([]);
   const [myEditorialPosts, setMyEditorialPosts] = useState([]);
   const [postFilter, setPostFilter] = useState("Tous");
+  const [shareToast, setShareToast] = useState("");
 
   const [marketCity, setMarketCity] = useState("");
   const [marketCategory, setMarketCategory] = useState("Tous");
@@ -97,6 +142,7 @@ export default function App() {
   const [mediaOutlet, setMediaOutlet] = useState("");
   const [postCity, setPostCity] = useState("Port-au-Prince");
   const [eventPostDate, setEventPostDate] = useState("");
+  const [rawDraftNotes, setRawDraftNotes] = useState("");
   const [postContent, setPostContent] = useState("");
   const [postImageUrls, setPostImageUrls] = useState([]);
   const [imageCredit, setImageCredit] = useState("");
@@ -105,6 +151,20 @@ export default function App() {
   const [savingPost, setSavingPost] = useState(false);
   const [postMsg, setPostMsg] = useState("");
   const [postError, setPostError] = useState("");
+
+  // Proposition publique par n'importe quelle personne
+  const [showPublicSubmitForm, setShowPublicSubmitForm] = useState(false);
+  const [pubTitle, setPubTitle] = useState("");
+  const [pubType, setPubType] = useState("activite_recente");
+  const [pubWriter, setPubWriter] = useState("");
+  const [pubCity, setPubCity] = useState("Port-au-Prince");
+  const [pubEventDate, setPubEventDate] = useState("");
+  const [pubRawNotes, setPubRawNotes] = useState("");
+  const [pubContent, setPubContent] = useState("");
+  const [pubCredit, setPubCredit] = useState("");
+  const [submittingPublicPost, setSubmittingPublicPost] = useState(false);
+  const [pubMsg, setPubMsg] = useState("");
+  const [pubError, setPubError] = useState("");
 
   const [searchTerm, setSearchTerm] = useState("");
   const [cityFilter, setCityFilter] = useState("");
@@ -187,6 +247,7 @@ export default function App() {
     } else {
       setMyProfile(null);
       setMyEditorialPosts([]);
+      setPendingPosts([]);
     }
   }, [session]);
 
@@ -274,6 +335,7 @@ export default function App() {
       .eq("id", userId)
       .maybeSingle();
 
+    let activeProfile = profile;
     if (profile) {
       setMyProfile(profile);
     } else {
@@ -288,7 +350,10 @@ export default function App() {
         })
         .select()
         .maybeSingle();
-      if (created) setMyProfile(created);
+      if (created) {
+        setMyProfile(created);
+        activeProfile = created;
+      }
     }
 
     const { data: works } = await supabase
@@ -311,6 +376,50 @@ export default function App() {
       .eq("created_by", userId)
       .order("created_at", { ascending: false });
     if (ownPosts) setMyEditorialPosts(ownPosts);
+
+    // Si profil vérifié (Admin), charger les propositions en attente (is_published = false)
+    if (activeProfile?.is_verified) {
+      const { data: drafts } = await supabase
+        .from("editorial_posts")
+        .select("*")
+        .eq("is_published", false)
+        .order("created_at", { ascending: false });
+      setPendingPosts(drafts || []);
+    } else {
+      setPendingPosts([]);
+    }
+  }
+
+  async function handleShareLink(title, text) {
+    const url = window.location.origin;
+    const fullText = `${text} — ${url}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        return;
+      }
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(fullText);
+        setShareToast(`Lien copié : ${title}`);
+        setTimeout(() => setShareToast(""), 3000);
+        return;
+      }
+    } catch {
+      // Ignorer si l'utilisateur annule le partage
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(fullText)}`, "_blank", "noreferrer");
+  }
+
+  async function handleApprovePendingPost(postId) {
+    const { error } = await supabase
+      .from("editorial_posts")
+      .update({ is_published: true })
+      .eq("id", postId);
+
+    if (!error && session?.user) {
+      await loadMyDashboard(session.user.id, session.user.email);
+      await fetchDirectory();
+    }
   }
 
   async function handleAuth(e) {
@@ -700,6 +809,32 @@ export default function App() {
     setPostImageUrls((prev) => prev.filter((url) => url !== urlToRemove));
   }
 
+  function handleApplyAssistantInDashboard() {
+    const built = formatNotesToArticle({
+      rawNotes: rawDraftNotes,
+      postType,
+      writerName,
+      city: postCity,
+      eventDate: eventPostDate,
+      currentTitle: postTitle,
+    });
+    if (built.title) setPostTitle(built.title);
+    if (built.content) setPostContent(built.content);
+  }
+
+  function handleApplyAssistantInPublicForm() {
+    const built = formatNotesToArticle({
+      rawNotes: pubRawNotes,
+      postType: pubType,
+      writerName: pubWriter,
+      city: pubCity,
+      eventDate: pubEventDate,
+      currentTitle: pubTitle,
+    });
+    if (built.title) setPubTitle(built.title);
+    if (built.content) setPubContent(built.content);
+  }
+
   async function handleCreateEditorialPost(e) {
     e.preventDefault();
     setPostMsg("");
@@ -743,6 +878,7 @@ export default function App() {
       setWriterName("");
       setMediaOutlet("");
       setEventPostDate("");
+      setRawDraftNotes("");
       setPostContent("");
       setPostImageUrls([]);
       setImageCredit("");
@@ -758,6 +894,52 @@ export default function App() {
       setPostError(`Erreur inattendue : ${err.message || err}`);
     } finally {
       setSavingPost(false);
+    }
+  }
+
+  async function handleSubmitPublicEditorialPost(e) {
+    e.preventDefault();
+    setPubMsg("");
+    setPubError("");
+    setSubmittingPublicPost(true);
+
+    try {
+      const trimmed = pubContent.trim();
+      const summary =
+        trimmed.length > 180 ? `${trimmed.slice(0, 177).trim()}...` : trimmed;
+
+      const { error } = await supabase.from("editorial_posts").insert({
+        title: pubTitle.trim(),
+        post_type: pubType,
+        writer_name: pubWriter.trim(),
+        media_outlet: "Contribution communautaire",
+        city: pubCity || null,
+        event_date: pubEventDate || null,
+        summary,
+        content: trimmed,
+        image_url: null,
+        image_urls: [],
+        image_credit: pubCredit.trim() || null,
+        is_published: false,
+        created_by: session?.user?.id || null,
+      });
+
+      if (error) {
+        setPubError(`Erreur lors de l'envoi : ${error.message}`);
+        return;
+      }
+
+      setPubTitle("");
+      setPubWriter("");
+      setPubEventDate("");
+      setPubRawNotes("");
+      setPubContent("");
+      setPubCredit("");
+      setPubMsg("Merci ! Votre proposition a bien été envoyée pour validation avant publication.");
+    } catch (err) {
+      setPubError(`Erreur inattendue : ${err.message || err}`);
+    } finally {
+      setSubmittingPublicPost(false);
     }
   }
 
@@ -978,6 +1160,25 @@ export default function App() {
         </div>
       </header>
 
+      {shareToast && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            background: "var(--accent)",
+            color: "#111",
+            padding: "10px 16px",
+            borderRadius: "10px",
+            fontWeight: 600,
+            zIndex: 9999,
+            boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
+          }}
+        >
+          {shareToast}
+        </div>
+      )}
+
       {view === "home" && (
         <main className="container">
           <section className="hero">
@@ -1191,6 +1392,20 @@ export default function App() {
                           <Phone size={16} /> WhatsApp
                         </a>
                       )}
+
+                      <button
+                        type="button"
+                        className="btn"
+                        title="Partager ce profil"
+                        onClick={() =>
+                          handleShareLink(
+                            p.studio_name || p.full_name,
+                            `Découvrez ${p.studio_name || p.full_name} (photographe à ${p.current_city}) sur FotografAyiti`
+                          )
+                        }
+                      >
+                        <Share2 size={15} />
+                      </button>
                     </div>
                   </div>
                 </article>
@@ -1447,6 +1662,19 @@ export default function App() {
                           <Phone size={16} /> Acheter via WhatsApp
                         </a>
                       )}
+                      <button
+                        type="button"
+                        className="btn"
+                        title="Partager cette photo"
+                        onClick={() =>
+                          handleShareLink(
+                            sale.title,
+                            `Photo en vente par ${ownerLabel} : "${sale.title}" (${sale.price} USD) sur FotografAyiti`
+                          )
+                        }
+                      >
+                        <Share2 size={15} />
+                      </button>
                       {isOwner && (
                         <>
                           <button
@@ -1489,10 +1717,22 @@ export default function App() {
               <div>
                 <h2>Nouvelles & Médias — Photographie Haïtienne</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Portraits de photographes haïtiens d’ici et d’ailleurs, activités récentes et événements à venir.
+                  Portraits de photographes haïtiens d’ici et d’ailleurs, activités récentes, événements à venir et flux automatisés.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setShowPublicSubmitForm((prev) => !prev);
+                    setPubMsg("");
+                    setPubError("");
+                  }}
+                >
+                  <PlusCircle size={16} />{" "}
+                  {showPublicSubmitForm ? "Fermer le formulaire" : "Proposer une nouvelle"}
+                </button>
                 {["Tous", "Photographes haïtiens", "Activités récentes", "À venir"].map((tab) => (
                   <button
                     key={tab}
@@ -1504,6 +1744,109 @@ export default function App() {
                 ))}
               </div>
             </div>
+
+            {showPublicSubmitForm && (
+              <form
+                onSubmit={handleSubmitPublicEditorialPost}
+                className="form-grid"
+                style={{
+                  marginTop: "20px",
+                  paddingTop: "18px",
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                    Assistant de rédaction rapide (notes brutes → mise en forme automatique)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Ex: expo photo jacmel samedi 15h avec marc, entrée gratuite, tirages disponibles..."
+                    value={pubRawNotes}
+                    onChange={(e) => setPubRawNotes(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ marginTop: "8px" }}
+                    onClick={handleApplyAssistantInPublicForm}
+                  >
+                    Structurer mes notes en 1 clic
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="Titre de la nouvelle ou de l'activité"
+                  value={pubTitle}
+                  onChange={(e) => setPubTitle(e.target.value)}
+                  required
+                />
+
+                <select value={pubType} onChange={(e) => setPubType(e.target.value)}>
+                  <option value="activite_recente">Activité récente</option>
+                  <option value="a_venir">À venir (Événement / Agenda)</option>
+                  <option value="portrait_photographe">Photographe haïtien</option>
+                </select>
+
+                <input
+                  type="text"
+                  placeholder="Votre nom (contributeur / rédacteur)"
+                  value={pubWriter}
+                  onChange={(e) => setPubWriter(e.target.value)}
+                  required
+                />
+
+                <select value={pubCity} onChange={(e) => setPubCity(e.target.value)}>
+                  {HAITI_CITIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                  <option value="Diaspora / International">Diaspora / International</option>
+                </select>
+
+                <input
+                  type="date"
+                  value={pubEventDate}
+                  onChange={(e) => setPubEventDate(e.target.value)}
+                />
+
+                <input
+                  type="text"
+                  placeholder="Crédit photo (optionnel)"
+                  value={pubCredit}
+                  onChange={(e) => setPubCredit(e.target.value)}
+                />
+
+                <textarea
+                  rows={4}
+                  placeholder="Texte complet de votre proposition..."
+                  value={pubContent}
+                  onChange={(e) => setPubContent(e.target.value)}
+                  required
+                  style={{ gridColumn: "1 / -1" }}
+                />
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={submittingPublicPost}
+                  style={{ gridColumn: "1 / -1", justifyContent: "center" }}
+                >
+                  {submittingPublicPost ? "Envoi..." : "Envoyer la proposition"}
+                </button>
+
+                {pubError && (
+                  <p style={{ color: "var(--red)", fontSize: "0.9rem", gridColumn: "1 / -1" }}>
+                    {pubError}
+                  </p>
+                )}
+                {pubMsg && (
+                  <p style={{ color: "var(--green)", fontSize: "0.9rem", gridColumn: "1 / -1" }}>
+                    {pubMsg}
+                  </p>
+                )}
+              </form>
+            )}
           </div>
 
           <div className="grid">
@@ -1905,6 +2248,62 @@ export default function App() {
 
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
+          {myProfile.is_verified && pendingPosts.length > 0 && (
+            <div className="dashboard-box" style={{ borderColor: "var(--accent)" }}>
+              <h3>Propositions de nouvelles en attente de validation ({pendingPosts.length})</h3>
+              <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
+                Relisez les propositions envoyées par les visiteurs et publiez-les en 1 clic.
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                {pendingPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    style={{
+                      padding: "14px",
+                      borderRadius: "10px",
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                      <div>
+                        <strong>{post.title}</strong> —{" "}
+                        <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                          {POST_TYPE_LABELS[post.post_type] || post.post_type} • Par {post.writer_name} ({post.city || "Haïti"})
+                        </span>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => handleApprovePendingPost(post.id)}
+                        >
+                          <CheckCircle size={15} /> Publier
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => handleDeleteEditorialPost(post.id)}
+                        >
+                          <Trash2 size={14} /> Supprimer
+                        </button>
+                      </div>
+                    </div>
+
+                    <p style={{ fontSize: "0.88rem", color: "var(--muted)", whiteSpace: "pre-line" }}>
+                      {post.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="dashboard-box">
             <h2>Informations Personnelles, Profil & Paiements (Banque / MonCash)</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
@@ -2247,10 +2646,30 @@ export default function App() {
           <div className="dashboard-box">
             <h3>Rédaction & Publication — Nouvelles / Activités / Flyers</h3>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Ajoutez le texte, le nom du rédacteur, une ou plusieurs photos ou un flyer, et le crédit.
+              Utilisez l'assistant en 1 clic à partir de vos notes brutes, puis ajoutez vos photos ou flyers et publiez.
             </p>
 
             <form onSubmit={handleCreateEditorialPost} className="form-grid">
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                  Assistant de rédaction rapide (notes brutes → article structuré en 1 clic)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Collez vos idées ou notes brutes ici (ex: séance portrait à Cap-Haïtien, nouveaux tirages disponibles...)"
+                  value={rawDraftNotes}
+                  onChange={(e) => setRawDraftNotes(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ marginTop: "8px" }}
+                  onClick={handleApplyAssistantInDashboard}
+                >
+                  Transformer mes notes en 1 clic
+                </button>
+              </div>
+
               <input
                 type="text"
                 placeholder="Titre de la nouvelle, du portrait ou de l'événement"
