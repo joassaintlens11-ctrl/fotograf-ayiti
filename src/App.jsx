@@ -320,10 +320,12 @@ export default function App() {
   }, [myProfile]);
 
   async function fetchFollows() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("photographer_follows")
       .select("*");
-    if (data) setFollowsList(data);
+    if (!error && data) {
+      setFollowsList(data);
+    }
   }
 
   async function fetchNotifications() {
@@ -346,10 +348,11 @@ export default function App() {
   }
 
   function isFollowingPhotographer(photographerId) {
+    const currentUserId = session?.user?.id || null;
     return followsList.some((f) => {
       if (f.photographer_id !== photographerId) return false;
-      if (session?.user?.id) {
-        return f.follower_user_id === session.user.id || f.visitor_token === visitorToken;
+      if (currentUserId) {
+        return f.follower_user_id === currentUserId || f.visitor_token === visitorToken;
       }
       return f.visitor_token === visitorToken;
     });
@@ -363,52 +366,60 @@ export default function App() {
     if (e) e.stopPropagation();
     if (!photographer || togglingFollowId === photographer.id) return;
 
-    if (session?.user?.id && session.user.id === photographer.id) {
-      setShareToast("Vous ne pouvez pas vous abonner à votre propre profil.");
-      setTimeout(() => setShareToast(""), 3000);
-      return;
-    }
-
     setTogglingFollowId(photographer.id);
 
     try {
+      const currentUserId = session?.user?.id || null;
+
       const existingRows = followsList.filter((f) => {
         if (f.photographer_id !== photographer.id) return false;
-        if (session?.user?.id) {
-          return f.follower_user_id === session.user.id || f.visitor_token === visitorToken;
+        if (currentUserId) {
+          return f.follower_user_id === currentUserId || f.visitor_token === visitorToken;
         }
         return f.visitor_token === visitorToken;
       });
 
       if (existingRows.length > 0) {
         const idsToDelete = existingRows.map((r) => r.id);
-        await supabase
+        const { error: delError } = await supabase
           .from("photographer_follows")
           .delete()
           .in("id", idsToDelete);
+
+        if (delError) {
+          setShareToast(`Erreur désabonnement : ${delError.message}`);
+          setTimeout(() => setShareToast(""), 4000);
+          return;
+        }
+
+        setFollowsList((prev) => prev.filter((row) => !idsToDelete.includes(row.id)));
         setShareToast(`Abonnement retiré pour ${photographer.studio_name || photographer.full_name}`);
       } else {
-        const payload = session?.user?.id
-          ? {
-              photographer_id: photographer.id,
-              follower_user_id: session.user.id,
-              visitor_token: null,
-            }
-          : {
-              photographer_id: photographer.id,
-              follower_user_id: null,
-              visitor_token: visitorToken,
-            };
+        const payload = {
+          photographer_id: photographer.id,
+          follower_user_id: currentUserId,
+          visitor_token: visitorToken,
+        };
 
-        const { error } = await supabase
+        const { data: insertedRow, error: insError } = await supabase
           .from("photographer_follows")
-          .insert(payload);
+          .insert(payload)
+          .select()
+          .single();
 
-        if (!error) {
-          setShareToast(
-            `Vous suivez maintenant ${photographer.studio_name || photographer.full_name} !`
-          );
+        if (insError) {
+          setShareToast(`Erreur abonnement : ${insError.message}`);
+          setTimeout(() => setShareToast(""), 4000);
+          return;
         }
+
+        if (insertedRow) {
+          setFollowsList((prev) => [insertedRow, ...prev]);
+        }
+
+        setShareToast(
+          `Vous suivez maintenant ${photographer.studio_name || photographer.full_name} !`
+        );
       }
 
       setTimeout(() => setShareToast(""), 3000);
@@ -1618,10 +1629,12 @@ export default function App() {
               >
                 <div
                   style={{
-                    height: "230px",
                     width: "100%",
-                    position: "relative",
-                    background: "var(--surface-2)",
+                    maxHeight: "300px",
+                    background: "#0d0f14",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
                   <img
@@ -1629,30 +1642,31 @@ export default function App() {
                     alt={`Couverture de ${profilePhotographer.studio_name || profilePhotographer.full_name}`}
                     style={{
                       width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
+                      maxHeight: "300px",
+                      objectFit: "contain",
                       display: "block",
                     }}
                   />
                 </div>
 
-                <div style={{ padding: "20px 24px 24px" }}>
+                <div style={{ padding: "20px" }}>
                   <div
                     style={{
                       display: "flex",
                       flexWrap: "wrap",
                       justifyContent: "space-between",
-                      alignItems: "flex-end",
-                      gap: "20px",
-                      marginTop: "-62px",
+                      alignItems: "flex-start",
+                      gap: "16px",
                     }}
                   >
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "flex-end",
-                        gap: "16px",
+                        alignItems: "center",
+                        gap: "14px",
                         flexWrap: "wrap",
+                        flex: 1,
+                        minWidth: "240px",
                       }}
                     >
                       <img
@@ -1662,20 +1676,20 @@ export default function App() {
                         }
                         alt={profilePhotographer.full_name}
                         style={{
-                          width: "96px",
-                          height: "96px",
+                          width: "80px",
+                          height: "80px",
                           borderRadius: "50%",
                           objectFit: "cover",
-                          border: "4px solid var(--surface, #16181d)",
-                          boxShadow: "0 6px 18px rgba(0,0,0,0.35)",
+                          objectPosition: "top center",
+                          border: "3px solid var(--accent)",
                           flexShrink: 0,
                           background: "var(--surface-2)",
                         }}
                       />
 
-                      <div style={{ paddingTop: "62px" }}>
+                      <div style={{ flex: 1, minWidth: "200px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                          <h1 style={{ margin: 0, fontSize: "1.6rem" }}>
+                          <h1 style={{ margin: 0, fontSize: "1.5rem" }}>
                             {profilePhotographer.studio_name || profilePhotographer.full_name}
                           </h1>
                           {profilePhotographer.is_verified && (
@@ -1693,7 +1707,7 @@ export default function App() {
                           </span>
                         </div>
 
-                        <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.95rem" }}>
+                        <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.92rem" }}>
                           {profilePhotographer.full_name}
                           {profilePhotographer.specialty ? ` • ${profilePhotographer.specialty}` : ""}
                           {profileAvgRating
@@ -1706,7 +1720,7 @@ export default function App() {
                           style={{
                             display: "flex",
                             flexWrap: "wrap",
-                            gap: "10px",
+                            gap: "8px",
                             marginTop: "10px",
                             alignItems: "center",
                           }}
@@ -1732,7 +1746,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", paddingTop: "12px" }}>
+                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", width: "100%" }}>
                       <button
                         type="button"
                         className={`btn ${
@@ -2243,6 +2257,7 @@ export default function App() {
                           height: "40px",
                           borderRadius: "50%",
                           objectFit: "cover",
+                          objectPosition: "top center",
                           flexShrink: 0,
                           cursor: "pointer",
                         }}
@@ -3265,7 +3280,7 @@ export default function App() {
                         >
                           <CheckCircle size={15} /> Publier
                         </button>
-                        {myProfile.is_verified && (
+                        {(myProfile.is_verified || myProfile.can_moderate_posts) && (
                           <button
                             type="button"
                             className="btn"
@@ -3455,6 +3470,7 @@ export default function App() {
                       height: "52px",
                       borderRadius: "50%",
                       objectFit: "cover",
+                      objectPosition: "top center",
                       border: "2px solid var(--accent)",
                     }}
                   />
