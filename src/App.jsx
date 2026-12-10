@@ -3,7 +3,8 @@ import { supabase } from "./supabase";
 import {
   Camera, MapPin, Phone, PlusCircle, LogOut,
   CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft,
-  Bell, UserPlus, UserCheck, BadgeCheck, ShieldCheck
+  Bell, UserPlus, UserCheck, BadgeCheck, ShieldCheck,
+  Heart, Eye
 } from "lucide-react";
 import "./styles.css";
 
