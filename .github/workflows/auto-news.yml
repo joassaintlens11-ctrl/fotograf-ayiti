@@ -1,33 +1,99 @@
-name: Auto News to Supabase
+name: Auto News & Gear to Supabase
 
 on:
   schedule:
-    - cron: "0 13 * * *"
+    - cron: "0 13 * * *" # Tous les jours à 8h en Haïti (13h UTC)
   workflow_dispatch:
 
 jobs:
-  publish-auto-news:
+  sync-gear-and-spotlight:
     runs-on: ubuntu-latest
     steps:
-      - name: Insert scheduled item into Supabase
+      - name: Fetch photo gear RSS & highlight active photographer
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          TODAY=$(date -u +"%Y-%m-%d")
-          curl -s -X POST "${SUPABASE_URL}/rest/v1/editorial_posts" \
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: return=minimal" \
-            -d "{
-              \"title\": \"Rappel communauté photo (${TODAY})\",
-              \"post_type\": \"a_venir\",
-              \"writer_name\": \"Automatique FotografAyiti\",
-              \"media_outlet\": \"Flux planifié\",
-              \"city\": \"Port-au-Prince\",
-              \"event_date\": \"${TODAY}\",
-              \"summary\": \"Partagez vos shootings, expositions et disponibilités en temps réel en Haïti.\",
-              \"content\": \"N'oubliez pas de mettre à jour votre ville actuelle, vos disponibilités et vos nouvelles réalisations sur FotografAyiti.\",
-              \"is_published\": true
-            }"
+          python3 - << 'EOF'
+          import os, json, urllib.request, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+
+          SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
+          SERVICE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+
+          headers = {
+              "apikey": SERVICE_KEY,
+              "Authorization": f"Bearer {SERVICE_KEY}",
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+          }
+
+          def sb_get(path):
+              req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/{path}", headers=headers)
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          def sb_post(path, payload):
+              data = json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/{path}", data=data, headers=headers, method="POST")
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  return resp.status
+
+          # 1. Récupérer les 3 derniers articles matériel photo via RSS
+          try:
+              rss_req = urllib.request.Request(
+                  "https://petapixel.com/feed/",
+                  headers={"User-Agent": "FotografAyitiBot/1.0"}
+              )
+              xml_data = urllib.request.urlopen(rss_req, timeout=20).read()
+              root = ET.fromstring(xml_data)
+              existing = sb_get("gear_updates?select=source_url&limit=50")
+              existing_urls = {row.get("source_url") for row in existing if row.get("source_url")}
+
+              for item in root.findall("./channel/item")[:4]:
+                  title = (item.findtext("title") or "").strip()
+                  link = (item.findtext("link") or "").strip()
+                  desc = (item.findtext("description") or "").strip()
+                  # Nettoyage basique des balises HTML
+                  import re
+                  clean_desc = re.sub(r"<[^>]+>", "", desc)[:240].strip()
+
+                  if title and link and link not in existing_urls:
+                      cat = "Mise à jour" if any(k in title.lower() for k in ["firmware", "update", "v2", "v3"]) else "Nouvel appareil"
+                      sb_post("gear_updates", {
+                          "title": title,
+                          "category": cat,
+                          "brand": "Actu Photo",
+                          "summary": clean_desc or title,
+                          "source_url": link,
+                          "published_at": datetime.now(timezone.utc).isoformat()
+                      })
+          except Exception as e:
+              print("RSS sync warning:", e)
+
+          # 2. Mettre en avant un photographe disponible en Haïti
+          try:
+              active = sb_get("photographers?is_available_now=eq.true&select=full_name,studio_name,current_city,specialty,avatar_url&limit=10")
+              if active:
+                  day_idx = datetime.now(timezone.utc).timetuple().tm_yday % len(active)
+                  p = active[day_idx]
+                  name = p.get("studio_name") or p.get("full_name") or "Photographe Haïtien"
+                  city = p.get("current_city") or "Haïti"
+                  spec = p.get("specialty") or "Photographie professionnelle"
+                  today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+                  sb_post("editorial_posts", {
+                      "title": f"Photographe disponible à {city} : {name}",
+                      "post_type": "portrait_photographe",
+                      "writer_name": "Sélection FotografAyiti",
+                      "media_outlet": "Mise en avant automatique",
+                      "city": city,
+                      "event_date": today,
+                      "summary": f"{name} est actuellement disponible à {city} ({spec}).",
+                      "content": f"Découvrez le travail de {name}, spécialisé en {spec} et actuellement disponible à {city}. Consultez son portfolio et réservez directement sur FotografAyiti.",
+                      "image_url": p.get("avatar_url"),
+                      "is_published": True
+                  })
+          except Exception as e:
+              print("Spotlight warning:", e)
+          EOF
