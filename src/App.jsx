@@ -377,8 +377,8 @@ export default function App() {
       .order("created_at", { ascending: false });
     if (ownPosts) setMyEditorialPosts(ownPosts);
 
-    // Si profil vérifié (Admin), charger les propositions en attente (is_published = false)
-    if (activeProfile?.is_verified) {
+    // Si profil vérifié ou modérateur d'articles, charger les propositions en attente (is_published = false)
+    if (activeProfile?.is_verified || activeProfile?.can_moderate_posts) {
       const { data: drafts } = await supabase
         .from("editorial_posts")
         .select("*")
@@ -2248,7 +2248,7 @@ export default function App() {
 
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
-          {myProfile.is_verified && pendingPosts.length > 0 && (
+          {(myProfile.is_verified || myProfile.can_moderate_posts) && pendingPosts.length > 0 && (
             <div className="dashboard-box" style={{ borderColor: "var(--accent)" }}>
               <h3>Propositions de nouvelles en attente de validation ({pendingPosts.length})</h3>
               <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
@@ -2285,13 +2285,15 @@ export default function App() {
                         >
                           <CheckCircle size={15} /> Publier
                         </button>
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() => handleDeleteEditorialPost(post.id)}
-                        >
-                          <Trash2 size={14} /> Supprimer
-                        </button>
+                        {myProfile.is_verified && (
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleDeleteEditorialPost(post.id)}
+                          >
+                            <Trash2 size={14} /> Supprimer
+                          </button>
+                        )}
                       </div>
                     </div>
 
