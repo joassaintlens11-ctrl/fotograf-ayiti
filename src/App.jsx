@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import {
   Camera, MapPin, Phone, PlusCircle, LogOut,
-  CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft
+  CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft,
+  Bell, UserPlus, UserCheck
 } from "lucide-react";
 import "./styles.css";
 
@@ -43,6 +44,19 @@ const POST_TYPE_LABELS = {
   activite_recente: "Activité récente",
   a_venir: "À venir",
 };
+
+function getOrCreateVisitorToken() {
+  const key = "fotografayiti_visitor_token";
+  let token = localStorage.getItem(key);
+  if (!token) {
+    token =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `visitor_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    localStorage.setItem(key, token);
+  }
+  return token;
+}
 
 function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate, currentTitle }) {
   const cleanNotes = (rawNotes || "").trim();
@@ -89,6 +103,7 @@ function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate,
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const [visitorToken] = useState(() => getOrCreateVisitorToken());
   const [view, setView] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [photographers, setPhotographers] = useState([]);
@@ -105,6 +120,12 @@ export default function App() {
   const [myEditorialPosts, setMyEditorialPosts] = useState([]);
   const [postFilter, setPostFilter] = useState("Tous");
   const [shareToast, setShareToast] = useState("");
+
+  // Abonnements & notifications
+  const [followsList, setFollowsList] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [togglingFollowId, setTogglingFollowId] = useState(null);
 
   const [marketCity, setMarketCity] = useState("");
   const [marketCategory, setMarketCategory] = useState("Tous");
@@ -224,6 +245,7 @@ export default function App() {
     });
 
     fetchDirectory();
+    fetchFollows();
 
     const realtimeChannel = supabase
       .channel("public:photographers")
@@ -234,6 +256,13 @@ export default function App() {
           fetchDirectory();
         }
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "photographer_follows" },
+        () => {
+          fetchFollows();
+        }
+      )
       .subscribe();
 
     return () => {
@@ -241,6 +270,25 @@ export default function App() {
       supabase.removeChannel(realtimeChannel);
     };
   }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+
+    const notifChannel = supabase
+      .channel(`public:user_notifications:${session?.user?.id || visitorToken}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "user_notifications" },
+        () => {
+          fetchNotifications();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(notifChannel);
+    };
+  }, [session?.user?.id, visitorToken]);
 
   useEffect(() => {
     if (session?.user) {
@@ -263,6 +311,132 @@ export default function App() {
     }
   }, [myProfile]);
 
+  async function fetchFollows() {
+    const { data } = await supabase
+      .from("photographer_follows")
+      .select("*");
+    if (data) setFollowsList(data);
+  }
+
+  async function fetchNotifications() {
+    let query = supabase
+      .from("user_notifications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(25);
+
+    if (session?.user?.id) {
+      query = query.or(
+        `recipient_user_id.eq.${session.user.id},recipient_visitor_token.eq.${visitorToken}`
+      );
+    } else {
+      query = query.eq("recipient_visitor_token", visitorToken);
+    }
+
+    const { data } = await query;
+    if (data) setNotifications(data);
+  }
+
+  function isFollowingPhotographer(photographerId) {
+    return followsList.some((f) => {
+      if (f.photographer_id !== photographerId) return false;
+      if (session?.user?.id) {
+        return f.follower_user_id === session.user.id || f.visitor_token === visitorToken;
+      }
+      return f.visitor_token === visitorToken;
+    });
+  }
+
+  function getFollowersCount(photographerId) {
+    return followsList.filter((f) => f.photographer_id === photographerId).length;
+  }
+
+  async function handleToggleFollow(e, photographer) {
+    if (e) e.stopPropagation();
+    if (!photographer || togglingFollowId === photographer.id) return;
+
+    if (session?.user?.id && session.user.id === photographer.id) {
+      setShareToast("Vous ne pouvez pas vous abonner à votre propre profil.");
+      setTimeout(() => setShareToast(""), 3000);
+      return;
+    }
+
+    setTogglingFollowId(photographer.id);
+
+    try {
+      const existingRows = followsList.filter((f) => {
+        if (f.photographer_id !== photographer.id) return false;
+        if (session?.user?.id) {
+          return f.follower_user_id === session.user.id || f.visitor_token === visitorToken;
+        }
+        return f.visitor_token === visitorToken;
+      });
+
+      if (existingRows.length > 0) {
+        const idsToDelete = existingRows.map((r) => r.id);
+        await supabase
+          .from("photographer_follows")
+          .delete()
+          .in("id", idsToDelete);
+        setShareToast(`Abonnement retiré pour ${photographer.studio_name || photographer.full_name}`);
+      } else {
+        const payload = session?.user?.id
+          ? {
+              photographer_id: photographer.id,
+              follower_user_id: session.user.id,
+              visitor_token: null,
+            }
+          : {
+              photographer_id: photographer.id,
+              follower_user_id: null,
+              visitor_token: visitorToken,
+            };
+
+        const { error } = await supabase
+          .from("photographer_follows")
+          .insert(payload);
+
+        if (!error) {
+          setShareToast(
+            `Vous suivez maintenant ${photographer.studio_name || photographer.full_name} !`
+          );
+        }
+      }
+
+      setTimeout(() => setShareToast(""), 3000);
+      await fetchFollows();
+    } finally {
+      setTogglingFollowId(null);
+    }
+  }
+
+  async function handleMarkNotificationRead(notif) {
+    if (!notif.is_read) {
+      await supabase
+        .from("user_notifications")
+        .update({ is_read: true })
+        .eq("id", notif.id);
+      await fetchNotifications();
+    }
+
+    const target = photographersById[notif.photographer_id];
+    setNotifOpen(false);
+    if (target) {
+      openPhotographerPage(target);
+    }
+  }
+
+  async function handleMarkAllNotificationsRead() {
+    const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
+    if (!unreadIds.length) return;
+
+    await supabase
+      .from("user_notifications")
+      .update({ is_read: true })
+      .in("id", unreadIds);
+    await fetchNotifications();
+  }
+
   function openPhotographerPage(photographer) {
     if (!photographer) return;
     if (view !== "photographer_profile") {
@@ -274,6 +448,7 @@ export default function App() {
     setReviewMsg("");
     setView("photographer_profile");
     setMenuOpen(false);
+    setNotifOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1056,12 +1231,15 @@ export default function App() {
   function navigateTo(nextView) {
     setView(nextView);
     setMenuOpen(false);
+    setNotifOpen(false);
   }
 
   const photographersById = {};
   photographers.forEach((p) => {
     photographersById[p.id] = p;
   });
+
+  const unreadNotifCount = notifications.filter((n) => !n.is_read).length;
 
   const profilePhotographer = activePhotographerId
     ? photographersById[activePhotographerId] ||
@@ -1172,6 +1350,141 @@ export default function App() {
             <button className="btn" onClick={() => navigateTo("marketplace")}>
               Matériel à vendre
             </button>
+
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                className="btn"
+                title="Notifications des photographes suivis"
+                onClick={() => setNotifOpen((prev) => !prev)}
+                style={{ position: "relative" }}
+              >
+                <Bell size={16} />
+                {unreadNotifCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "-6px",
+                      right: "-6px",
+                      background: "var(--red, #ef4444)",
+                      color: "#fff",
+                      borderRadius: "999px",
+                      padding: "1px 6px",
+                      fontSize: "0.72rem",
+                      fontWeight: 700,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {unreadNotifCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "calc(100% + 8px)",
+                    width: "330px",
+                    maxWidth: "90vw",
+                    maxHeight: "420px",
+                    overflowY: "auto",
+                    background: "var(--surface, #16181d)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "12px",
+                    padding: "12px",
+                    boxShadow: "0 14px 36px rgba(0,0,0,0.45)",
+                    zIndex: 1000,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "8px",
+                      paddingBottom: "8px",
+                      marginBottom: "8px",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <strong style={{ fontSize: "0.9rem" }}>
+                      Notifications ({notifications.length})
+                    </strong>
+                    {unreadNotifCount > 0 && (
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: "3px 8px", fontSize: "0.75rem" }}
+                        onClick={handleMarkAllNotificationsRead}
+                      >
+                        Tout marquer lu
+                      </button>
+                    )}
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: 0 }}>
+                      Aucune notification pour le moment. Cliquez sur « Suivre » sur un photographe pour recevoir ses nouveautés.
+                    </p>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      {notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          onClick={() => handleMarkNotificationRead(n)}
+                          style={{
+                            padding: "10px",
+                            borderRadius: "8px",
+                            background: n.is_read ? "var(--surface-2)" : "rgba(245, 158, 11, 0.12)",
+                            border: n.is_read
+                              ? "1px solid var(--border)"
+                              : "1px solid var(--accent)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: "6px",
+                              fontSize: "0.82rem",
+                              fontWeight: 600,
+                            }}
+                          >
+                            <span>{n.title}</span>
+                            {!n.is_read && (
+                              <span
+                                style={{
+                                  width: "8px",
+                                  height: "8px",
+                                  borderRadius: "50%",
+                                  background: "var(--accent)",
+                                  flexShrink: 0,
+                                }}
+                              />
+                            )}
+                          </div>
+                          <p
+                            style={{
+                              fontSize: "0.8rem",
+                              color: "var(--muted)",
+                              marginTop: "4px",
+                              marginBottom: 0,
+                            }}
+                          >
+                            {n.message}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {session ? (
               <>
                 <button className="btn btn-primary" onClick={() => navigateTo("dashboard")}>
@@ -1288,6 +1601,7 @@ export default function App() {
                         {profileAvgRating
                           ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
                           : ""}
+                        {` • ${getFollowersCount(profilePhotographer.id)} abonné(s)`}
                       </p>
 
                       <div
@@ -1321,6 +1635,25 @@ export default function App() {
                   </div>
 
                   <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className={`btn ${
+                        isFollowingPhotographer(profilePhotographer.id) ? "btn-primary" : ""
+                      }`}
+                      disabled={togglingFollowId === profilePhotographer.id}
+                      onClick={(e) => handleToggleFollow(e, profilePhotographer)}
+                    >
+                      {isFollowingPhotographer(profilePhotographer.id) ? (
+                        <>
+                          <UserCheck size={16} /> Abonné ({getFollowersCount(profilePhotographer.id)})
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus size={16} /> Suivre ({getFollowersCount(profilePhotographer.id)})
+                        </>
+                      )}
+                    </button>
+
                     {profilePhotographer.whatsapp && (
                       <a
                         className="btn btn-whatsapp"
@@ -1783,6 +2116,8 @@ export default function App() {
                     photographerReviews.length
                   ).toFixed(1)
                 : null;
+              const isFollowing = isFollowingPhotographer(p.id);
+              const followersCount = getFollowersCount(p.id);
 
               return (
                 <article key={p.id} className="card">
@@ -1840,6 +2175,9 @@ export default function App() {
                       </span>
                       <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
                         À partir de ${p.starting_price} USD
+                      </span>
+                      <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                        • {followersCount} abonné(s)
                       </span>
                     </div>
 
@@ -1908,7 +2246,18 @@ export default function App() {
                         style={{ flex: 1, justifyContent: "center" }}
                         onClick={() => openPhotographerPage(p)}
                       >
-                        Voir page ({works.length}) & Réserver
+                        Voir page ({works.length})
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`btn ${isFollowing ? "btn-primary" : ""}`}
+                        disabled={togglingFollowId === p.id}
+                        onClick={(e) => handleToggleFollow(e, p)}
+                        title={isFollowing ? "Ne plus suivre" : "Suivre ce photographe"}
+                      >
+                        {isFollowing ? <UserCheck size={15} /> : <UserPlus size={15} />}
+                        {isFollowing ? "Abonné" : "Suivre"}
                       </button>
 
                       {cleanPhone && (
@@ -1918,7 +2267,7 @@ export default function App() {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <Phone size={16} /> WhatsApp
+                          <Phone size={16} />
                         </a>
                       )}
 
