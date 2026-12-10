@@ -125,6 +125,7 @@ export default function App() {
   const [profileWhatsapp, setProfileWhatsapp] = useState("");
   const [profileSpecialty, setProfileSpecialty] = useState("");
   const [profileBankInfo, setProfileBankInfo] = useState("");
+  const [profileMoncashInfo, setProfileMoncashInfo] = useState("");
   const [profileMsg, setProfileMsg] = useState("");
 
   const [myWorks, setMyWorks] = useState([]);
@@ -196,6 +197,7 @@ export default function App() {
       setProfileWhatsapp(myProfile.whatsapp || "");
       setProfileSpecialty(myProfile.specialty || "");
       setProfileBankInfo(myProfile.bank_info || "");
+      setProfileMoncashInfo(myProfile.moncash_info || "");
     }
   }, [myProfile]);
 
@@ -379,6 +381,7 @@ export default function App() {
         whatsapp: profileWhatsapp.trim(),
         specialty: profileSpecialty.trim() || null,
         bank_info: profileBankInfo.trim() || null,
+        moncash_info: profileMoncashInfo.trim() || null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", myProfile.id)
@@ -394,7 +397,7 @@ export default function App() {
 
     if (data) {
       setMyProfile(data);
-      setProfileMsg("Informations personnelles et coordonnées bancaires enregistrées !");
+      setProfileMsg("Informations personnelles, Banque et MonCash enregistrés !");
       await fetchDirectory();
     }
   }
@@ -1303,7 +1306,7 @@ export default function App() {
               <div>
                 <h2>Boutique Photos — Images en vente par nos photographes</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Achetez des fichiers HD, tirages ou licences par paiement direct bancaire ou confirmation sur WhatsApp.
+                  Achetez des fichiers HD, tirages ou licences par paiement direct Banque ou MonCash avec confirmation sur WhatsApp.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -1363,7 +1366,7 @@ export default function App() {
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (paiement direct bancaire / confirmation).`
+                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (Banque / MonCash).`
               );
 
               return (
@@ -1405,7 +1408,7 @@ export default function App() {
                       )}
                     </div>
 
-                    {owner?.bank_info && !isSold && (
+                    {(owner?.bank_info || owner?.moncash_info) && !isSold && (
                       <div
                         style={{
                           padding: "8px 10px",
@@ -1414,10 +1417,21 @@ export default function App() {
                           border: "1px solid var(--border)",
                           fontSize: "0.8rem",
                           color: "var(--muted)",
-                          whiteSpace: "pre-line",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "4px",
                         }}
                       >
-                        <strong>Paiement direct banque :</strong> {owner.bank_info}
+                        {owner.bank_info && (
+                          <div style={{ whiteSpace: "pre-line" }}>
+                            <strong>Banque :</strong> {owner.bank_info}
+                          </div>
+                        )}
+                        {owner.moncash_info && (
+                          <div style={{ whiteSpace: "pre-line" }}>
+                            <strong>MonCash :</strong> {owner.moncash_info}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1892,9 +1906,9 @@ export default function App() {
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
           <div className="dashboard-box">
-            <h2>Informations Personnelles, Profil & Paiement Bancaire</h2>
+            <h2>Informations Personnelles, Profil & Paiements (Banque / MonCash)</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Modifiez votre nom, votre studio, votre WhatsApp, votre spécialité et vos coordonnées pour le paiement direct par banque.
+              Modifiez votre nom, votre studio, votre WhatsApp, votre spécialité, vos coordonnées bancaires et votre MonCash.
             </p>
 
             <form onSubmit={handleSavePersonalInfo} className="form-grid">
@@ -1939,15 +1953,27 @@ export default function App() {
                 />
               </div>
 
-              <div style={{ gridColumn: "1 / -1" }}>
+              <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Coordonnées bancaires / Paiement direct par banque (Banque, Compte, Titulaire)
+                  Coordonnées bancaires (Banque, Compte, Titulaire)
                 </label>
                 <textarea
                   rows={2}
                   value={profileBankInfo}
                   onChange={(e) => setProfileBankInfo(e.target.value)}
                   placeholder="Ex: Unibank / Sogebank — Compte : XXXX — Titulaire : ..."
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  MonCash (Numéro / Nom du compte)
+                </label>
+                <textarea
+                  rows={2}
+                  value={profileMoncashInfo}
+                  onChange={(e) => setProfileMoncashInfo(e.target.value)}
+                  placeholder="Ex: MonCash 509 37XX XXXX — Nom : ..."
                 />
               </div>
 
@@ -2154,7 +2180,7 @@ export default function App() {
           <div className="dashboard-box">
             <h3>Mettre une image en vente (Boutique Photos)</h3>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec paiement direct bancaire et confirmation sur WhatsApp.
+              Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec paiement Banque / MonCash et confirmation sur WhatsApp.
             </p>
 
             <form onSubmit={handleCreatePhotoSale} className="form-grid">
@@ -2513,7 +2539,7 @@ export default function App() {
                   </button>
                 </div>
 
-                {selectedPhotographer.bank_info && (
+                {(selectedPhotographer.bank_info || selectedPhotographer.moncash_info) && (
                   <div
                     style={{
                       padding: "10px 12px",
@@ -2523,10 +2549,21 @@ export default function App() {
                       fontSize: "0.82rem",
                       color: "var(--muted)",
                       marginBottom: "12px",
-                      whiteSpace: "pre-line",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px",
                     }}
                   >
-                    <strong>Paiement direct par banque :</strong> {selectedPhotographer.bank_info}
+                    {selectedPhotographer.bank_info && (
+                      <div style={{ whiteSpace: "pre-line" }}>
+                        <strong>Banque :</strong> {selectedPhotographer.bank_info}
+                      </div>
+                    )}
+                    {selectedPhotographer.moncash_info && (
+                      <div style={{ whiteSpace: "pre-line" }}>
+                        <strong>MonCash :</strong> {selectedPhotographer.moncash_info}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -2534,7 +2571,7 @@ export default function App() {
                   {suggestedShopPhotosForSelected.map((sale) => {
                     const cleanPhone = (selectedPhotographer.whatsapp || "").replace(/\D/g, "");
                     const waText = encodeURIComponent(
-                      `Bonjour ${selectedPhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (paiement direct bancaire).`
+                      `Bonjour ${selectedPhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (Banque / MonCash).`
                     );
 
                     return (
