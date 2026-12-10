@@ -1,0 +1,33 @@
+name: Auto News to Supabase
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  publish-auto-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Insert scheduled item into Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          TODAY=$(date -u +"%Y-%m-%d")
+          curl -s -X POST "${SUPABASE_URL}/rest/v1/editorial_posts" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            -d "{
+              \"title\": \"Rappel communauté photo (${TODAY})\",
+              \"post_type\": \"a_venir\",
+              \"writer_name\": \"Automatique FotografAyiti\",
+              \"media_outlet\": \"Flux planifié\",
+              \"city\": \"Port-au-Prince\",
+              \"event_date\": \"${TODAY}\",
+              \"summary\": \"Partagez vos shootings, expositions et disponibilités en temps réel en Haïti.\",
+              \"content\": \"N'oubliez pas de mettre à jour votre ville actuelle, vos disponibilités et vos nouvelles réalisations sur FotografAyiti.\",
+              \"is_published\": true
+            }"
