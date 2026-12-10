@@ -1,9 +1,23 @@
 import React, { useEffect, useState } from "react";
 import {
-  Camera, MapPin, Phone, PlusCircle, LogOut,
-  CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft,
-  Bell, UserPlus, UserCheck, BadgeCheck, ShieldCheck,
-  Heart, Eye
+  Camera,
+  MapPin,
+  Phone,
+  PlusCircle,
+  LogOut,
+  CheckCircle,
+  Send,
+  Trash2,
+  Radio,
+  Share2,
+  ArrowLeft,
+  Bell,
+  UserPlus,
+  UserCheck,
+  BadgeCheck,
+  ShieldCheck,
+  Heart,
+  Eye,
 } from "lucide-react";
 import { supabase } from "./supabase";
 import "./styles.css";
@@ -50,7 +64,8 @@ const POST_TYPE_LABELS = {
 
 const BLUE_BADGE_OFFER_TEXT = "Abonnement Badge Bleu — 50 $ USD / an";
 const ADMIN_PAYMENT_WHATSAPP = "50937000000"; // Remplace par ton numéro WhatsApp de confirmation
-const ADMIN_MONCASH_INFO = "MonCash — Confirmez votre référence de paiement sur WhatsApp";
+const ADMIN_MONCASH_INFO =
+  "MonCash — Confirmez votre référence de paiement sur WhatsApp";
 
 const DEFAULT_COVER_IMAGE =
   "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=80";
@@ -77,7 +92,14 @@ function isBlueBadgeActive(photographer) {
   return new Date(photographer.blue_badge_expires_at).getTime() > Date.now();
 }
 
-function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate, currentTitle }) {
+function formatNotesToArticle({
+  rawNotes,
+  postType,
+  writerName,
+  city,
+  eventDate,
+  currentTitle,
+}) {
   const cleanNotes = (rawNotes || "").trim();
   if (!cleanNotes) {
     return {
@@ -99,15 +121,15 @@ function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate,
     (postType === "portrait_photographe"
       ? `Portrait — ${firstSentence.slice(0, 75)}`
       : postType === "a_venir"
-      ? `À venir (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`
-      : `Activité récente (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`);
+        ? `À venir (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`
+        : `Activité récente (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`);
 
   const intro =
     postType === "portrait_photographe"
       ? `Focus sur le parcours et la démarche visuelle${city ? ` lié(e) à ${city}` : ""} :`
       : postType === "a_venir"
-      ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
-      : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
+        ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
+        : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
 
   const bodyParagraphs = lines.join("\n\n");
   const signature = writerName?.trim()
@@ -167,7 +189,8 @@ export default function App() {
   const [saleFilterCategory, setSaleFilterCategory] = useState("Tous");
   const [saleFilterFormat, setSaleFilterFormat] = useState("Tous");
   const [saleFilterCity, setSaleFilterCity] = useState("");
-  const [onlyActiveShopPhotographers, setOnlyActiveShopPhotographers] = useState(false);
+  const [onlyActiveShopPhotographers, setOnlyActiveShopPhotographers] =
+    useState(false);
   const [saleTitle, setSaleTitle] = useState("");
   const [saleCategory, setSaleCategory] = useState("Portrait");
   const [saleFormat, setSaleFormat] = useState("Fichier numérique HD");
@@ -273,9 +296,11 @@ export default function App() {
       setSession(session);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setSession(session);
+      },
+    );
 
     fetchDirectory();
     fetchFollows();
@@ -287,14 +312,14 @@ export default function App() {
         { event: "*", schema: "public", table: "photographers" },
         () => {
           fetchDirectory();
-        }
+        },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "photographer_follows" },
         () => {
           fetchFollows();
-        }
+        },
       )
       .subscribe();
 
@@ -314,7 +339,7 @@ export default function App() {
         { event: "*", schema: "public", table: "user_notifications" },
         () => {
           fetchNotifications();
-        }
+        },
       )
       .subscribe();
 
@@ -345,112 +370,115 @@ export default function App() {
     }
   }, [myProfile]);
   const fetchWorkLikes = async () => {
-  const { data, error } = await supabase
-    .from("portfolio_work_likes")
-    .select("work_id, user_id, visitor_token");
+    const { data, error } = await supabase
+      .from("portfolio_work_likes")
+      .select("work_id, user_id, visitor_token");
 
-  if (!error && data) {
-    setWorkLikesList(data);
-  }
-};
-
-const getWorkLikesCount = (workId) =>
-  workLikesList.filter((item) => item.work_id === workId).length;
-
-const hasLikedWork = (workId) => {
-  const userId = session?.user?.id || null;
-  return workLikesList.some(
-    (item) =>
-      item.work_id === workId &&
-      ((userId && item.user_id === userId) ||
-        (!userId && item.visitor_token === visitorToken))
-  );
-};
-
-const handleToggleWorkLike = async (e, work) => {
-  e.stopPropagation();
-  if (!work?.id || togglingWorkLikeId === work.id) return;
-
-  setTogglingWorkLikeId(work.id);
-  const userId = session?.user?.id || null;
-  const alreadyLiked = hasLikedWork(work.id);
-
-  try {
-    if (alreadyLiked) {
-      let query = supabase
-        .from("portfolio_work_likes")
-        .delete()
-        .eq("work_id", work.id);
-
-      if (userId) {
-        query = query.eq("user_id", userId);
-      } else {
-        query = query.eq("visitor_token", visitorToken).is("user_id", null);
-      }
-
-      const { error } = await query;
-      if (!error) {
-        setWorkLikesList((prev) =>
-          prev.filter(
-            (item) =>
-              !(
-                item.work_id === work.id &&
-                ((userId && item.user_id === userId) ||
-                  (!userId && item.visitor_token === visitorToken))
-              )
-          )
-        );
-      }
-    } else {
-      const payload = userId
-        ? { work_id: work.id, user_id: userId, visitor_token: visitorToken }
-        : { work_id: work.id, user_id: null, visitor_token: visitorToken };
-
-      const { data, error } = await supabase
-        .from("portfolio_work_likes")
-        .insert(payload)
-        .select("work_id, user_id, visitor_token")
-        .single();
-
-      if (!error && data) {
-        setWorkLikesList((prev) => [...prev, data]);
-      }
+    if (!error && data) {
+      setWorkLikesList(data);
     }
-  } finally {
-    setTogglingWorkLikeId(null);
-  }
-};
+  };
 
-const handleRecordWorkView = async (work) => {
-  if (!work?.id || viewedWorkIds.includes(work.id)) return;
+  const getWorkLikesCount = (workId) =>
+    workLikesList.filter((item) => item.work_id === workId).length;
 
-  setViewedWorkIds((prev) => [...prev, work.id]);
+  const hasLikedWork = (workId) => {
+    const userId = session?.user?.id || null;
+    return workLikesList.some(
+      (item) =>
+        item.work_id === workId &&
+        ((userId && item.user_id === userId) ||
+          (!userId && item.visitor_token === visitorToken)),
+    );
+  };
 
-  const { data, error } = await supabase.rpc("increment_portfolio_work_view", {
-    p_work_id: work.id,
-  });
+  const handleToggleWorkLike = async (e, work) => {
+    e.stopPropagation();
+    if (!work?.id || togglingWorkLikeId === work.id) return;
 
-  if (!error) {
-    const nextViews =
-      typeof data === "number" ? data : (work.views_count || 0) + 1;
+    setTogglingWorkLikeId(work.id);
+    const userId = session?.user?.id || null;
+    const alreadyLiked = hasLikedWork(work.id);
 
-    setAllWorks((prev) =>
-      prev.map((item) =>
-        item.id === work.id ? { ...item, views_count: nextViews } : item
-      )
+    try {
+      if (alreadyLiked) {
+        let query = supabase
+          .from("portfolio_work_likes")
+          .delete()
+          .eq("work_id", work.id);
+
+        if (userId) {
+          query = query.eq("user_id", userId);
+        } else {
+          query = query.eq("visitor_token", visitorToken).is("user_id", null);
+        }
+
+        const { error } = await query;
+        if (!error) {
+          setWorkLikesList((prev) =>
+            prev.filter(
+              (item) =>
+                !(
+                  item.work_id === work.id &&
+                  ((userId && item.user_id === userId) ||
+                    (!userId && item.visitor_token === visitorToken))
+                ),
+            ),
+          );
+        }
+      } else {
+        const payload = userId
+          ? { work_id: work.id, user_id: userId, visitor_token: visitorToken }
+          : { work_id: work.id, user_id: null, visitor_token: visitorToken };
+
+        const { data, error } = await supabase
+          .from("portfolio_work_likes")
+          .insert(payload)
+          .select("work_id, user_id, visitor_token")
+          .single();
+
+        if (!error && data) {
+          setWorkLikesList((prev) => [...prev, data]);
+        }
+      }
+    } finally {
+      setTogglingWorkLikeId(null);
+    }
+  };
+
+  const handleRecordWorkView = async (work) => {
+    if (!work?.id || viewedWorkIds.includes(work.id)) return;
+
+    setViewedWorkIds((prev) => [...prev, work.id]);
+
+    const { data, error } = await supabase.rpc(
+      "increment_portfolio_work_view",
+      {
+        p_work_id: work.id,
+      },
     );
 
-    setWorksByPhotographer((prev) => {
-      const updated = { ...prev };
-      Object.keys(updated).forEach((pid) => {
-        updated[pid] = (updated[pid] || []).map((item) =>
-          item.id === work.id ? { ...item, views_count: nextViews } : item
-        );
+    if (!error) {
+      const nextViews =
+        typeof data === "number" ? data : (work.views_count || 0) + 1;
+
+      setAllWorks((prev) =>
+        prev.map((item) =>
+          item.id === work.id ? { ...item, views_count: nextViews } : item,
+        ),
+      );
+
+      setWorksByPhotographer((prev) => {
+        const updated = { ...prev };
+        Object.keys(updated).forEach((pid) => {
+          updated[pid] = (updated[pid] || []).map((item) =>
+            item.id === work.id ? { ...item, views_count: nextViews } : item,
+          );
+        });
+        return updated;
       });
-      return updated;
-    });
-  }
-};
+    }
+  };
 
   async function fetchFollows() {
     const { data, error } = await supabase
@@ -470,7 +498,7 @@ const handleRecordWorkView = async (work) => {
 
     if (session?.user?.id) {
       query = query.or(
-        `recipient_user_id.eq.${session.user.id},recipient_visitor_token.eq.${visitorToken}`
+        `recipient_user_id.eq.${session.user.id},recipient_visitor_token.eq.${visitorToken}`,
       );
     } else {
       query = query.eq("recipient_visitor_token", visitorToken);
@@ -485,14 +513,18 @@ const handleRecordWorkView = async (work) => {
     return followsList.some((f) => {
       if (f.photographer_id !== photographerId) return false;
       if (currentUserId) {
-        return f.follower_user_id === currentUserId || f.visitor_token === visitorToken;
+        return (
+          f.follower_user_id === currentUserId ||
+          f.visitor_token === visitorToken
+        );
       }
       return f.visitor_token === visitorToken;
     });
   }
 
   function getFollowersCount(photographerId) {
-    return followsList.filter((f) => f.photographer_id === photographerId).length;
+    return followsList.filter((f) => f.photographer_id === photographerId)
+      .length;
   }
 
   async function handleToggleFollow(e, photographer) {
@@ -507,7 +539,10 @@ const handleRecordWorkView = async (work) => {
       const existingRows = followsList.filter((f) => {
         if (f.photographer_id !== photographer.id) return false;
         if (currentUserId) {
-          return f.follower_user_id === currentUserId || f.visitor_token === visitorToken;
+          return (
+            f.follower_user_id === currentUserId ||
+            f.visitor_token === visitorToken
+          );
         }
         return f.visitor_token === visitorToken;
       });
@@ -525,8 +560,12 @@ const handleRecordWorkView = async (work) => {
           return;
         }
 
-        setFollowsList((prev) => prev.filter((row) => !idsToDelete.includes(row.id)));
-        setShareToast(`Abonnement retiré pour ${photographer.studio_name || photographer.full_name}`);
+        setFollowsList((prev) =>
+          prev.filter((row) => !idsToDelete.includes(row.id)),
+        );
+        setShareToast(
+          `Abonnement retiré pour ${photographer.studio_name || photographer.full_name}`,
+        );
       } else {
         const payload = {
           photographer_id: photographer.id,
@@ -551,7 +590,7 @@ const handleRecordWorkView = async (work) => {
         }
 
         setShareToast(
-          `Vous suivez maintenant ${photographer.studio_name || photographer.full_name} !`
+          `Vous suivez maintenant ${photographer.studio_name || photographer.full_name} !`,
         );
       }
 
@@ -750,7 +789,11 @@ const handleRecordWorkView = async (work) => {
     } catch {
       // Ignorer si l'utilisateur annule le partage
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(fullText)}`, "_blank", "noreferrer");
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(fullText)}`,
+      "_blank",
+      "noreferrer",
+    );
   }
 
   async function handleApprovePendingPost(postId) {
@@ -774,7 +817,9 @@ const handleRecordWorkView = async (work) => {
     try {
       if (isSignUp) {
         if (!signUpSelfieFile) {
-          setAuthMsg("Veuillez prendre ou sélectionner un selfie en direct pour vérifier votre identité.");
+          setAuthMsg(
+            "Veuillez prendre ou sélectionner un selfie en direct pour vérifier votre identité.",
+          );
           return;
         }
 
@@ -824,14 +869,19 @@ const handleRecordWorkView = async (work) => {
 
         setSignUpSelfieFile(null);
         setAuthSuccess(
-          `Compte créé et selfie enregistré pour vérification d'identité ! Un email de validation a été envoyé à ${email}.`
+          `Compte créé et selfie enregistré pour vérification d'identité ! Un email de validation a été envoyé à ${email}.`,
         );
         setIsSignUp(false);
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (error) {
           if (error.message.toLowerCase().includes("email not confirmed")) {
-            setAuthMsg("Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).");
+            setAuthMsg(
+              "Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).",
+            );
             return;
           }
           setAuthMsg(error.message);
@@ -918,7 +968,9 @@ const handleRecordWorkView = async (work) => {
 
       if (data) {
         setMyProfile(data);
-        setBadgeMsg("Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp pour activer votre Badge Bleu.");
+        setBadgeMsg(
+          "Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp pour activer votre Badge Bleu.",
+        );
         await fetchDirectory();
       }
     } finally {
@@ -998,7 +1050,9 @@ const handleRecordWorkView = async (work) => {
 
     if (data) {
       setMyProfile(data);
-      setProfileMsg("Informations personnelles, sexe, Banque et MonCash enregistrés !");
+      setProfileMsg(
+        "Informations personnelles, sexe, Banque et MonCash enregistrés !",
+      );
       await fetchDirectory();
     }
   }
@@ -1145,7 +1199,9 @@ const handleRecordWorkView = async (work) => {
         });
 
       if (insertError) {
-        setWorkError(`Image envoyée mais erreur d’enregistrement : ${insertError.message}`);
+        setWorkError(
+          `Image envoyée mais erreur d’enregistrement : ${insertError.message}`,
+        );
         return;
       }
 
@@ -1167,14 +1223,111 @@ const handleRecordWorkView = async (work) => {
     loadMyDashboard(myProfile.id);
     fetchDirectory();
   }
+  const [storiesList, setStoriesList] = useState([]);
+  const [storyFile, setStoryFile] = useState(null);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyCity, setStoryCity] = useState("");
+  const [uploadingStory, setUploadingStory] = useState(false);
+  const [activeStory, setActiveStory] = useState(null);
 
+  const fetchStories = async () => {
+    const { data, error } = await supabase
+      .from("photographer_stories")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setStoriesList(data);
+    }
+  };
+
+  const handlePublishStory = async (e) => {
+    e.preventDefault();
+    if (!session?.user?.id || !storyFile || uploadingStory) return;
+
+    const isVideo = storyFile.type.startsWith("video/");
+    const isImage = storyFile.type.startsWith("image/");
+
+    if (!isImage && !isVideo) {
+      alert("Choisis uniquement une photo ou une vidéo.");
+      return;
+    }
+
+    // Limite conseillée côté client (ex: 40 Mo max pour éviter les timeouts upload)
+    const maxBytes = 40 * 1024 * 1024;
+    if (storyFile.size > maxBytes) {
+      alert("Le fichier est trop lourd (maximum 40 Mo).");
+      return;
+    }
+
+    setUploadingStory(true);
+    try {
+      const ext =
+        storyFile.name.split(".").pop()?.toLowerCase() ||
+        (isVideo ? "mp4" : "jpg");
+      const filePath = `${session.user.id}/${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("stories-media")
+        .upload(filePath, storyFile, {
+          contentType: storyFile.type,
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrlData } = supabase.storage
+        .from("stories-media")
+        .getPublicUrl(filePath);
+
+      const { data: inserted, error: insertError } = await supabase
+        .from("photographer_stories")
+        .insert({
+          photographer_id: session.user.id,
+          media_url: publicUrlData.publicUrl,
+          media_type: isVideo ? "video" : "image",
+          caption: storyCaption.trim(),
+          city: (storyCity || profile?.current_city || "Haïti").trim(),
+        })
+        .select("*")
+        .single();
+
+      if (insertError) throw insertError;
+
+      setStoriesList((prev) => [inserted, ...prev]);
+      setStoryFile(null);
+      setStoryCaption("");
+    } catch (err) {
+      console.error("Erreur publication story:", err);
+      alert("Impossible de publier la story pour le moment.");
+    } finally {
+      setUploadingStory(false);
+    }
+  };
+
+  const handleDeleteStory = async (story) => {
+    if (!session?.user?.id || session.user.id !== story.photographer_id) return;
+
+    const { error } = await supabase
+      .from("photographer_stories")
+      .delete()
+      .eq("id", story.id)
+      .eq("photographer_id", session.user.id);
+
+    if (!error) {
+      setStoriesList((prev) => prev.filter((item) => item.id !== story.id));
+      if (activeStory?.id === story.id) setActiveStory(null);
+    }
+  };
   async function handleCreatePhotoSale(e) {
     e.preventDefault();
     setSaleMsg("");
     setSaleError("");
 
     if (!session?.user || !myProfile) {
-      setSaleError("Connectez-vous en tant que photographe pour mettre une image en vente.");
+      setSaleError(
+        "Connectez-vous en tant que photographe pour mettre une image en vente.",
+      );
       return;
     }
 
@@ -1222,7 +1375,9 @@ const handleRecordWorkView = async (work) => {
         payload.description = saleDesc.trim();
       }
 
-      const { error: insertError } = await supabase.from("photo_sales").insert(payload);
+      const { error: insertError } = await supabase
+        .from("photo_sales")
+        .insert(payload);
 
       if (insertError) {
         setSaleError(`Erreur enregistrement : ${insertError.message}`);
@@ -1326,7 +1481,9 @@ const handleRecordWorkView = async (work) => {
           .upload(filePath, file, { upsert: false });
 
         if (uploadError) {
-          setPostError(`Erreur upload image/flyer (${file.name}) : ${uploadError.message}`);
+          setPostError(
+            `Erreur upload image/flyer (${file.name}) : ${uploadError.message}`,
+          );
           return;
         }
 
@@ -1384,7 +1541,9 @@ const handleRecordWorkView = async (work) => {
     setPostError("");
 
     if (!session?.user) {
-      setPostError("Connectez-vous pour enregistrer ou soumettre une nouvelle.");
+      setPostError(
+        "Connectez-vous pour enregistrer ou soumettre une nouvelle.",
+      );
       return;
     }
 
@@ -1428,7 +1587,7 @@ const handleRecordWorkView = async (work) => {
       setPostMsg(
         publishNow
           ? "Nouvelle publiée dans l'espace Nouvelles !"
-          : "Brouillon enregistré en attente de publication admin."
+          : "Brouillon enregistré en attente de publication admin.",
       );
 
       await loadMyDashboard(session.user.id, session.user.email);
@@ -1478,7 +1637,9 @@ const handleRecordWorkView = async (work) => {
       setPubRawNotes("");
       setPubContent("");
       setPubCredit("");
-      setPubMsg("Merci ! Votre proposition a bien été envoyée pour validation avant publication.");
+      setPubMsg(
+        "Merci ! Votre proposition a bien été envoyée pour validation avant publication.",
+      );
     } catch (err) {
       setPubError(`Erreur inattendue : ${err.message || err}`);
     } finally {
@@ -1622,7 +1783,9 @@ const handleRecordWorkView = async (work) => {
 
   const filteredVisitorWorks = allWorks
     .filter((w) =>
-      visitorWorkCategory === "Tous" ? true : w.category === visitorWorkCategory
+      visitorWorkCategory === "Tous"
+        ? true
+        : w.category === visitorWorkCategory,
     )
     .sort((a, b) => {
       const aBlue = isBlueBadgeActive(photographersById[a.photographer_id]);
@@ -1632,16 +1795,21 @@ const handleRecordWorkView = async (work) => {
     });
 
   const visibleMyWorks = myWorks.filter((w) =>
-    myWorkFilterCategory === "Tous" ? true : w.category === myWorkFilterCategory
+    myWorkFilterCategory === "Tous"
+      ? true
+      : w.category === myWorkFilterCategory,
   );
 
   const filteredPhotoSales = photoSales
     .filter((s) => {
       const owner = photographersById[s.photographer_id];
-      const matchesCat = saleFilterCategory === "Tous" || s.category === saleFilterCategory;
-      const matchesFmt = saleFilterFormat === "Tous" || s.format_type === saleFilterFormat;
+      const matchesCat =
+        saleFilterCategory === "Tous" || s.category === saleFilterCategory;
+      const matchesFmt =
+        saleFilterFormat === "Tous" || s.format_type === saleFilterFormat;
       const matchesCity = !saleFilterCity || s.city === saleFilterCity;
-      const matchesActive = !onlyActiveShopPhotographers || Boolean(owner?.is_available_now);
+      const matchesActive =
+        !onlyActiveShopPhotographers || Boolean(owner?.is_available_now);
       return matchesCat && matchesFmt && matchesCity && matchesActive;
     })
     .sort((a, b) => {
@@ -1653,8 +1821,10 @@ const handleRecordWorkView = async (work) => {
 
   const filteredEditorialPosts = editorialPosts.filter((post) => {
     if (postFilter === "Tous") return true;
-    if (postFilter === "Photographes haïtiens") return post.post_type === "portrait_photographe";
-    if (postFilter === "Activités récentes") return post.post_type === "activite_recente";
+    if (postFilter === "Photographes haïtiens")
+      return post.post_type === "portrait_photographe";
+    if (postFilter === "Activités récentes")
+      return post.post_type === "activite_recente";
     if (postFilter === "À venir") return post.post_type === "a_venir";
     return true;
   });
@@ -1693,9 +1863,14 @@ const handleRecordWorkView = async (work) => {
       DEFAULT_COVER_IMAGE
     : DEFAULT_COVER_IMAGE;
 
-  const canModerate = Boolean(myProfile?.is_verified || myProfile?.can_moderate_posts);
+  const canModerate = Boolean(
+    myProfile?.is_verified || myProfile?.can_moderate_posts,
+  );
   const badgeCandidates = photographers.filter(
-    (p) => p.blue_badge_status === "pending" || p.verification_selfie_url || p.has_blue_badge
+    (p) =>
+      p.blue_badge_status === "pending" ||
+      p.verification_selfie_url ||
+      p.has_blue_badge,
   );
 
   return (
@@ -1724,7 +1899,10 @@ const handleRecordWorkView = async (work) => {
             <button className="btn" onClick={() => navigateTo("home")}>
               Explorer les photographes
             </button>
-            <button className="btn" onClick={() => navigateTo("works_by_category")}>
+            <button
+              className="btn"
+              onClick={() => navigateTo("works_by_category")}
+            >
               Travaux par catégorie
             </button>
             <button className="btn" onClick={() => navigateTo("photo_shop")}>
@@ -1814,11 +1992,24 @@ const handleRecordWorkView = async (work) => {
                   </div>
 
                   {notifications.length === 0 ? (
-                    <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: 0 }}>
-                      Aucune notification pour le moment. Cliquez sur « Suivre » sur un photographe pour recevoir ses nouveautés.
+                    <p
+                      style={{
+                        fontSize: "0.85rem",
+                        color: "var(--muted)",
+                        margin: 0,
+                      }}
+                    >
+                      Aucune notification pour le moment. Cliquez sur « Suivre »
+                      sur un photographe pour recevoir ses nouveautés.
                     </p>
                   ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                      }}
+                    >
                       {notifications.map((n) => (
                         <div
                           key={n.id}
@@ -1826,7 +2017,9 @@ const handleRecordWorkView = async (work) => {
                           style={{
                             padding: "10px",
                             borderRadius: "8px",
-                            background: n.is_read ? "var(--surface-2)" : "rgba(245, 158, 11, 0.12)",
+                            background: n.is_read
+                              ? "var(--surface-2)"
+                              : "rgba(245, 158, 11, 0.12)",
                             border: n.is_read
                               ? "1px solid var(--border)"
                               : "1px solid var(--accent)",
@@ -1876,7 +2069,10 @@ const handleRecordWorkView = async (work) => {
 
             {session ? (
               <>
-                <button className="btn btn-primary" onClick={() => navigateTo("dashboard")}>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => navigateTo("dashboard")}
+                >
                   <Radio size={16} /> Mon Espace Live
                 </button>
                 <button
@@ -1891,7 +2087,10 @@ const handleRecordWorkView = async (work) => {
                 </button>
               </>
             ) : (
-              <button className="btn btn-primary" onClick={() => navigateTo("auth")}>
+              <button
+                className="btn btn-primary"
+                onClick={() => navigateTo("auth")}
+              >
                 <Camera size={16} /> Espace Photographe
               </button>
             )}
@@ -1932,7 +2131,9 @@ const handleRecordWorkView = async (work) => {
 
           {!profilePhotographer ? (
             <div className="dashboard-box">
-              <p style={{ color: "var(--muted)" }}>Profil photographe introuvable.</p>
+              <p style={{ color: "var(--muted)" }}>
+                Profil photographe introuvable.
+              </p>
             </div>
           ) : (
             <>
@@ -1984,8 +2185,7 @@ const handleRecordWorkView = async (work) => {
                     >
                       <img
                         src={
-                          profilePhotographer.avatar_url ||
-                          DEFAULT_AVATAR_IMAGE
+                          profilePhotographer.avatar_url || DEFAULT_AVATAR_IMAGE
                         }
                         alt={profilePhotographer.full_name}
                         style={{
@@ -2001,14 +2201,29 @@ const handleRecordWorkView = async (work) => {
                       />
 
                       <div style={{ flex: 1, minWidth: "200px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <h1 style={{ margin: 0, fontSize: "1.5rem" }}>
-                            {profilePhotographer.studio_name || profilePhotographer.full_name}
+                            {profilePhotographer.studio_name ||
+                              profilePhotographer.full_name}
                           </h1>
                           {isBlueBadgeActive(profilePhotographer) && (
                             <span
                               title="Photographe Vérifié • Badge Bleu"
-                              style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#3b82f6", fontWeight: 600, fontSize: "0.85rem" }}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                color: "#3b82f6",
+                                fontWeight: 600,
+                                fontSize: "0.85rem",
+                              }}
                             >
                               <BadgeCheck size={20} color="#3b82f6" /> Vérifié
                             </span>
@@ -2016,10 +2231,15 @@ const handleRecordWorkView = async (work) => {
                           {profilePhotographer.is_verified && (
                             <CheckCircle size={20} color="#f59e0b" />
                           )}
-                          <span className="live-badge" style={{ position: "static" }}>
+                          <span
+                            className="live-badge"
+                            style={{ position: "static" }}
+                          >
                             <span
                               className={`dot ${
-                                profilePhotographer.is_available_now ? "dot-online" : "dot-busy"
+                                profilePhotographer.is_available_now
+                                  ? "dot-online"
+                                  : "dot-busy"
                               }`}
                             />
                             {profilePhotographer.is_available_now
@@ -2028,10 +2248,20 @@ const handleRecordWorkView = async (work) => {
                           </span>
                         </div>
 
-                        <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.92rem" }}>
+                        <p
+                          style={{
+                            color: "var(--muted)",
+                            marginTop: "6px",
+                            fontSize: "0.92rem",
+                          }}
+                        >
                           {profilePhotographer.full_name}
-                          {profilePhotographer.gender ? ` • ${profilePhotographer.gender}` : ""}
-                          {profilePhotographer.specialty ? ` • ${profilePhotographer.specialty}` : ""}
+                          {profilePhotographer.gender
+                            ? ` • ${profilePhotographer.gender}`
+                            : ""}
+                          {profilePhotographer.specialty
+                            ? ` • ${profilePhotographer.specialty}`
+                            : ""}
                           {profileAvgRating
                             ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
                             : ""}
@@ -2048,42 +2278,66 @@ const handleRecordWorkView = async (work) => {
                           }}
                         >
                           <span className="city-pill">
-                            <MapPin size={14} /> Actuellement à : {profilePhotographer.current_city}
+                            <MapPin size={14} /> Actuellement à :{" "}
+                            {profilePhotographer.current_city}
                           </span>
                           {profilePhotographer.address && (
-                            <span className="meta-row">Adresse : {profilePhotographer.address}</span>
-                          )}
-                          {typeof profilePhotographer.starting_price === "number" && (
                             <span className="meta-row">
-                              À partir de ${profilePhotographer.starting_price} USD
+                              Adresse : {profilePhotographer.address}
+                            </span>
+                          )}
+                          {typeof profilePhotographer.starting_price ===
+                            "number" && (
+                            <span className="meta-row">
+                              À partir de ${profilePhotographer.starting_price}{" "}
+                              USD
                             </span>
                           )}
                         </div>
 
                         {profilePhotographer.status_note && (
-                          <p style={{ color: "var(--muted)", marginTop: "8px", fontSize: "0.9rem" }}>
+                          <p
+                            style={{
+                              color: "var(--muted)",
+                              marginTop: "8px",
+                              fontSize: "0.9rem",
+                            }}
+                          >
                             {profilePhotographer.status_note}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", width: "100%" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                        width: "100%",
+                      }}
+                    >
                       <button
                         type="button"
                         className={`btn ${
-                          isFollowingPhotographer(profilePhotographer.id) ? "btn-primary" : ""
+                          isFollowingPhotographer(profilePhotographer.id)
+                            ? "btn-primary"
+                            : ""
                         }`}
                         disabled={togglingFollowId === profilePhotographer.id}
-                        onClick={(e) => handleToggleFollow(e, profilePhotographer)}
+                        onClick={(e) =>
+                          handleToggleFollow(e, profilePhotographer)
+                        }
                       >
                         {isFollowingPhotographer(profilePhotographer.id) ? (
                           <>
-                            <UserCheck size={16} /> Abonné ({getFollowersCount(profilePhotographer.id)})
+                            <UserCheck size={16} /> Abonné (
+                            {getFollowersCount(profilePhotographer.id)})
                           </>
                         ) : (
                           <>
-                            <UserPlus size={16} /> Suivre ({getFollowersCount(profilePhotographer.id)})
+                            <UserPlus size={16} /> Suivre (
+                            {getFollowersCount(profilePhotographer.id)})
                           </>
                         )}
                       </button>
@@ -2093,9 +2347,9 @@ const handleRecordWorkView = async (work) => {
                           className="btn btn-whatsapp"
                           href={`https://wa.me/${profilePhotographer.whatsapp.replace(
                             /\D/g,
-                            ""
+                            "",
                           )}?text=${encodeURIComponent(
-                            `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`
+                            `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`,
                           )}`}
                           target="_blank"
                           rel="noreferrer"
@@ -2109,10 +2363,12 @@ const handleRecordWorkView = async (work) => {
                         className="btn"
                         onClick={() =>
                           handleShareLink(
-                            profilePhotographer.studio_name || profilePhotographer.full_name,
+                            profilePhotographer.studio_name ||
+                              profilePhotographer.full_name,
                             `Page de ${
-                              profilePhotographer.studio_name || profilePhotographer.full_name
-                            } (${profilePhotographer.current_city}) sur FotografAyiti`
+                              profilePhotographer.studio_name ||
+                              profilePhotographer.full_name
+                            } (${profilePhotographer.current_city}) sur FotografAyiti`,
                           )
                         }
                       >
@@ -2121,7 +2377,8 @@ const handleRecordWorkView = async (work) => {
                     </div>
                   </div>
 
-                  {(profilePhotographer.bank_info || profilePhotographer.moncash_info) && (
+                  {(profilePhotographer.bank_info ||
+                    profilePhotographer.moncash_info) && (
                     <div
                       style={{
                         marginTop: "18px",
@@ -2138,12 +2395,14 @@ const handleRecordWorkView = async (work) => {
                     >
                       {profilePhotographer.bank_info && (
                         <div style={{ whiteSpace: "pre-line" }}>
-                          <strong>Coordonnées bancaires :</strong> {profilePhotographer.bank_info}
+                          <strong>Coordonnées bancaires :</strong>{" "}
+                          {profilePhotographer.bank_info}
                         </div>
                       )}
                       {profilePhotographer.moncash_info && (
                         <div style={{ whiteSpace: "pre-line" }}>
-                          <strong>MonCash :</strong> {profilePhotographer.moncash_info}
+                          <strong>MonCash :</strong>{" "}
+                          {profilePhotographer.moncash_info}
                         </div>
                       )}
                     </div>
@@ -2151,7 +2410,10 @@ const handleRecordWorkView = async (work) => {
                 </div>
               </section>
 
-              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+              <section
+                className="dashboard-box"
+                style={{ marginBottom: "24px" }}
+              >
                 <div
                   style={{
                     display: "flex",
@@ -2162,8 +2424,12 @@ const handleRecordWorkView = async (work) => {
                     marginBottom: "16px",
                   }}
                 >
-                  <h2 style={{ margin: 0 }}>Portfolio ({profileWorksFiltered.length})</h2>
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <h2 style={{ margin: 0 }}>
+                    Portfolio ({profileWorksFiltered.length})
+                  </h2>
+                  <div
+                    style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}
+                  >
                     {["Tous", ...WORK_CATEGORIES].map((cat) => (
                       <button
                         key={cat}
@@ -2190,62 +2456,79 @@ const handleRecordWorkView = async (work) => {
                           <div className="live-badge">{w.category}</div>
                         </div>
                         <div className="card-body">
-                          
                           <h3>{w.title}</h3>
                           <span className="city-pill">
                             <MapPin size={14} />{" "}
-                            {w.city_taken || profilePhotographer.current_city || "Haïti"}
+                            {w.city_taken ||
+                              profilePhotographer.current_city ||
+                              "Haïti"}
                           </span>
-                        {(() => {
-  const likesCount = getWorkLikesCount(w.id);
-  const liked = hasLikedWork(w.id);
-  const isWorkOwner = session?.user?.id === w.photographer_id;
+                          {(() => {
+                            const likesCount = getWorkLikesCount(w.id);
+                            const liked = hasLikedWork(w.id);
+                            const isWorkOwner =
+                              session?.user?.id === w.photographer_id;
 
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "8px",
-        flexWrap: "wrap",
-        marginTop: "6px",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <button
-          type="button"
-          className={`btn ${liked ? "btn-primary" : ""}`}
-          disabled={togglingWorkLikeId === w.id}
-          onClick={(e) => handleToggleWorkLike(e, w)}
-        >
-          <Heart size={15} /> {likesCount} Like{likesCount > 1 ? "s" : ""}
-        </button>
+                            return (
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: "8px",
+                                  flexWrap: "wrap",
+                                  marginTop: "6px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                  }}
+                                >
+                                  <button
+                                    type="button"
+                                    className={`btn ${liked ? "btn-primary" : ""}`}
+                                    disabled={togglingWorkLikeId === w.id}
+                                    onClick={(e) => handleToggleWorkLike(e, w)}
+                                  >
+                                    <Heart size={15} /> {likesCount} Like
+                                    {likesCount > 1 ? "s" : ""}
+                                  </button>
 
-        <button
-          type="button"
-          className="btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleRecordWorkView(w);
-            handleShareLink(
-              w.title,
-              `Découvrez la photo "${w.title}" (${w.category}) sur FotografAyiti`
-            );
-          }}
-        >
-          <Share2 size={15} /> Partager
-        </button>
-      </div>
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleRecordWorkView(w);
+                                      handleShareLink(
+                                        w.title,
+                                        `Découvrez la photo "${w.title}" (${w.category}) sur FotografAyiti`,
+                                      );
+                                    }}
+                                  >
+                                    <Share2 size={15} /> Partager
+                                  </button>
+                                </div>
 
-      {isWorkOwner && (
-        <span className="meta-row" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-          <Eye size={15} /> {w.views_count || 0} vue{(w.views_count || 0) > 1 ? "s" : ""}
-        </span>
-      )}
-    </div>
-  );
-})()}
+                                {isWorkOwner && (
+                                  <span
+                                    className="meta-row"
+                                    style={{
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: "4px",
+                                    }}
+                                  >
+                                    <Eye size={15} /> {w.views_count || 0} vue
+                                    {(w.views_count || 0) > 1 ? "s" : ""}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </article>
                     ))}
@@ -2253,7 +2536,10 @@ const handleRecordWorkView = async (work) => {
                 )}
               </section>
 
-              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+              <section
+                className="dashboard-box"
+                style={{ marginBottom: "24px" }}
+              >
                 <h2>Photos en vente ({profileShopPhotos.length})</h2>
                 {profileShopPhotos.length === 0 ? (
                   <p style={{ color: "var(--muted)" }}>
@@ -2262,10 +2548,12 @@ const handleRecordWorkView = async (work) => {
                 ) : (
                   <div className="grid" style={{ marginTop: "14px" }}>
                     {profileShopPhotos.map((sale) => {
-                      const cleanPhone = (profilePhotographer.whatsapp || "").replace(/\D/g, "");
+                      const cleanPhone = (
+                        profilePhotographer.whatsapp || ""
+                      ).replace(/\D/g, "");
                       const isSold = sale.status === "Vendu";
                       const waText = encodeURIComponent(
-                        `Bonjour ${profilePhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
+                        `Bonjour ${profilePhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`,
                       );
 
                       return (
@@ -2292,7 +2580,12 @@ const handleRecordWorkView = async (work) => {
                               {sale.category} • {sale.format_type}
                             </span>
                             {sale.description && (
-                              <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                              <p
+                                style={{
+                                  fontSize: "0.9rem",
+                                  color: "var(--muted)",
+                                }}
+                              >
                                 {sale.description}
                               </p>
                             )}
@@ -2317,7 +2610,10 @@ const handleRecordWorkView = async (work) => {
                 )}
               </section>
 
-              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+              <section
+                className="dashboard-box"
+                style={{ marginBottom: "24px" }}
+              >
                 <h2>Matériel en vente ({profileMarketItems.length})</h2>
                 {profileMarketItems.length === 0 ? (
                   <p style={{ color: "var(--muted)" }}>
@@ -2326,26 +2622,26 @@ const handleRecordWorkView = async (work) => {
                 ) : (
                   <div className="grid" style={{ marginTop: "14px" }}>
                     {profileMarketItems.map((item) => {
-                      const cleanWa = (item.whatsapp || profilePhotographer.whatsapp || "").replace(
-                        /\D/g,
+                      const cleanWa = (
+                        item.whatsapp ||
+                        profilePhotographer.whatsapp ||
                         ""
-                      );
+                      ).replace(/\D/g, "");
                       const isSold = item.status === "Vendu";
                       const waMsg = encodeURIComponent(
-                        `Bonjour, je suis intéressé par votre matériel sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`
+                        `Bonjour, je suis intéressé par votre matériel sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`,
                       );
 
                       return (
                         <article key={item.id} className="card">
                           <div className="card-cover">
                             <img
-                              src={
-                                item.image_url ||
-                                DEFAULT_AVATAR_IMAGE
-                              }
+                              src={item.image_url || DEFAULT_AVATAR_IMAGE}
                               alt={item.title}
                             />
-                            <div className="live-badge">{item.status || "Disponible"}</div>
+                            <div className="live-badge">
+                              {item.status || "Disponible"}
+                            </div>
                           </div>
                           <div className="card-body">
                             <div
@@ -2359,7 +2655,13 @@ const handleRecordWorkView = async (work) => {
                               <h3>{item.title}</h3>
                               <strong>${item.price} USD</strong>
                             </div>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: "8px",
+                              }}
+                            >
                               <span className="city-pill">
                                 <MapPin size={14} /> {item.city}
                               </span>
@@ -2368,7 +2670,12 @@ const handleRecordWorkView = async (work) => {
                               </span>
                             </div>
                             {item.description && (
-                              <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                              <p
+                                style={{
+                                  fontSize: "0.9rem",
+                                  color: "var(--muted)",
+                                }}
+                              >
                                 {item.description}
                               </p>
                             )}
@@ -2393,7 +2700,10 @@ const handleRecordWorkView = async (work) => {
                 )}
               </section>
 
-              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+              <section
+                className="dashboard-box"
+                style={{ marginBottom: "24px" }}
+              >
                 <h2>Réserver ce photographe</h2>
                 {bookingSent ? (
                   <p style={{ color: "var(--green)", marginTop: "10px" }}>
@@ -2451,7 +2761,8 @@ const handleRecordWorkView = async (work) => {
                 >
                   {profileReviews.length === 0 ? (
                     <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                      Aucun avis pour le moment. Soyez le premier à partager votre expérience.
+                      Aucun avis pour le moment. Soyez le premier à partager
+                      votre expérience.
                     </p>
                   ) : (
                     profileReviews.map((rev) => (
@@ -2464,14 +2775,26 @@ const handleRecordWorkView = async (work) => {
                           border: "1px solid var(--border)",
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: "8px",
+                          }}
+                        >
                           <strong>{rev.client_name}</strong>
                           <span>
                             {"★".repeat(rev.rating)}
                             {"☆".repeat(5 - rev.rating)}
                           </span>
                         </div>
-                        <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "6px" }}>
+                        <p
+                          style={{
+                            color: "var(--muted)",
+                            fontSize: "0.9rem",
+                            marginTop: "6px",
+                          }}
+                        >
                           {rev.comment}
                         </p>
                       </div>
@@ -2509,12 +2832,22 @@ const handleRecordWorkView = async (work) => {
                     required
                     style={{ gridColumn: "1 / -1" }}
                   />
-                  <button type="submit" className="btn btn-primary" disabled={submittingReview}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={submittingReview}
+                  >
                     {submittingReview ? "Envoi..." : "Publier l'avis"}
                   </button>
                 </form>
                 {reviewMsg && (
-                  <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "8px" }}>
+                  <p
+                    style={{
+                      color: "var(--green)",
+                      fontSize: "0.9rem",
+                      marginTop: "8px",
+                    }}
+                  >
                     {reviewMsg}
                   </p>
                 )}
@@ -2541,8 +2874,9 @@ const handleRecordWorkView = async (work) => {
               </div>
               <h1>Trouvez un photographe disponible en temps réel en Haïti</h1>
               <p>
-                Découvrez les portfolios des photographes par ville, vérifiez qui est sur place
-                en ce moment et contactez-les directement pour vos shootings et événements.
+                Découvrez les portfolios des photographes par ville, vérifiez
+                qui est sur place en ce moment et contactez-les directement pour
+                vos shootings et événements.
               </p>
             </div>
           </section>
@@ -2555,10 +2889,15 @@ const handleRecordWorkView = async (work) => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
 
-            <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)}>
+            <select
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+            >
               <option value="">Toutes les villes (Temps réel)</option>
               {HAITI_CITIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
 
@@ -2585,7 +2924,9 @@ const handleRecordWorkView = async (work) => {
             {filteredPhotographers.map((p) => {
               const works = worksByPhotographer[p.id] || [];
               const activeShopPhotos = p.is_available_now
-                ? photoSales.filter((s) => s.photographer_id === p.id && s.status !== "Vendu")
+                ? photoSales.filter(
+                    (s) => s.photographer_id === p.id && s.status !== "Vendu",
+                  )
                 : [];
               const cover =
                 p.cover_url ||
@@ -2594,13 +2935,15 @@ const handleRecordWorkView = async (work) => {
                 DEFAULT_COVER_IMAGE;
               const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
-                `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`
+                `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`,
               );
               const photographerReviews = reviewsByPhotographer[p.id] || [];
               const avgRating = photographerReviews.length
                 ? (
-                    photographerReviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) /
-                    photographerReviews.length
+                    photographerReviews.reduce(
+                      (acc, r) => acc + Number(r.rating || 0),
+                      0,
+                    ) / photographerReviews.length
                   ).toFixed(1)
                 : null;
               const isFollowing = isFollowingPhotographer(p.id);
@@ -2616,17 +2959,25 @@ const handleRecordWorkView = async (work) => {
                   >
                     <img src={cover} alt={p.full_name} />
                     <div className="live-badge">
-                      <span className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`} />
+                      <span
+                        className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`}
+                      />
                       {hasBlue
                         ? "À la une • Badge Bleu"
                         : p.is_available_now
-                        ? "En ligne / Disponible"
-                        : "Occupé"}
+                          ? "En ligne / Disponible"
+                          : "Occupé"}
                     </div>
                   </div>
 
                   <div className="card-body">
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                      }}
+                    >
                       <img
                         src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
                         alt={p.full_name}
@@ -2641,36 +2992,67 @@ const handleRecordWorkView = async (work) => {
                         }}
                         onClick={() => openPhotographerPage(p)}
                       />
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flex: 1, gap: "8px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flex: 1,
+                          gap: "8px",
+                        }}
+                      >
                         <h3
                           style={{ cursor: "pointer" }}
                           onClick={() => openPhotographerPage(p)}
                         >
                           {p.studio_name || p.full_name}
                         </h3>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
                           {avgRating && (
                             <span className="meta-row">
                               ★ {avgRating} ({photographerReviews.length})
                             </span>
                           )}
-                          {hasBlue && <BadgeCheck size={19} color="#3b82f6" title="Badge Bleu Vérifié" />}
-                          {p.is_verified && <CheckCircle size={18} color="#f59e0b" />}
+                          {hasBlue && (
+                            <BadgeCheck
+                              size={19}
+                              color="#3b82f6"
+                              title="Badge Bleu Vérifié"
+                            />
+                          )}
+                          {p.is_verified && (
+                            <CheckCircle size={18} color="#f59e0b" />
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        alignItems: "center",
+                      }}
+                    >
                       <span className="city-pill">
                         <MapPin size={14} /> Actuellement à : {p.current_city}
                       </span>
-                      {p.gender && (
-                        <span className="meta-row">{p.gender}</span>
-                      )}
-                      <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                      {p.gender && <span className="meta-row">{p.gender}</span>}
+                      <span
+                        style={{ fontSize: "0.85rem", color: "var(--muted)" }}
+                      >
                         À partir de ${p.starting_price} USD
                       </span>
-                      <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                      <span
+                        style={{ fontSize: "0.82rem", color: "var(--muted)" }}
+                      >
                         • {followersCount} abonné(s)
                       </span>
                     </div>
@@ -2694,8 +3076,18 @@ const handleRecordWorkView = async (work) => {
                           border: "1px solid var(--border)",
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                          <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "8px",
+                            marginBottom: "8px",
+                          }}
+                        >
+                          <span
+                            style={{ fontSize: "0.82rem", fontWeight: 600 }}
+                          >
                             Boutique active ({activeShopPhotos.length})
                           </span>
                           <button
@@ -2707,7 +3099,13 @@ const handleRecordWorkView = async (work) => {
                             Boutique
                           </button>
                         </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px" }}>
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(2, 1fr)",
+                            gap: "8px",
+                          }}
+                        >
                           {activeShopPhotos.slice(0, 2).map((sale) => (
                             <div
                               key={sale.id}
@@ -2725,7 +3123,13 @@ const handleRecordWorkView = async (work) => {
                                   display: "block",
                                 }}
                               />
-                              <div style={{ fontSize: "0.75rem", marginTop: "4px", fontWeight: 600 }}>
+                              <div
+                                style={{
+                                  fontSize: "0.75rem",
+                                  marginTop: "4px",
+                                  fontWeight: 600,
+                                }}
+                              >
                                 {sale.title} • ${sale.price}
                               </div>
                             </div>
@@ -2748,9 +3152,17 @@ const handleRecordWorkView = async (work) => {
                         className={`btn ${isFollowing ? "btn-primary" : ""}`}
                         disabled={togglingFollowId === p.id}
                         onClick={(e) => handleToggleFollow(e, p)}
-                        title={isFollowing ? "Ne plus suivre" : "Suivre ce photographe"}
+                        title={
+                          isFollowing
+                            ? "Ne plus suivre"
+                            : "Suivre ce photographe"
+                        }
                       >
-                        {isFollowing ? <UserCheck size={15} /> : <UserPlus size={15} />}
+                        {isFollowing ? (
+                          <UserCheck size={15} />
+                        ) : (
+                          <UserPlus size={15} />
+                        )}
                         {isFollowing ? "Abonné" : "Suivre"}
                       </button>
 
@@ -2772,7 +3184,7 @@ const handleRecordWorkView = async (work) => {
                         onClick={() =>
                           handleShareLink(
                             p.studio_name || p.full_name,
-                            `Découvrez ${p.studio_name || p.full_name} (photographe à ${p.current_city}) sur FotografAyiti`
+                            `Découvrez ${p.studio_name || p.full_name} (photographe à ${p.current_city}) sur FotografAyiti`,
                           )
                         }
                       >
@@ -2802,7 +3214,8 @@ const handleRecordWorkView = async (work) => {
               <div>
                 <h2>Travaux des photographes par catégorie</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Les œuvres des photographes avec Badge Bleu sont mises en avant en tête du fil.
+                  Les œuvres des photographes avec Badge Bleu sont mises en
+                  avant en tête du fil.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -2822,11 +3235,12 @@ const handleRecordWorkView = async (work) => {
           <div className="grid">
             {filteredVisitorWorks.map((w) => {
               const owner = photographersById[w.photographer_id];
-              const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
+              const ownerLabel =
+                owner?.studio_name || owner?.full_name || "Photographe";
               const hasBlue = isBlueBadgeActive(owner);
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`
+                `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`,
               );
 
               return (
@@ -2841,11 +3255,26 @@ const handleRecordWorkView = async (work) => {
                   <div className="card-body">
                     <h3>{w.title}</h3>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        alignItems: "center",
+                      }}
+                    >
                       <span className="city-pill">
-                        <MapPin size={14} /> {w.city_taken || owner?.current_city || "Haïti"}
+                        <MapPin size={14} />{" "}
+                        {w.city_taken || owner?.current_city || "Haïti"}
                       </span>
-                      <span className="meta-row" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <span
+                        className="meta-row"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
                         Par {ownerLabel}
                         {hasBlue && <BadgeCheck size={16} color="#3b82f6" />}
                       </span>
@@ -2895,7 +3324,8 @@ const handleRecordWorkView = async (work) => {
               <div>
                 <h2>Boutique Photos — Images en vente par nos photographes</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Achetez des fichiers HD, tirages ou licences par paiement direct Banque ou MonCash avec confirmation sur WhatsApp.
+                  Achetez des fichiers HD, tirages ou licences par paiement
+                  direct Banque ou MonCash avec confirmation sur WhatsApp.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -2913,17 +3343,27 @@ const handleRecordWorkView = async (work) => {
           </div>
 
           <div className="filters-bar">
-            <select value={saleFilterFormat} onChange={(e) => setSaleFilterFormat(e.target.value)}>
+            <select
+              value={saleFilterFormat}
+              onChange={(e) => setSaleFilterFormat(e.target.value)}
+            >
               <option value="Tous">Tous les formats</option>
               {PHOTO_SALE_FORMATS.map((fmt) => (
-                <option key={fmt} value={fmt}>{fmt}</option>
+                <option key={fmt} value={fmt}>
+                  {fmt}
+                </option>
               ))}
             </select>
 
-            <select value={saleFilterCity} onChange={(e) => setSaleFilterCity(e.target.value)}>
+            <select
+              value={saleFilterCity}
+              onChange={(e) => setSaleFilterCity(e.target.value)}
+            >
               <option value="">Toutes les villes</option>
               {HAITI_CITIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
 
@@ -2940,7 +3380,9 @@ const handleRecordWorkView = async (work) => {
                 type="checkbox"
                 style={{ width: "auto" }}
                 checked={onlyActiveShopPhotographers}
-                onChange={(e) => setOnlyActiveShopPhotographers(e.target.checked)}
+                onChange={(e) =>
+                  setOnlyActiveShopPhotographers(e.target.checked)
+                }
               />
               <span>Photographes actifs uniquement</span>
             </label>
@@ -2949,14 +3391,15 @@ const handleRecordWorkView = async (work) => {
           <div className="grid">
             {filteredPhotoSales.map((sale) => {
               const owner = photographersById[sale.photographer_id];
-              const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
+              const ownerLabel =
+                owner?.studio_name || owner?.full_name || "Photographe";
               const isPhotographerActive = Boolean(owner?.is_available_now);
               const hasBlue = isBlueBadgeActive(owner);
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (Banque / MonCash).`
+                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (Banque / MonCash).`,
               );
 
               return (
@@ -2964,19 +3407,38 @@ const handleRecordWorkView = async (work) => {
                   <div className="card-cover">
                     <img src={sale.image_url} alt={sale.title} />
                     <div className="live-badge">
-                      {isSold ? "Vendu" : hasBlue ? `À la une • $${sale.price} USD` : `$${sale.price} USD`}
+                      {isSold
+                        ? "Vendu"
+                        : hasBlue
+                          ? `À la une • $${sale.price} USD`
+                          : `$${sale.price} USD`}
                     </div>
                   </div>
 
                   <div className="card-body">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "8px",
+                      }}
+                    >
                       <h3>{sale.title}</h3>
                       {!isSold && <strong>${sale.price} USD</strong>}
                     </div>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        alignItems: "center",
+                      }}
+                    >
                       <span className="city-pill">
-                        <MapPin size={14} /> {sale.city || owner?.current_city || "Haïti"}
+                        <MapPin size={14} />{" "}
+                        {sale.city || owner?.current_city || "Haïti"}
                       </span>
                       <span className="meta-row">
                         {sale.category} • {sale.format_type}
@@ -2989,9 +3451,23 @@ const handleRecordWorkView = async (work) => {
                       </p>
                     )}
 
-                    <div className="meta-row" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <div
+                      className="meta-row"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <span
-                        style={{ cursor: owner ? "pointer" : "default", textDecoration: owner ? "underline" : "none", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                        style={{
+                          cursor: owner ? "pointer" : "default",
+                          textDecoration: owner ? "underline" : "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
                         onClick={() => owner && openPhotographerPage(owner)}
                       >
                         Par {ownerLabel}
@@ -3050,7 +3526,7 @@ const handleRecordWorkView = async (work) => {
                         onClick={() =>
                           handleShareLink(
                             sale.title,
-                            `Photo en vente par ${ownerLabel} : "${sale.title}" (${sale.price} USD) sur FotografAyiti`
+                            `Photo en vente par ${ownerLabel} : "${sale.title}" (${sale.price} USD) sur FotografAyiti`,
                           )
                         }
                       >
@@ -3098,7 +3574,8 @@ const handleRecordWorkView = async (work) => {
               <div>
                 <h2>Nouvelles & Médias — Photographie Haïtienne</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Portraits de photographes haïtiens d’ici et d’ailleurs, activités récentes, événements à venir et flux automatisés.
+                  Portraits de photographes haïtiens d’ici et d’ailleurs,
+                  activités récentes, événements à venir et flux automatisés.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -3112,9 +3589,16 @@ const handleRecordWorkView = async (work) => {
                   }}
                 >
                   <PlusCircle size={16} />{" "}
-                  {showPublicSubmitForm ? "Fermer le formulaire" : "Proposer une nouvelle"}
+                  {showPublicSubmitForm
+                    ? "Fermer le formulaire"
+                    : "Proposer une nouvelle"}
                 </button>
-                {["Tous", "Photographes haïtiens", "Activités récentes", "À venir"].map((tab) => (
+                {[
+                  "Tous",
+                  "Photographes haïtiens",
+                  "Activités récentes",
+                  "À venir",
+                ].map((tab) => (
                   <button
                     key={tab}
                     className={`btn ${postFilter === tab ? "btn-primary" : ""}`}
@@ -3137,8 +3621,16 @@ const handleRecordWorkView = async (work) => {
                 }}
               >
                 <div style={{ gridColumn: "1 / -1" }}>
-                  <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
-                    Assistant de rédaction rapide (notes brutes → mise en forme automatique)
+                  <label
+                    style={{
+                      fontSize: "0.85rem",
+                      color: "var(--muted)",
+                      display: "block",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    Assistant de rédaction rapide (notes brutes → mise en forme
+                    automatique)
                   </label>
                   <textarea
                     rows={2}
@@ -3164,10 +3656,15 @@ const handleRecordWorkView = async (work) => {
                   required
                 />
 
-                <select value={pubType} onChange={(e) => setPubType(e.target.value)}>
+                <select
+                  value={pubType}
+                  onChange={(e) => setPubType(e.target.value)}
+                >
                   <option value="activite_recente">Activité récente</option>
                   <option value="a_venir">À venir (Événement / Agenda)</option>
-                  <option value="portrait_photographe">Photographe haïtien</option>
+                  <option value="portrait_photographe">
+                    Photographe haïtien
+                  </option>
                 </select>
 
                 <input
@@ -3178,11 +3675,18 @@ const handleRecordWorkView = async (work) => {
                   required
                 />
 
-                <select value={pubCity} onChange={(e) => setPubCity(e.target.value)}>
+                <select
+                  value={pubCity}
+                  onChange={(e) => setPubCity(e.target.value)}
+                >
                   {HAITI_CITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
                   ))}
-                  <option value="Diaspora / International">Diaspora / International</option>
+                  <option value="Diaspora / International">
+                    Diaspora / International
+                  </option>
                 </select>
 
                 <input
@@ -3217,12 +3721,24 @@ const handleRecordWorkView = async (work) => {
                 </button>
 
                 {pubError && (
-                  <p style={{ color: "var(--red)", fontSize: "0.9rem", gridColumn: "1 / -1" }}>
+                  <p
+                    style={{
+                      color: "var(--red)",
+                      fontSize: "0.9rem",
+                      gridColumn: "1 / -1",
+                    }}
+                  >
                     {pubError}
                   </p>
                 )}
                 {pubMsg && (
-                  <p style={{ color: "var(--green)", fontSize: "0.9rem", gridColumn: "1 / -1" }}>
+                  <p
+                    style={{
+                      color: "var(--green)",
+                      fontSize: "0.9rem",
+                      gridColumn: "1 / -1",
+                    }}
+                  >
                     {pubMsg}
                   </p>
                 )}
@@ -3236,8 +3752,8 @@ const handleRecordWorkView = async (work) => {
                 Array.isArray(post.image_urls) && post.image_urls.length > 0
                   ? post.image_urls
                   : post.image_url
-                  ? [post.image_url]
-                  : [DEFAULT_COVER_IMAGE];
+                    ? [post.image_url]
+                    : [DEFAULT_COVER_IMAGE];
 
               return (
                 <article key={post.id} className="card">
@@ -3275,18 +3791,33 @@ const handleRecordWorkView = async (work) => {
 
                     <h3>{post.title}</h3>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                        alignItems: "center",
+                      }}
+                    >
                       {post.city && (
                         <span className="city-pill">
                           <MapPin size={14} /> {post.city}
                         </span>
                       )}
                       {post.event_date && (
-                        <span className="meta-row">Date : {post.event_date}</span>
+                        <span className="meta-row">
+                          Date : {post.event_date}
+                        </span>
                       )}
                     </div>
 
-                    <p style={{ fontSize: "0.9rem", color: "var(--muted)", whiteSpace: "pre-line" }}>
+                    <p
+                      style={{
+                        fontSize: "0.9rem",
+                        color: "var(--muted)",
+                        whiteSpace: "pre-line",
+                      }}
+                    >
                       {post.content}
                     </p>
 
@@ -3313,11 +3844,20 @@ const handleRecordWorkView = async (work) => {
       {view === "updates" && (
         <main className="container" style={{ padding: "32px 20px" }}>
           <div className="dashboard-box" style={{ marginBottom: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
               <div>
                 <h2>Nouveaux Appareils & Mises à Jour</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Veille automatique conservée pour les visiteurs et les photographes.
+                  Veille automatique conservée pour les visiteurs et les
+                  photographes.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -3336,7 +3876,10 @@ const handleRecordWorkView = async (work) => {
 
           <div className="grid">
             {gearUpdates
-              .filter((u) => updateCategory === "Tous" || u.category === updateCategory)
+              .filter(
+                (u) =>
+                  updateCategory === "Tous" || u.category === updateCategory,
+              )
               .map((u) => (
                 <article key={u.id} className="card">
                   <div className="card-cover">
@@ -3344,14 +3887,25 @@ const handleRecordWorkView = async (work) => {
                       src={u.image_url || DEFAULT_COVER_IMAGE}
                       alt={u.title}
                     />
-                    <div className="live-badge">{u.category || "Nouvel appareil"}</div>
+                    <div className="live-badge">
+                      {u.category || "Nouvel appareil"}
+                    </div>
                   </div>
                   <div className="card-body">
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        alignItems: "center",
+                      }}
+                    >
                       <h3>{u.title}</h3>
                       {u.brand && <span className="city-pill">{u.brand}</span>}
                     </div>
-                    <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{u.summary}</p>
+                    <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                      {u.summary}
+                    </p>
                     <div className="card-actions">
                       {u.source_url && (
                         <a
@@ -3377,11 +3931,16 @@ const handleRecordWorkView = async (work) => {
           <div className="dashboard-box" style={{ marginBottom: "24px" }}>
             <h2>Marketplace Matériel Photo</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-              Achetez ou vendez du matériel photo entre photographes et membres de la communauté en Haïti.
+              Achetez ou vendez du matériel photo entre photographes et membres
+              de la communauté en Haïti.
             </p>
 
             {session?.user ? (
-              <form onSubmit={handleCreateMarketItem} className="form-grid" style={{ marginTop: "18px" }}>
+              <form
+                onSubmit={handleCreateMarketItem}
+                className="form-grid"
+                style={{ marginTop: "18px" }}
+              >
                 <input
                   type="text"
                   placeholder="Nom du matériel (ex: Canon EOS R6, Godox V1...)"
@@ -3389,14 +3948,22 @@ const handleRecordWorkView = async (work) => {
                   onChange={(e) => setItemTitle(e.target.value)}
                   required
                 />
-                <select value={itemCategory} onChange={(e) => setItemCategory(e.target.value)}>
+                <select
+                  value={itemCategory}
+                  onChange={(e) => setItemCategory(e.target.value)}
+                >
                   <option value="Boîtier">Boîtier</option>
                   <option value="Objectif">Objectif</option>
                   <option value="Éclairage / Flash">Éclairage / Flash</option>
-                  <option value="Trépied / Stabilisateur">Trépied / Stabilisateur</option>
+                  <option value="Trépied / Stabilisateur">
+                    Trépied / Stabilisateur
+                  </option>
                   <option value="Accessoires">Accessoires</option>
                 </select>
-                <select value={itemCondition} onChange={(e) => setItemCondition(e.target.value)}>
+                <select
+                  value={itemCondition}
+                  onChange={(e) => setItemCondition(e.target.value)}
+                >
                   <option value="Neuf">Neuf</option>
                   <option value="Comme neuf">Comme neuf</option>
                   <option value="Bon état">Bon état</option>
@@ -3411,9 +3978,14 @@ const handleRecordWorkView = async (work) => {
                   onChange={(e) => setItemPrice(e.target.value)}
                   required
                 />
-                <select value={itemCity} onChange={(e) => setItemCity(e.target.value)}>
+                <select
+                  value={itemCity}
+                  onChange={(e) => setItemCity(e.target.value)}
+                >
                   {HAITI_CITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
                   ))}
                 </select>
                 <input
@@ -3434,53 +4006,92 @@ const handleRecordWorkView = async (work) => {
                   accept="image/*"
                   onChange={(e) => setItemFile(e.target.files?.[0] || null)}
                 />
-                <button type="submit" className="btn btn-primary" disabled={postingItem}>
-                  <PlusCircle size={16} /> {postingItem ? "Publication..." : "Publier l'annonce"}
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={postingItem}
+                >
+                  <PlusCircle size={16} />{" "}
+                  {postingItem ? "Publication..." : "Publier l'annonce"}
                 </button>
               </form>
             ) : (
               <div style={{ marginTop: "14px" }}>
-                <button className="btn btn-primary" onClick={() => navigateTo("auth")}>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => navigateTo("auth")}
+                >
                   Se connecter pour vendre un matériel
                 </button>
               </div>
             )}
 
             {marketError && (
-              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>{marketError}</p>
+              <p
+                style={{
+                  color: "var(--red)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
+                {marketError}
+              </p>
             )}
             {marketMsg && (
-              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>{marketMsg}</p>
+              <p
+                style={{
+                  color: "var(--green)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
+                {marketMsg}
+              </p>
             )}
           </div>
 
           <div className="filters-bar">
-            <select value={marketCategory} onChange={(e) => setMarketCategory(e.target.value)}>
+            <select
+              value={marketCategory}
+              onChange={(e) => setMarketCategory(e.target.value)}
+            >
               <option value="Tous">Toutes les catégories</option>
               <option value="Boîtier">Boîtier</option>
               <option value="Objectif">Objectif</option>
               <option value="Éclairage / Flash">Éclairage / Flash</option>
-              <option value="Trépied / Stabilisateur">Trépied / Stabilisateur</option>
+              <option value="Trépied / Stabilisateur">
+                Trépied / Stabilisateur
+              </option>
               <option value="Accessoires">Accessoires</option>
             </select>
 
-            <select value={marketCity} onChange={(e) => setMarketCity(e.target.value)}>
+            <select
+              value={marketCity}
+              onChange={(e) => setMarketCity(e.target.value)}
+            >
               <option value="">Toutes les villes</option>
               {HAITI_CITIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
           </div>
 
           <div className="grid">
             {marketItems
-              .filter((item) => (marketCategory === "Tous" || item.category === marketCategory) && (!marketCity || item.city === marketCity))
+              .filter(
+                (item) =>
+                  (marketCategory === "Tous" ||
+                    item.category === marketCategory) &&
+                  (!marketCity || item.city === marketCity),
+              )
               .map((item) => {
                 const cleanWa = (item.whatsapp || "").replace(/\D/g, "");
                 const isOwner = session?.user?.id === item.seller_id;
                 const seller = photographersById[item.seller_id];
                 const waMsg = encodeURIComponent(
-                  `Bonjour, je suis intéressé par votre annonce sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`
+                  `Bonjour, je suis intéressé par votre annonce sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`,
                 );
 
                 return (
@@ -3490,24 +4101,46 @@ const handleRecordWorkView = async (work) => {
                         src={item.image_url || DEFAULT_COVER_IMAGE}
                         alt={item.title}
                       />
-                      <div className="live-badge">{item.status || "Disponible"}</div>
+                      <div className="live-badge">
+                        {item.status || "Disponible"}
+                      </div>
                     </div>
 
                     <div className="card-body">
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
                         <h3>{item.title}</h3>
                         <strong>${item.price} USD</strong>
                       </div>
 
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                        <span className="city-pill"><MapPin size={14} /> {item.city}</span>
-                        <span className="meta-row">{item.category} • {item.condition}</span>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "8px",
+                        }}
+                      >
+                        <span className="city-pill">
+                          <MapPin size={14} /> {item.city}
+                        </span>
+                        <span className="meta-row">
+                          {item.category} • {item.condition}
+                        </span>
                       </div>
 
                       {seller && (
                         <div className="meta-row">
                           <span
-                            style={{ cursor: "pointer", textDecoration: "underline" }}
+                            style={{
+                              cursor: "pointer",
+                              textDecoration: "underline",
+                            }}
                             onClick={() => openPhotographerPage(seller)}
                           >
                             Vendeur : {seller.studio_name || seller.full_name}
@@ -3516,7 +4149,11 @@ const handleRecordWorkView = async (work) => {
                       )}
 
                       {item.description && (
-                        <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{item.description}</p>
+                        <p
+                          style={{ fontSize: "0.9rem", color: "var(--muted)" }}
+                        >
+                          {item.description}
+                        </p>
                       )}
 
                       <div className="card-actions">
@@ -3534,10 +4171,18 @@ const handleRecordWorkView = async (work) => {
 
                         {isOwner && (
                           <>
-                            <button className="btn" onClick={() => handleToggleSold(item)}>
-                              {item.status === "Vendu" ? "Remettre dispo" : "Marquer vendu"}
+                            <button
+                              className="btn"
+                              onClick={() => handleToggleSold(item)}
+                            >
+                              {item.status === "Vendu"
+                                ? "Remettre dispo"
+                                : "Marquer vendu"}
                             </button>
-                            <button className="btn" onClick={() => handleDeleteMarketItem(item.id)}>
+                            <button
+                              className="btn"
+                              onClick={() => handleDeleteMarketItem(item.id)}
+                            >
                               <Trash2 size={14} />
                             </button>
                           </>
@@ -3552,18 +4197,32 @@ const handleRecordWorkView = async (work) => {
       )}
 
       {view === "auth" && (
-        <main className="container" style={{ maxWidth: "480px", padding: "48px 20px" }}>
+        <main
+          className="container"
+          style={{ maxWidth: "480px", padding: "48px 20px" }}
+        >
           <div className="dashboard-box">
             <h2 style={{ marginBottom: "8px" }}>
-              {isSignUp ? "Créer un compte Photographe" : "Connexion Photographe"}
+              {isSignUp
+                ? "Créer un compte Photographe"
+                : "Connexion Photographe"}
             </h2>
-            <p style={{ color: "var(--muted)", marginBottom: "20px", fontSize: "0.9rem" }}>
+            <p
+              style={{
+                color: "var(--muted)",
+                marginBottom: "20px",
+                fontSize: "0.9rem",
+              }}
+            >
               {isSignUp
                 ? "Renseignez vos informations, votre sexe et prenez un selfie caméra pour éviter l'usurpation d'identité."
                 : "Partagez vos réalisations et indiquez votre ville en temps réel aux clients."}
             </p>
 
-            <form onSubmit={handleAuth} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <form
+              onSubmit={handleAuth}
+              style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+            >
               {isSignUp && (
                 <>
                   <input
@@ -3573,9 +4232,14 @@ const handleRecordWorkView = async (work) => {
                     onChange={(e) => setFullName(e.target.value)}
                     required
                   />
-                  <select value={gender} onChange={(e) => setGender(e.target.value)}>
+                  <select
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                  >
                     {GENDER_OPTIONS.map((g) => (
-                      <option key={g} value={g}>Sexe : {g}</option>
+                      <option key={g} value={g}>
+                        Sexe : {g}
+                      </option>
                     ))}
                   </select>
                   <input
@@ -3585,20 +4249,35 @@ const handleRecordWorkView = async (work) => {
                     onChange={(e) => setWhatsapp(e.target.value)}
                     required
                   />
-                  <select value={city} onChange={(e) => setCity(e.target.value)}>
+                  <select
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  >
                     {HAITI_CITIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
                   </select>
                   <div>
-                    <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
-                      Scan / Selfie caméra anti-usurpation d'identité (obligatoire)
+                    <label
+                      style={{
+                        fontSize: "0.85rem",
+                        color: "var(--muted)",
+                        display: "block",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      Scan / Selfie caméra anti-usurpation d'identité
+                      (obligatoire)
                     </label>
                     <input
                       type="file"
                       accept="image/*"
                       capture="user"
-                      onChange={(e) => setSignUpSelfieFile(e.target.files?.[0] || null)}
+                      onChange={(e) =>
+                        setSignUpSelfieFile(e.target.files?.[0] || null)
+                      }
                       required
                     />
                   </div>
@@ -3620,27 +4299,47 @@ const handleRecordWorkView = async (work) => {
                 required
               />
 
-              {authMsg && <p style={{ color: "var(--red)", fontSize: "0.9rem" }}>{authMsg}</p>}
-              {authSuccess && <p style={{ color: "var(--green)", fontSize: "0.9rem" }}>{authSuccess}</p>}
+              {authMsg && (
+                <p style={{ color: "var(--red)", fontSize: "0.9rem" }}>
+                  {authMsg}
+                </p>
+              )}
+              {authSuccess && (
+                <p style={{ color: "var(--green)", fontSize: "0.9rem" }}>
+                  {authSuccess}
+                </p>
+              )}
 
-              <button type="submit" className="btn btn-primary" disabled={authLoading} style={{ justifyContent: "center" }}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={authLoading}
+                style={{ justifyContent: "center" }}
+              >
                 {authLoading
                   ? "Traitement..."
                   : isSignUp
-                  ? "Créer mon profil & vérifier mon selfie"
-                  : "Se connecter"}
+                    ? "Créer mon profil & vérifier mon selfie"
+                    : "Se connecter"}
               </button>
             </form>
 
             <p
-              style={{ marginTop: "16px", textAlign: "center", cursor: "pointer", color: "var(--accent)" }}
+              style={{
+                marginTop: "16px",
+                textAlign: "center",
+                cursor: "pointer",
+                color: "var(--accent)",
+              }}
               onClick={() => {
                 setAuthMsg("");
                 setAuthSuccess("");
                 setIsSignUp(!isSignUp);
               }}
             >
-              {isSignUp ? "Déjà inscrit ? Se connecter" : "Pas encore de compte ? Créer un profil"}
+              {isSignUp
+                ? "Déjà inscrit ? Se connecter"
+                : "Pas encore de compte ? Créer un profil"}
             </p>
           </div>
         </main>
@@ -3649,7 +4348,9 @@ const handleRecordWorkView = async (work) => {
       {view === "dashboard" && !myProfile && (
         <main className="container" style={{ padding: "48px 20px" }}>
           <div className="dashboard-box">
-            <p style={{ color: "var(--muted)" }}>Chargement de votre espace photographe...</p>
+            <p style={{ color: "var(--muted)" }}>
+              Chargement de votre espace photographe...
+            </p>
           </div>
         </main>
       )}
@@ -3657,13 +4358,27 @@ const handleRecordWorkView = async (work) => {
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
           {canModerate && (
-            <div className="dashboard-box" style={{ borderColor: "#3b82f6", marginBottom: "24px" }}>
+            <div
+              className="dashboard-box"
+              style={{ borderColor: "#3b82f6", marginBottom: "24px" }}
+            >
               <h3>
-                <ShieldCheck size={18} style={{ verticalAlign: "middle", marginRight: "6px" }} />
-                Vérification d'identité (Selfie) & Abonnements Badge Bleu ({badgeCandidates.length})
+                <ShieldCheck
+                  size={18}
+                  style={{ verticalAlign: "middle", marginRight: "6px" }}
+                />
+                Vérification d'identité (Selfie) & Abonnements Badge Bleu (
+                {badgeCandidates.length})
               </h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
-                Vérifiez le selfie de chaque photographe avant d'activer son Badge Bleu (1 an) ou de le retirer.
+              <p
+                style={{
+                  color: "var(--muted)",
+                  fontSize: "0.9rem",
+                  marginBottom: "14px",
+                }}
+              >
+                Vérifiez le selfie de chaque photographe avant d'activer son
+                Badge Bleu (1 an) ou de le retirer.
               </p>
 
               {badgeCandidates.length === 0 ? (
@@ -3671,7 +4386,13 @@ const handleRecordWorkView = async (work) => {
                   Aucune demande ou selfie à vérifier pour le moment.
                 </p>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
                   {badgeCandidates.map((cand) => {
                     const activeBlue = isBlueBadgeActive(cand);
                     return (
@@ -3689,7 +4410,13 @@ const handleRecordWorkView = async (work) => {
                           flexWrap: "wrap",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "12px",
+                          }}
+                        >
                           {cand.verification_selfie_url && (
                             <img
                               src={cand.verification_selfie_url}
@@ -3705,29 +4432,53 @@ const handleRecordWorkView = async (work) => {
                             />
                           )}
                           <div>
-                            <strong>{cand.studio_name || cand.full_name}</strong>{" "}
-                            <span style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
-                              ({cand.gender || "Sexe non précisé"} • {cand.current_city})
+                            <strong>
+                              {cand.studio_name || cand.full_name}
+                            </strong>{" "}
+                            <span
+                              style={{
+                                fontSize: "0.84rem",
+                                color: "var(--muted)",
+                              }}
+                            >
+                              ({cand.gender || "Sexe non précisé"} •{" "}
+                              {cand.current_city})
                             </span>
-                            <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginTop: "2px" }}>
+                            <div
+                              style={{
+                                fontSize: "0.82rem",
+                                color: "var(--muted)",
+                                marginTop: "2px",
+                              }}
+                            >
                               Statut Badge Bleu :{" "}
                               <strong>
                                 {activeBlue
                                   ? "Actif"
                                   : cand.blue_badge_status === "pending"
-                                  ? "En attente de validation"
-                                  : "Inactif"}
+                                    ? "En attente de validation"
+                                    : "Inactif"}
                               </strong>
-                              {cand.verification_selfie_url ? " • Selfie fourni" : " • Pas de selfie"}
+                              {cand.verification_selfie_url
+                                ? " • Selfie fourni"
+                                : " • Pas de selfie"}
                             </div>
                           </div>
                         </div>
 
-                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <button
                             type="button"
                             className="btn btn-primary"
-                            onClick={() => handleModerationBadgeDecision(cand.id, true)}
+                            onClick={() =>
+                              handleModerationBadgeDecision(cand.id, true)
+                            }
                           >
                             <BadgeCheck size={15} /> Activer Badge Bleu (1 an)
                           </button>
@@ -3735,7 +4486,9 @@ const handleRecordWorkView = async (work) => {
                             <button
                               type="button"
                               className="btn"
-                              onClick={() => handleModerationBadgeDecision(cand.id, false)}
+                              onClick={() =>
+                                handleModerationBadgeDecision(cand.id, false)
+                              }
                             >
                               Retirer Badge
                             </button>
@@ -3750,13 +4503,32 @@ const handleRecordWorkView = async (work) => {
           )}
 
           {canModerate && pendingPosts.length > 0 && (
-            <div className="dashboard-box" style={{ borderColor: "var(--accent)" }}>
-              <h3>Propositions de nouvelles en attente de validation ({pendingPosts.length})</h3>
-              <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
-                Relisez les propositions envoyées par les visiteurs et publiez-les en 1 clic.
+            <div
+              className="dashboard-box"
+              style={{ borderColor: "var(--accent)" }}
+            >
+              <h3>
+                Propositions de nouvelles en attente de validation (
+                {pendingPosts.length})
+              </h3>
+              <p
+                style={{
+                  color: "var(--muted)",
+                  fontSize: "0.9rem",
+                  marginBottom: "14px",
+                }}
+              >
+                Relisez les propositions envoyées par les visiteurs et
+                publiez-les en 1 clic.
               </p>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
                 {pendingPosts.map((post) => (
                   <div
                     key={post.id}
@@ -3770,11 +4542,22 @@ const handleRecordWorkView = async (work) => {
                       gap: "8px",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <div>
                         <strong>{post.title}</strong> —{" "}
-                        <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                          {POST_TYPE_LABELS[post.post_type] || post.post_type} • Par {post.writer_name} ({post.city || "Haïti"})
+                        <span
+                          style={{ fontSize: "0.85rem", color: "var(--muted)" }}
+                        >
+                          {POST_TYPE_LABELS[post.post_type] || post.post_type} •
+                          Par {post.writer_name} ({post.city || "Haïti"})
                         </span>
                       </div>
 
@@ -3798,7 +4581,13 @@ const handleRecordWorkView = async (work) => {
                       </div>
                     </div>
 
-                    <p style={{ fontSize: "0.88rem", color: "var(--muted)", whiteSpace: "pre-line" }}>
+                    <p
+                      style={{
+                        fontSize: "0.88rem",
+                        color: "var(--muted)",
+                        whiteSpace: "pre-line",
+                      }}
+                    >
                       {post.content}
                     </p>
                   </div>
@@ -3809,23 +4598,48 @@ const handleRecordWorkView = async (work) => {
 
           <div className="dashboard-box">
             <h3>
-              <BadgeCheck size={18} color="#3b82f6" style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              <BadgeCheck
+                size={18}
+                color="#3b82f6"
+                style={{ verticalAlign: "middle", marginRight: "6px" }}
+              />
               Badge Bleu Vérifié & Mise en Avant Prioritaire
             </h3>
-            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "12px" }}>
-              {BLUE_BADGE_OFFER_TEXT}. Avec le Badge Bleu, votre profil et vos œuvres passent en tête du fil et de la boutique.
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: "0.9rem",
+                marginBottom: "12px",
+              }}
+            >
+              {BLUE_BADGE_OFFER_TEXT}. Avec le Badge Bleu, votre profil et vos
+              œuvres passent en tête du fil et de la boutique.
             </p>
-            <p style={{ fontSize: "0.86rem", color: "var(--muted)", marginBottom: "14px" }}>
+            <p
+              style={{
+                fontSize: "0.86rem",
+                color: "var(--muted)",
+                marginBottom: "14px",
+              }}
+            >
               <strong>Paiement :</strong> {ADMIN_MONCASH_INFO} •{" "}
               <strong>Statut actuel :</strong>{" "}
               {isBlueBadgeActive(myProfile)
                 ? "Badge Bleu ACTIF (Mis en avant dans le fil)"
                 : myProfile.blue_badge_status === "pending"
-                ? "Demande envoyée (en attente de confirmation paiement)"
-                : "Compte standard"}
+                  ? "Demande envoyée (en attente de confirmation paiement)"
+                  : "Compte standard"}
             </p>
 
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center", marginBottom: "14px" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                flexWrap: "wrap",
+                alignItems: "center",
+                marginBottom: "14px",
+              }}
+            >
               <button
                 type="button"
                 className="btn btn-primary"
@@ -3835,14 +4649,14 @@ const handleRecordWorkView = async (work) => {
                 {isBlueBadgeActive(myProfile)
                   ? "Badge Bleu Actif"
                   : myProfile.blue_badge_status === "pending"
-                  ? "Demande déjà envoyée"
-                  : "Demander mon Badge Bleu (50 $ / an)"}
+                    ? "Demande déjà envoyée"
+                    : "Demander mon Badge Bleu (50 $ / an)"}
               </button>
 
               <a
                 className="btn btn-whatsapp"
                 href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu (50 $ USD / an) sur FotografAyiti.`
+                  `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu (50 $ USD / an) sur FotografAyiti.`,
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -3851,11 +4665,30 @@ const handleRecordWorkView = async (work) => {
               </a>
             </div>
 
-            <div style={{ paddingTop: "12px", borderTop: "1px solid var(--border)" }}>
-              <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+            <div
+              style={{
+                paddingTop: "12px",
+                borderTop: "1px solid var(--border)",
+              }}
+            >
+              <label
+                style={{
+                  fontSize: "0.85rem",
+                  color: "var(--muted)",
+                  display: "block",
+                  marginBottom: "6px",
+                }}
+              >
                 Selfie de vérification d'identité (anti-usurpation d'identité)
               </label>
-              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  flexWrap: "wrap",
+                }}
+              >
                 {myProfile.verification_selfie_url && (
                   <img
                     src={myProfile.verification_selfie_url}
@@ -3883,27 +4716,46 @@ const handleRecordWorkView = async (work) => {
                   disabled={!selfieFile || uploadingSelfie}
                   onClick={handleUploadSelfie}
                 >
-                  {uploadingSelfie ? "Envoi selfie..." : "Mettre à jour mon selfie"}
+                  {uploadingSelfie
+                    ? "Envoi selfie..."
+                    : "Mettre à jour mon selfie"}
                 </button>
               </div>
             </div>
 
             {badgeMsg && (
-              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--green)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {badgeMsg}
               </p>
             )}
           </div>
 
           <div className="dashboard-box">
-            <h2>Informations Personnelles, Sexe & Paiements (Banque / MonCash)</h2>
-            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Modifiez votre nom, votre studio, votre sexe, votre WhatsApp, votre spécialité, vos coordonnées bancaires et votre MonCash.
+            <h2>
+              Informations Personnelles, Sexe & Paiements (Banque / MonCash)
+            </h2>
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: "0.9rem",
+                marginBottom: "16px",
+              }}
+            >
+              Modifiez votre nom, votre studio, votre sexe, votre WhatsApp,
+              votre spécialité, vos coordonnées bancaires et votre MonCash.
             </p>
 
             <form onSubmit={handleSavePersonalInfo} className="form-grid">
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Nom complet</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Nom complet
+                </label>
                 <input
                   type="text"
                   value={profileFullName}
@@ -3914,7 +4766,9 @@ const handleRecordWorkView = async (work) => {
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Nom du studio</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Nom du studio
+                </label>
                 <input
                   type="text"
                   value={profileStudioName}
@@ -3924,19 +4778,25 @@ const handleRecordWorkView = async (work) => {
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Sexe</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Sexe
+                </label>
                 <select
                   value={profileGender}
                   onChange={(e) => setProfileGender(e.target.value)}
                 >
                   {GENDER_OPTIONS.map((g) => (
-                    <option key={g} value={g}>{g}</option>
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Numéro WhatsApp</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Numéro WhatsApp
+                </label>
                 <input
                   type="text"
                   value={profileWhatsapp}
@@ -3946,7 +4806,9 @@ const handleRecordWorkView = async (work) => {
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Spécialité</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Spécialité
+                </label>
                 <input
                   type="text"
                   value={profileSpecialty}
@@ -3990,7 +4852,13 @@ const handleRecordWorkView = async (work) => {
             </form>
 
             {profileMsg && (
-              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--green)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {profileMsg}
               </p>
             )}
@@ -3998,46 +4866,73 @@ const handleRecordWorkView = async (work) => {
 
           <div className="dashboard-box">
             <h2>Statut & Localisation en Temps Réel</h2>
-            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Dès que vous changez votre ville ou votre disponibilité, les visiteurs le voient instantanément.
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: "0.9rem",
+                marginBottom: "16px",
+              }}
+            >
+              Dès que vous changez votre ville ou votre disponibilité, les
+              visiteurs le voient instantanément.
             </p>
 
             <div className="form-grid">
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Ville actuelle</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Ville actuelle
+                </label>
                 <select
                   value={myProfile.current_city}
-                  onChange={(e) => updateLiveStatus({ current_city: e.target.value })}
+                  onChange={(e) =>
+                    updateLiveStatus({ current_city: e.target.value })
+                  }
                 >
                   {HAITI_CITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Disponibilité</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Disponibilité
+                </label>
                 <select
                   value={myProfile.is_available_now ? "true" : "false"}
-                  onChange={(e) => updateLiveStatus({ is_available_now: e.target.value === "true" })}
+                  onChange={(e) =>
+                    updateLiveStatus({
+                      is_available_now: e.target.value === "true",
+                    })
+                  }
                 >
-                  <option value="true">Disponible maintenant (En direct)</option>
+                  <option value="true">
+                    Disponible maintenant (En direct)
+                  </option>
                   <option value="false">Occupé / Indisponible</option>
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Message rapide</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Message rapide
+                </label>
                 <input
                   type="text"
                   defaultValue={myProfile.status_note}
-                  onBlur={(e) => updateLiveStatus({ status_note: e.target.value })}
+                  onBlur={(e) =>
+                    updateLiveStatus({ status_note: e.target.value })
+                  }
                   placeholder="Ex: En shooting à Pétion-Ville jusqu'à 18h"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Adresse / Quartier</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Adresse / Quartier
+                </label>
                 <input
                   type="text"
                   defaultValue={myProfile.address || ""}
@@ -4047,7 +4942,9 @@ const handleRecordWorkView = async (work) => {
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Tarif de départ (USD)</label>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Tarif de départ (USD)
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -4064,10 +4961,24 @@ const handleRecordWorkView = async (work) => {
               </div>
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                <label
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--muted)",
+                    display: "block",
+                    marginBottom: "6px",
+                  }}
+                >
                   Photo de profil
                 </label>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    flexWrap: "wrap",
+                  }}
+                >
                   <img
                     src={myProfile?.avatar_url || DEFAULT_AVATAR_IMAGE}
                     alt={myProfile?.full_name || "Photographe"}
@@ -4092,16 +5003,32 @@ const handleRecordWorkView = async (work) => {
                     onClick={handleUploadAvatar}
                     disabled={!avatarFile || uploadingAvatar}
                   >
-                    {uploadingAvatar ? "Enregistrement..." : "Enregistrer la photo de profil"}
+                    {uploadingAvatar
+                      ? "Enregistrement..."
+                      : "Enregistrer la photo de profil"}
                   </button>
                 </div>
               </div>
 
               <div style={{ gridColumn: "1 / -1" }}>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                <label
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--muted)",
+                    display: "block",
+                    marginBottom: "6px",
+                  }}
+                >
                   Photo de couverture du profil
                 </label>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    flexWrap: "wrap",
+                  }}
+                >
                   <img
                     src={myProfile?.cover_url || DEFAULT_COVER_IMAGE}
                     alt={`Couverture ${myProfile?.full_name || "Photographe"}`}
@@ -4125,7 +5052,9 @@ const handleRecordWorkView = async (work) => {
                     onClick={handleUploadCover}
                     disabled={!coverFile || uploadingCover}
                   >
-                    {uploadingCover ? "Enregistrement..." : "Enregistrer la photo de couverture"}
+                    {uploadingCover
+                      ? "Enregistrement..."
+                      : "Enregistrer la photo de couverture"}
                   </button>
                 </div>
               </div>
@@ -4142,9 +5071,14 @@ const handleRecordWorkView = async (work) => {
                 onChange={(e) => setWorkTitle(e.target.value)}
                 required
               />
-              <select value={workCategory} onChange={(e) => setWorkCategory(e.target.value)}>
+              <select
+                value={workCategory}
+                onChange={(e) => setWorkCategory(e.target.value)}
+              >
                 {WORK_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
                 ))}
               </select>
               <input
@@ -4153,23 +5087,47 @@ const handleRecordWorkView = async (work) => {
                 onChange={(e) => setWorkFile(e.target.files?.[0] || null)}
                 required
               />
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                <PlusCircle size={16} /> {saving ? "Envoi..." : "Ajouter au portfolio"}
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving}
+              >
+                <PlusCircle size={16} />{" "}
+                {saving ? "Envoi..." : "Ajouter au portfolio"}
               </button>
             </form>
 
             {workError && (
-              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--red)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {workError}
               </p>
             )}
             {workMsg && (
-              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--green)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {workMsg}
               </p>
             )}
 
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "16px" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "8px",
+                flexWrap: "wrap",
+                marginTop: "16px",
+              }}
+            >
               {["Tous", ...WORK_CATEGORIES].map((cat) => (
                 <button
                   key={cat}
@@ -4186,7 +5144,13 @@ const handleRecordWorkView = async (work) => {
               {visibleMyWorks.map((w) => (
                 <div key={w.id} style={{ position: "relative" }}>
                   <img src={w.image_url} alt={w.title} />
-                  <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "4px" }}>
+                  <p
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--muted)",
+                      marginTop: "4px",
+                    }}
+                  >
                     {w.title} • <strong>{w.category}</strong>
                   </p>
                   <button
@@ -4212,8 +5176,16 @@ const handleRecordWorkView = async (work) => {
 
           <div className="dashboard-box">
             <h3>Mettre une image en vente (Boutique Photos)</h3>
-            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec paiement Banque / MonCash et confirmation sur WhatsApp.
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: "0.9rem",
+                marginBottom: "16px",
+              }}
+            >
+              Proposez vos photos à l'achat (fichier numérique HD, tirage ou
+              licence) avec paiement Banque / MonCash et confirmation sur
+              WhatsApp.
             </p>
 
             <form onSubmit={handleCreatePhotoSale} className="form-grid">
@@ -4224,14 +5196,24 @@ const handleRecordWorkView = async (work) => {
                 onChange={(e) => setSaleTitle(e.target.value)}
                 required
               />
-              <select value={saleCategory} onChange={(e) => setSaleCategory(e.target.value)}>
+              <select
+                value={saleCategory}
+                onChange={(e) => setSaleCategory(e.target.value)}
+              >
                 {WORK_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
                 ))}
               </select>
-              <select value={saleFormat} onChange={(e) => setSaleFormat(e.target.value)}>
+              <select
+                value={saleFormat}
+                onChange={(e) => setSaleFormat(e.target.value)}
+              >
                 {PHOTO_SALE_FORMATS.map((fmt) => (
-                  <option key={fmt} value={fmt}>{fmt}</option>
+                  <option key={fmt} value={fmt}>
+                    {fmt}
+                  </option>
                 ))}
               </select>
               <input
@@ -4261,17 +5243,30 @@ const handleRecordWorkView = async (work) => {
                 disabled={postingSale}
                 style={{ gridColumn: "1 / -1", justifyContent: "center" }}
               >
-                <PlusCircle size={16} /> {postingSale ? "Publication..." : "Mettre l'image en vente"}
+                <PlusCircle size={16} />{" "}
+                {postingSale ? "Publication..." : "Mettre l'image en vente"}
               </button>
             </form>
 
             {saleError && (
-              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--red)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {saleError}
               </p>
             )}
             {saleMsg && (
-              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--green)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {saleMsg}
               </p>
             )}
@@ -4279,14 +5274,29 @@ const handleRecordWorkView = async (work) => {
 
           <div className="dashboard-box">
             <h3>Rédaction & Publication — Nouvelles / Activités / Flyers</h3>
-            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Utilisez l'assistant en 1 clic à partir de vos notes brutes, puis ajoutez vos photos ou flyers et publiez.
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: "0.9rem",
+                marginBottom: "16px",
+              }}
+            >
+              Utilisez l'assistant en 1 clic à partir de vos notes brutes, puis
+              ajoutez vos photos ou flyers et publiez.
             </p>
 
             <form onSubmit={handleCreateEditorialPost} className="form-grid">
               <div style={{ gridColumn: "1 / -1" }}>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
-                  Assistant de rédaction rapide (notes brutes → article structuré en 1 clic)
+                <label
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--muted)",
+                    display: "block",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Assistant de rédaction rapide (notes brutes → article
+                  structuré en 1 clic)
                 </label>
                 <textarea
                   rows={2}
@@ -4312,8 +5322,13 @@ const handleRecordWorkView = async (work) => {
                 required
               />
 
-              <select value={postType} onChange={(e) => setPostType(e.target.value)}>
-                <option value="portrait_photographe">Photographe haïtien (d’ici ou d’ailleurs)</option>
+              <select
+                value={postType}
+                onChange={(e) => setPostType(e.target.value)}
+              >
+                <option value="portrait_photographe">
+                  Photographe haïtien (d’ici ou d’ailleurs)
+                </option>
                 <option value="activite_recente">Activité récente</option>
                 <option value="a_venir">À venir (Événement / Agenda)</option>
               </select>
@@ -4333,11 +5348,18 @@ const handleRecordWorkView = async (work) => {
                 onChange={(e) => setMediaOutlet(e.target.value)}
               />
 
-              <select value={postCity} onChange={(e) => setPostCity(e.target.value)}>
+              <select
+                value={postCity}
+                onChange={(e) => setPostCity(e.target.value)}
+              >
                 {HAITI_CITIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
-                <option value="Diaspora / International">Diaspora / International</option>
+                <option value="Diaspora / International">
+                  Diaspora / International
+                </option>
               </select>
 
               <input
@@ -4356,8 +5378,16 @@ const handleRecordWorkView = async (work) => {
               />
 
               <div>
-                <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
-                  Photo(s) de l'activité ou flyer (1 photo ou sélection multiple)
+                <label
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--muted)",
+                    display: "block",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Photo(s) de l'activité ou flyer (1 photo ou sélection
+                  multiple)
                 </label>
                 <input
                   type="file"
@@ -4376,7 +5406,13 @@ const handleRecordWorkView = async (work) => {
               />
 
               {uploadingMedia && (
-                <p style={{ fontSize: "0.85rem", color: "var(--muted)", gridColumn: "1 / -1" }}>
+                <p
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--muted)",
+                    gridColumn: "1 / -1",
+                  }}
+                >
                   Envoi des images/flyers en cours...
                 </p>
               )}
@@ -4455,31 +5491,50 @@ const handleRecordWorkView = async (work) => {
                 {savingPost
                   ? "Enregistrement..."
                   : publishNow
-                  ? "Publier la nouvelle"
-                  : "Enregistrer en brouillon"}
+                    ? "Publier la nouvelle"
+                    : "Enregistrer en brouillon"}
               </button>
             </form>
 
             {postError && (
-              <p style={{ color: "var(--red)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--red)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {postError}
               </p>
             )}
             {postMsg && (
-              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+              <p
+                style={{
+                  color: "var(--green)",
+                  fontSize: "0.9rem",
+                  marginTop: "10px",
+                }}
+              >
                 {postMsg}
               </p>
             )}
 
             {myEditorialPosts.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "18px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                  marginTop: "18px",
+                }}
+              >
                 {myEditorialPosts.map((p) => {
                   const countPhotos =
                     Array.isArray(p.image_urls) && p.image_urls.length > 0
                       ? p.image_urls.length
                       : p.image_url
-                      ? 1
-                      : 0;
+                        ? 1
+                        : 0;
 
                   return (
                     <div
@@ -4497,13 +5552,19 @@ const handleRecordWorkView = async (work) => {
                     >
                       <div>
                         <strong>{p.title}</strong> —{" "}
-                        <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                          {POST_TYPE_LABELS[p.post_type] || p.post_type} • Rédacteur : {p.writer_name} •{" "}
-                          {countPhotos} {countPhotos > 1 ? "photos" : "photo"} •{" "}
+                        <span
+                          style={{ fontSize: "0.85rem", color: "var(--muted)" }}
+                        >
+                          {POST_TYPE_LABELS[p.post_type] || p.post_type} •
+                          Rédacteur : {p.writer_name} • {countPhotos}{" "}
+                          {countPhotos > 1 ? "photos" : "photo"} •{" "}
                           {p.is_published ? "Publié" : "Brouillon"}
                         </span>
                       </div>
-                      <button className="btn" onClick={() => handleDeleteEditorialPost(p.id)}>
+                      <button
+                        className="btn"
+                        onClick={() => handleDeleteEditorialPost(p.id)}
+                      >
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -4516,9 +5577,18 @@ const handleRecordWorkView = async (work) => {
           <div className="dashboard-box">
             <h3>Demandes de prestations reçues ({myInquiries.length})</h3>
             {myInquiries.length === 0 ? (
-              <p style={{ color: "var(--muted)", marginTop: "8px" }}>Aucune demande pour le moment.</p>
+              <p style={{ color: "var(--muted)", marginTop: "8px" }}>
+                Aucune demande pour le moment.
+              </p>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                  marginTop: "12px",
+                }}
+              >
                 {myInquiries.map((inq) => (
                   <div
                     key={inq.id}
@@ -4529,9 +5599,16 @@ const handleRecordWorkView = async (work) => {
                       border: "1px solid var(--border)",
                     }}
                   >
-                    <strong>{inq.client_name}</strong> — WhatsApp : {inq.client_whatsapp} — Ville : {inq.event_city}
+                    <strong>{inq.client_name}</strong> — WhatsApp :{" "}
+                    {inq.client_whatsapp} — Ville : {inq.event_city}
                     {inq.event_date && <span> | Date : {inq.event_date}</span>}
-                    <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "4px" }}>
+                    <p
+                      style={{
+                        color: "var(--muted)",
+                        fontSize: "0.9rem",
+                        marginTop: "4px",
+                      }}
+                    >
                       {inq.project_details}
                     </p>
                   </div>
@@ -4544,4 +5621,3 @@ const handleRecordWorkView = async (work) => {
     </div>
   );
 }
-   
