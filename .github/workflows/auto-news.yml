@@ -6,94 +6,124 @@ on:
   workflow_dispatch:
 
 jobs:
-  sync-gear-and-spotlight:
+  sync-photo-camera-photographer-news:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch photo gear RSS & highlight active photographer
+      - name: Sync photography, camera & photographer news into gear_updates
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           python3 - << 'EOF'
-          import os, json, urllib.request, xml.etree.ElementTree as ET
+          import os, json, re, urllib.request, xml.etree.ElementTree as ET
           from datetime import datetime, timezone
 
-          SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
-          SERVICE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-
+          base_url = os.environ["SUPABASE_URL"].rstrip("/")
+          key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
           headers = {
-              "apikey": SERVICE_KEY,
-              "Authorization": f"Bearer {SERVICE_KEY}",
+              "apikey": key,
+              "Authorization": f"Bearer {key}",
               "Content-Type": "application/json",
-              "Prefer": "return=minimal"
+              "Prefer": "return=minimal",
           }
 
+          FEEDS = [
+              ("PetaPixel", "https://petapixel.com/feed/"),
+              ("DPReview", "https://www.dpreview.com/feeds/news.xml"),
+              ("Fstoppers", "https://fstoppers.com/rss.xml"),
+          ]
+
+          KEYWORDS = [
+              "camera", "cameras", "lens", "lenses", "mirrorless", "dslr",
+              "sensor", "firmware", "photographer", "photographers",
+              "photography", "portrait", "lighting", "flash", "canon",
+              "nikon", "sony", "fujifilm", "leica", "panasonic", "olympus", "om system"
+          ]
+
+          def is_relevant(text):
+              low = text.lower()
+              return any(k in low for k in KEYWORDS)
+
           def sb_get(path):
-              req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/{path}", headers=headers)
+              req = urllib.request.Request(f"{base_url}/rest/v1/{path}", headers=headers)
               with urllib.request.urlopen(req, timeout=20) as resp:
                   return json.loads(resp.read().decode("utf-8"))
 
           def sb_post(path, payload):
               data = json.dumps(payload).encode("utf-8")
-              req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/{path}", data=data, headers=headers, method="POST")
+              req = urllib.request.Request(
+                  f"{base_url}/rest/v1/{path}",
+                  data=data,
+                  headers=headers,
+                  method="POST",
+              )
               with urllib.request.urlopen(req, timeout=20) as resp:
                   return resp.status
 
-          # 1. Récupérer les 3 derniers articles matériel photo via RSS
-          try:
-              rss_req = urllib.request.Request(
-                  "https://petapixel.com/feed/",
-                  headers={"User-Agent": "FotografAyitiBot/1.0"}
-              )
-              xml_data = urllib.request.urlopen(rss_req, timeout=20).read()
-              root = ET.fromstring(xml_data)
-              existing = sb_get("gear_updates?select=source_url&limit=50")
-              existing_urls = {row.get("source_url") for row in existing if row.get("source_url")}
+          existing = sb_get("gear_updates?select=source_url&limit=150")
+          seen_urls = {row.get("source_url") for row in existing if row.get("source_url")}
 
-              for item in root.findall("./channel/item")[:4]:
-                  title = (item.findtext("title") or "").strip()
-                  link = (item.findtext("link") or "").strip()
-                  desc = (item.findtext("description") or "").strip()
-                  # Nettoyage basique des balises HTML
-                  import re
-                  clean_desc = re.sub(r"<[^>]+>", "", desc)[:240].strip()
+          added = 0
+          for brand_label, feed_url in FEEDS:
+              try:
+                  req = urllib.request.Request(
+                      feed_url,
+                      headers={"User-Agent": "FotografAyitiBot/1.0"},
+                  )
+                  xml_bytes = urllib.request.urlopen(req, timeout=20).read()
+                  root = ET.fromstring(xml_bytes)
 
-                  if title and link and link not in existing_urls:
-                      cat = "Mise à jour" if any(k in title.lower() for k in ["firmware", "update", "v2", "v3"]) else "Nouvel appareil"
+                  entries = root.findall("./channel/item")
+                  if not entries:
+                      entries = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+
+                  for item in entries[:10]:
+                      title = (
+                          item.findtext("title")
+                          or item.findtext("{http://www.w3.org/2005/Atom}title")
+                          or ""
+                      ).strip()
+
+                      link = (item.findtext("link") or "").strip()
+                      if not link:
+                          link_el = item.find("{http://www.w3.org/2005/Atom}link")
+                          if link_el is not None:
+                              link = (link_el.attrib.get("href") or "").strip()
+
+                      raw_desc = (
+                          item.findtext("description")
+                          or item.findtext("{http://www.w3.org/2005/Atom}summary")
+                          or ""
+                      ).strip()
+                      summary = re.sub(r"<[^>]+>", "", raw_desc).strip()[:240]
+
+                      combined = f"{title} {summary}"
+                      if not title or not link or link in seen_urls or not is_relevant(combined):
+                          continue
+
+                      category = (
+                          "Mise à jour"
+                          if any(w in combined.lower() for w in ["firmware", "update", "v2", "v3", "v4"])
+                          else "Nouvel appareil"
+                      )
+
                       sb_post("gear_updates", {
                           "title": title,
-                          "category": cat,
-                          "brand": "Actu Photo",
-                          "summary": clean_desc or title,
+                          "category": category,
+                          "brand": brand_label,
+                          "summary": summary or title,
                           "source_url": link,
-                          "published_at": datetime.now(timezone.utc).isoformat()
+                          "published_at": datetime.now(timezone.utc).isoformat(),
                       })
-          except Exception as e:
-              print("RSS sync warning:", e)
+                      seen_urls.add(link)
+                      added += 1
+                      if added >= 6:
+                          break
+              except Exception as err:
+                  print(f"Feed warning ({brand_label}):", err)
 
-          # 2. Mettre en avant un photographe disponible en Haïti
-          try:
-              active = sb_get("photographers?is_available_now=eq.true&select=full_name,studio_name,current_city,specialty,avatar_url&limit=10")
-              if active:
-                  day_idx = datetime.now(timezone.utc).timetuple().tm_yday % len(active)
-                  p = active[day_idx]
-                  name = p.get("studio_name") or p.get("full_name") or "Photographe Haïtien"
-                  city = p.get("current_city") or "Haïti"
-                  spec = p.get("specialty") or "Photographie professionnelle"
-                  today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+              if added >= 6:
+                  break
 
-                  sb_post("editorial_posts", {
-                      "title": f"Photographe disponible à {city} : {name}",
-                      "post_type": "portrait_photographe",
-                      "writer_name": "Sélection FotografAyiti",
-                      "media_outlet": "Mise en avant automatique",
-                      "city": city,
-                      "event_date": today,
-                      "summary": f"{name} est actuellement disponible à {city} ({spec}).",
-                      "content": f"Découvrez le travail de {name}, spécialisé en {spec} et actuellement disponible à {city}. Consultez son portfolio et réservez directement sur FotografAyiti.",
-                      "image_url": p.get("avatar_url"),
-                      "is_published": True
-                  })
-          except Exception as e:
-              print("Spotlight warning:", e)
+          print(f"Added {added} photography/camera/photographer items to gear_updates.")
           EOF
