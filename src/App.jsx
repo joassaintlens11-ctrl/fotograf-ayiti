@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 import {
   Camera, MapPin, Phone, PlusCircle, LogOut,
   CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft,
-  Bell, UserPlus, UserCheck
+  Bell, UserPlus, UserCheck, BadgeCheck, ShieldCheck
 } from "lucide-react";
 import "./styles.css";
 
@@ -25,6 +25,8 @@ const HAITI_CITIES = [
   "Ouanaminthe",
 ];
 
+const GENDER_OPTIONS = ["Homme", "Femme", "Non précisé"];
+
 const WORK_CATEGORIES = [
   "Portrait",
   "Mariage",
@@ -45,6 +47,10 @@ const POST_TYPE_LABELS = {
   a_venir: "À venir",
 };
 
+const BLUE_BADGE_OFFER_TEXT = "Abonnement Badge Bleu — $10 USD / mois (ou 1 500 HTG / mois)";
+const ADMIN_PAYMENT_WHATSAPP = "50937000000"; // Remplace par ton numéro WhatsApp de confirmation
+const ADMIN_MONCASH_INFO = "MonCash — Confirmez votre référence de paiement sur WhatsApp";
+
 const DEFAULT_COVER_IMAGE =
   "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=80";
 
@@ -62,6 +68,12 @@ function getOrCreateVisitorToken() {
     localStorage.setItem(key, token);
   }
   return token;
+}
+
+function isBlueBadgeActive(photographer) {
+  if (!photographer?.has_blue_badge) return false;
+  if (!photographer.blue_badge_expires_at) return true;
+  return new Date(photographer.blue_badge_expires_at).getTime() > Date.now();
 }
 
 function formatNotesToArticle({ rawNotes, postType, writerName, city, eventDate, currentTitle }) {
@@ -202,19 +214,27 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [gender, setGender] = useState("Homme");
   const [whatsapp, setWhatsapp] = useState("");
   const [city, setCity] = useState("Port-au-Prince");
+  const [signUpSelfieFile, setSignUpSelfieFile] = useState(null);
   const [authMsg, setAuthMsg] = useState("");
   const [authSuccess, setAuthSuccess] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
 
   const [myProfile, setMyProfile] = useState(null);
   const [profileFullName, setProfileFullName] = useState("");
   const [profileStudioName, setProfileStudioName] = useState("");
+  const [profileGender, setProfileGender] = useState("Homme");
   const [profileWhatsapp, setProfileWhatsapp] = useState("");
   const [profileSpecialty, setProfileSpecialty] = useState("");
   const [profileBankInfo, setProfileBankInfo] = useState("");
   const [profileMoncashInfo, setProfileMoncashInfo] = useState("");
   const [profileMsg, setProfileMsg] = useState("");
+  const [badgeMsg, setBadgeMsg] = useState("");
+
+  const [selfieFile, setSelfieFile] = useState(null);
+  const [uploadingSelfie, setUploadingSelfie] = useState(false);
 
   const [myWorks, setMyWorks] = useState([]);
   const [myInquiries, setMyInquiries] = useState([]);
@@ -312,6 +332,7 @@ export default function App() {
     if (myProfile) {
       setProfileFullName(myProfile.full_name || "");
       setProfileStudioName(myProfile.studio_name || "");
+      setProfileGender(myProfile.gender || "Homme");
       setProfileWhatsapp(myProfile.whatsapp || "");
       setProfileSpecialty(myProfile.specialty || "");
       setProfileBankInfo(myProfile.bank_info || "");
@@ -491,6 +512,7 @@ export default function App() {
     const { data: photosList } = await supabase
       .from("photographers")
       .select("*")
+      .order("has_blue_badge", { ascending: false })
       .order("is_available_now", { ascending: false })
       .order("updated_at", { ascending: false });
 
@@ -553,6 +575,7 @@ export default function App() {
         .insert({
           id: userId,
           full_name: fullName || userEmail.split("@")[0] || "Photographe",
+          gender: gender || "Homme",
           whatsapp: whatsapp || "",
           current_city: city || "Port-au-Prince",
           is_available_now: true,
@@ -634,35 +657,183 @@ export default function App() {
     e.preventDefault();
     setAuthMsg("");
     setAuthSuccess("");
+    setAuthLoading(true);
 
-    if (isSignUp) {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
+    try {
+      if (isSignUp) {
+        if (!signUpSelfieFile) {
+          setAuthMsg("Veuillez prendre ou sélectionner un selfie en direct pour vérifier votre identité.");
+          return;
+        }
+
+        const { data: signUpData, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName,
+              gender: gender,
+              whatsapp: whatsapp,
+              current_city: city,
+            },
+          },
+        });
+
+        if (error) {
+          setAuthMsg(error.message);
+          return;
+        }
+
+        if (signUpData?.user) {
+          const ext = signUpSelfieFile.name.split(".").pop() || "jpg";
+          const selfiePath = `verifications/${signUpData.user.id}/selfie-${Date.now()}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from("portfolios")
+            .upload(selfiePath, signUpSelfieFile, { upsert: true });
+
+          let selfieUrl = null;
+          if (!upErr) {
+            const { data: pub } = supabase.storage
+              .from("portfolios")
+              .getPublicUrl(selfiePath);
+            selfieUrl = `${pub.publicUrl}?t=${Date.now()}`;
+          }
+
+          await supabase.from("photographers").upsert({
+            id: signUpData.user.id,
             full_name: fullName,
+            gender: gender,
             whatsapp: whatsapp,
             current_city: city,
-          },
-        },
-      });
-
-      if (error) return setAuthMsg(error.message);
-
-      setAuthSuccess(
-        `Un email de validation a été envoyé à ${email}. Cliquez sur le lien dans votre boîte mail pour confirmer votre compte, puis connectez-vous.`
-      );
-      setIsSignUp(false);
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        if (error.message.toLowerCase().includes("email not confirmed")) {
-          return setAuthMsg("Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).");
+            verification_selfie_url: selfieUrl,
+            is_available_now: true,
+          });
         }
-        return setAuthMsg(error.message);
+
+        setSignUpSelfieFile(null);
+        setAuthSuccess(
+          `Compte créé et selfie enregistré pour vérification d'identité ! Un email de validation a été envoyé à ${email}.`
+        );
+        setIsSignUp(false);
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) {
+            setAuthMsg("Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).");
+            return;
+          }
+          setAuthMsg(error.message);
+          return;
+        }
+        setView("dashboard");
       }
-      setView("dashboard");
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function handleUploadSelfie() {
+    if (!selfieFile || !myProfile) return;
+    setUploadingSelfie(true);
+    setBadgeMsg("");
+
+    try {
+      const ext = selfieFile.name.split(".").pop() || "jpg";
+      const filePath = `verifications/${myProfile.id}/selfie-${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("portfolios")
+        .upload(filePath, selfieFile, { upsert: true });
+
+      if (uploadError) {
+        setBadgeMsg(`Erreur upload selfie : ${uploadError.message}`);
+        return;
+      }
+
+      const { data: pubUrl } = supabase.storage
+        .from("portfolios")
+        .getPublicUrl(filePath);
+
+      const selfieUrl = `${pubUrl.publicUrl}?t=${Date.now()}`;
+
+      const { data: updated, error: updateError } = await supabase
+        .from("photographers")
+        .update({
+          verification_selfie_url: selfieUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", myProfile.id)
+        .select()
+        .single();
+
+      if (updateError) {
+        setBadgeMsg(`Erreur enregistrement selfie : ${updateError.message}`);
+        return;
+      }
+
+      if (updated) {
+        setMyProfile(updated);
+        setSelfieFile(null);
+        setBadgeMsg("Selfie de vérification d'identité enregistré !");
+        await fetchDirectory();
+      }
+    } finally {
+      setUploadingSelfie(false);
+    }
+  }
+
+  async function handleRequestBlueBadge() {
+    if (!myProfile) return;
+    setBadgeMsg("");
+    setSaving(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("photographers")
+        .update({
+          blue_badge_status: "pending",
+          blue_badge_requested_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", myProfile.id)
+        .select()
+        .single();
+
+      if (error) {
+        setBadgeMsg(`Erreur demande Badge Bleu : ${error.message}`);
+        return;
+      }
+
+      if (data) {
+        setMyProfile(data);
+        setBadgeMsg("Demande envoyée ! Confirmez votre paiement sur WhatsApp pour activer votre Badge Bleu.");
+        await fetchDirectory();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleModerationBadgeDecision(targetId, approve) {
+    const expiresAt = approve
+      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      : null;
+
+    const { error } = await supabase
+      .from("photographers")
+      .update({
+        has_blue_badge: approve,
+        blue_badge_status: approve ? "active" : "none",
+        blue_badge_expires_at: expiresAt,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", targetId);
+
+    if (!error) {
+      await fetchDirectory();
+      if (session?.user) {
+        await loadMyDashboard(session.user.id, session.user.email);
+      }
     }
   }
 
@@ -695,6 +866,7 @@ export default function App() {
       .update({
         full_name: profileFullName.trim() || myProfile.full_name,
         studio_name: profileStudioName.trim() || null,
+        gender: profileGender || null,
         whatsapp: profileWhatsapp.trim(),
         specialty: profileSpecialty.trim() || null,
         bank_info: profileBankInfo.trim() || null,
@@ -714,7 +886,7 @@ export default function App() {
 
     if (data) {
       setMyProfile(data);
-      setProfileMsg("Informations personnelles, Banque et MonCash enregistrés !");
+      setProfileMsg("Informations personnelles, sexe, Banque et MonCash enregistrés !");
       await fetchDirectory();
     }
   }
@@ -1316,32 +1488,56 @@ export default function App() {
       (myProfile?.id === activePhotographerId ? myProfile : null)
     : null;
 
-  const filteredPhotographers = photographers.filter((p) => {
-    const matchesSearch =
-      p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.studio_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCity = cityFilter ? p.current_city === cityFilter : true;
-    const matchesLive = onlyAvailable ? p.is_available_now : true;
-    return matchesSearch && matchesCity && matchesLive;
-  });
+  const filteredPhotographers = photographers
+    .filter((p) => {
+      const matchesSearch =
+        p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.studio_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCity = cityFilter ? p.current_city === cityFilter : true;
+      const matchesLive = onlyAvailable ? p.is_available_now : true;
+      return matchesSearch && matchesCity && matchesLive;
+    })
+    .sort((a, b) => {
+      const aBlue = isBlueBadgeActive(a);
+      const bBlue = isBlueBadgeActive(b);
+      if (aBlue !== bBlue) return aBlue ? -1 : 1;
+      if (Boolean(a.is_available_now) !== Boolean(b.is_available_now)) {
+        return a.is_available_now ? -1 : 1;
+      }
+      return 0;
+    });
 
-  const filteredVisitorWorks = allWorks.filter((w) =>
-    visitorWorkCategory === "Tous" ? true : w.category === visitorWorkCategory
-  );
+  const filteredVisitorWorks = allWorks
+    .filter((w) =>
+      visitorWorkCategory === "Tous" ? true : w.category === visitorWorkCategory
+    )
+    .sort((a, b) => {
+      const aBlue = isBlueBadgeActive(photographersById[a.photographer_id]);
+      const bBlue = isBlueBadgeActive(photographersById[b.photographer_id]);
+      if (aBlue !== bBlue) return aBlue ? -1 : 1;
+      return 0;
+    });
 
   const visibleMyWorks = myWorks.filter((w) =>
     myWorkFilterCategory === "Tous" ? true : w.category === myWorkFilterCategory
   );
 
-  const filteredPhotoSales = photoSales.filter((s) => {
-    const owner = photographersById[s.photographer_id];
-    const matchesCat = saleFilterCategory === "Tous" || s.category === saleFilterCategory;
-    const matchesFmt = saleFilterFormat === "Tous" || s.format_type === saleFilterFormat;
-    const matchesCity = !saleFilterCity || s.city === saleFilterCity;
-    const matchesActive = !onlyActiveShopPhotographers || Boolean(owner?.is_available_now);
-    return matchesCat && matchesFmt && matchesCity && matchesActive;
-  });
+  const filteredPhotoSales = photoSales
+    .filter((s) => {
+      const owner = photographersById[s.photographer_id];
+      const matchesCat = saleFilterCategory === "Tous" || s.category === saleFilterCategory;
+      const matchesFmt = saleFilterFormat === "Tous" || s.format_type === saleFilterFormat;
+      const matchesCity = !saleFilterCity || s.city === saleFilterCity;
+      const matchesActive = !onlyActiveShopPhotographers || Boolean(owner?.is_available_now);
+      return matchesCat && matchesFmt && matchesCity && matchesActive;
+    })
+    .sort((a, b) => {
+      const aBlue = isBlueBadgeActive(photographersById[a.photographer_id]);
+      const bBlue = isBlueBadgeActive(photographersById[b.photographer_id]);
+      if (aBlue !== bBlue) return aBlue ? -1 : 1;
+      return 0;
+    });
 
   const filteredEditorialPosts = editorialPosts.filter((post) => {
     if (postFilter === "Tous") return true;
@@ -1384,6 +1580,11 @@ export default function App() {
       profileWorksAll[0]?.image_url ||
       DEFAULT_COVER_IMAGE
     : DEFAULT_COVER_IMAGE;
+
+  const canModerate = Boolean(myProfile?.is_verified || myProfile?.can_moderate_posts);
+  const badgeCandidates = photographers.filter(
+    (p) => p.blue_badge_status === "pending" || p.verification_selfie_url || p.has_blue_badge
+  );
 
   return (
     <div>
@@ -1692,6 +1893,14 @@ export default function App() {
                           <h1 style={{ margin: 0, fontSize: "1.5rem" }}>
                             {profilePhotographer.studio_name || profilePhotographer.full_name}
                           </h1>
+                          {isBlueBadgeActive(profilePhotographer) && (
+                            <span
+                              title="Photographe Vérifié • Badge Bleu"
+                              style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#3b82f6", fontWeight: 600, fontSize: "0.85rem" }}
+                            >
+                              <BadgeCheck size={20} color="#3b82f6" /> Vérifié
+                            </span>
+                          )}
                           {profilePhotographer.is_verified && (
                             <CheckCircle size={20} color="#f59e0b" />
                           )}
@@ -1709,6 +1918,7 @@ export default function App() {
 
                         <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.92rem" }}>
                           {profilePhotographer.full_name}
+                          {profilePhotographer.gender ? ` • ${profilePhotographer.gender}` : ""}
                           {profilePhotographer.specialty ? ` • ${profilePhotographer.specialty}` : ""}
                           {profileAvgRating
                             ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
@@ -2232,6 +2442,7 @@ export default function App() {
                 : null;
               const isFollowing = isFollowingPhotographer(p.id);
               const followersCount = getFollowersCount(p.id);
+              const hasBlue = isBlueBadgeActive(p);
 
               return (
                 <article key={p.id} className="card">
@@ -2243,7 +2454,11 @@ export default function App() {
                     <img src={cover} alt={p.full_name} />
                     <div className="live-badge">
                       <span className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`} />
-                      {p.is_available_now ? "En ligne / Disponible" : "Occupé"}
+                      {hasBlue
+                        ? "À la une • Badge Bleu"
+                        : p.is_available_now
+                        ? "En ligne / Disponible"
+                        : "Occupé"}
                     </div>
                   </div>
 
@@ -2276,6 +2491,7 @@ export default function App() {
                               ★ {avgRating} ({photographerReviews.length})
                             </span>
                           )}
+                          {hasBlue && <BadgeCheck size={19} color="#3b82f6" title="Badge Bleu Vérifié" />}
                           {p.is_verified && <CheckCircle size={18} color="#f59e0b" />}
                         </div>
                       </div>
@@ -2285,6 +2501,9 @@ export default function App() {
                       <span className="city-pill">
                         <MapPin size={14} /> Actuellement à : {p.current_city}
                       </span>
+                      {p.gender && (
+                        <span className="meta-row">{p.gender}</span>
+                      )}
                       <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
                         À partir de ${p.starting_price} USD
                       </span>
@@ -2420,7 +2639,7 @@ export default function App() {
               <div>
                 <h2>Travaux des photographes par catégorie</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Explorez les styles et réalisations d’un même photographe ou de plusieurs photographes réunis par catégorie.
+                  Les œuvres des photographes avec Badge Bleu sont mises en avant en tête du fil.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -2441,6 +2660,7 @@ export default function App() {
             {filteredVisitorWorks.map((w) => {
               const owner = photographersById[w.photographer_id];
               const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
+              const hasBlue = isBlueBadgeActive(owner);
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`
@@ -2450,7 +2670,9 @@ export default function App() {
                 <article key={w.id} className="card">
                   <div className="card-cover">
                     <img src={w.image_url} alt={w.title} />
-                    <div className="live-badge">{w.category}</div>
+                    <div className="live-badge">
+                      {hasBlue ? `À la une • ${w.category}` : w.category}
+                    </div>
                   </div>
 
                   <div className="card-body">
@@ -2460,7 +2682,10 @@ export default function App() {
                       <span className="city-pill">
                         <MapPin size={14} /> {w.city_taken || owner?.current_city || "Haïti"}
                       </span>
-                      <span className="meta-row">Par {ownerLabel}</span>
+                      <span className="meta-row" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        Par {ownerLabel}
+                        {hasBlue && <BadgeCheck size={16} color="#3b82f6" />}
+                      </span>
                     </div>
 
                     <div className="card-actions">
@@ -2563,6 +2788,7 @@ export default function App() {
               const owner = photographersById[sale.photographer_id];
               const ownerLabel = owner?.studio_name || owner?.full_name || "Photographe";
               const isPhotographerActive = Boolean(owner?.is_available_now);
+              const hasBlue = isBlueBadgeActive(owner);
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
@@ -2575,7 +2801,7 @@ export default function App() {
                   <div className="card-cover">
                     <img src={sale.image_url} alt={sale.title} />
                     <div className="live-badge">
-                      {isSold ? "Vendu" : `$${sale.price} USD`}
+                      {isSold ? "Vendu" : hasBlue ? `À la une • $${sale.price} USD` : `$${sale.price} USD`}
                     </div>
                   </div>
 
@@ -2602,10 +2828,11 @@ export default function App() {
 
                     <div className="meta-row" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                       <span
-                        style={{ cursor: owner ? "pointer" : "default", textDecoration: owner ? "underline" : "none" }}
+                        style={{ cursor: owner ? "pointer" : "default", textDecoration: owner ? "underline" : "none", display: "inline-flex", alignItems: "center", gap: "4px" }}
                         onClick={() => owner && openPhotographerPage(owner)}
                       >
                         Par {ownerLabel}
+                        {hasBlue && <BadgeCheck size={16} color="#3b82f6" />}
                       </span>
                       {isPhotographerActive && (
                         <span className="city-pill">
@@ -3168,7 +3395,9 @@ export default function App() {
               {isSignUp ? "Créer un compte Photographe" : "Connexion Photographe"}
             </h2>
             <p style={{ color: "var(--muted)", marginBottom: "20px", fontSize: "0.9rem" }}>
-              Partagez vos réalisations et indiquez votre ville en temps réel aux clients.
+              {isSignUp
+                ? "Renseignez vos informations, votre sexe et prenez un selfie caméra pour éviter l'usurpation d'identité."
+                : "Partagez vos réalisations et indiquez votre ville en temps réel aux clients."}
             </p>
 
             <form onSubmit={handleAuth} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -3181,6 +3410,11 @@ export default function App() {
                     onChange={(e) => setFullName(e.target.value)}
                     required
                   />
+                  <select value={gender} onChange={(e) => setGender(e.target.value)}>
+                    {GENDER_OPTIONS.map((g) => (
+                      <option key={g} value={g}>Sexe : {g}</option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     placeholder="Numéro WhatsApp (ex: 50937000000)"
@@ -3193,6 +3427,18 @@ export default function App() {
                       <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
+                  <div>
+                    <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                      Scan / Selfie caméra anti-usurpation d'identité (obligatoire)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="user"
+                      onChange={(e) => setSignUpSelfieFile(e.target.files?.[0] || null)}
+                      required
+                    />
+                  </div>
                 </>
               )}
 
@@ -3214,8 +3460,12 @@ export default function App() {
               {authMsg && <p style={{ color: "var(--red)", fontSize: "0.9rem" }}>{authMsg}</p>}
               {authSuccess && <p style={{ color: "var(--green)", fontSize: "0.9rem" }}>{authSuccess}</p>}
 
-              <button type="submit" className="btn btn-primary" style={{ justifyContent: "center" }}>
-                {isSignUp ? "Créer mon profil photographe" : "Se connecter"}
+              <button type="submit" className="btn btn-primary" disabled={authLoading} style={{ justifyContent: "center" }}>
+                {authLoading
+                  ? "Traitement..."
+                  : isSignUp
+                  ? "Créer mon profil & vérifier mon selfie"
+                  : "Se connecter"}
               </button>
             </form>
 
@@ -3243,7 +3493,100 @@ export default function App() {
 
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
-          {(myProfile.is_verified || myProfile.can_moderate_posts) && pendingPosts.length > 0 && (
+          {canModerate && (
+            <div className="dashboard-box" style={{ borderColor: "#3b82f6", marginBottom: "24px" }}>
+              <h3>
+                <ShieldCheck size={18} style={{ verticalAlign: "middle", marginRight: "6px" }} />
+                Vérification d'identité (Selfie) & Abonnements Badge Bleu ({badgeCandidates.length})
+              </h3>
+              <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
+                Vérifiez le selfie de chaque photographe avant d'activer son Badge Bleu (30 jours) ou de le retirer.
+              </p>
+
+              {badgeCandidates.length === 0 ? (
+                <p style={{ color: "var(--muted)", fontSize: "0.88rem" }}>
+                  Aucune demande ou selfie à vérifier pour le moment.
+                </p>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  {badgeCandidates.map((cand) => {
+                    const activeBlue = isBlueBadgeActive(cand);
+                    return (
+                      <div
+                        key={cand.id}
+                        style={{
+                          padding: "12px",
+                          borderRadius: "10px",
+                          background: "var(--surface-2)",
+                          border: "1px solid var(--border)",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "12px",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                          {cand.verification_selfie_url && (
+                            <img
+                              src={cand.verification_selfie_url}
+                              alt={`Selfie ${cand.full_name}`}
+                              style={{
+                                width: "54px",
+                                height: "54px",
+                                borderRadius: "8px",
+                                objectFit: "cover",
+                                objectPosition: "top center",
+                                border: "1px solid var(--border)",
+                              }}
+                            />
+                          )}
+                          <div>
+                            <strong>{cand.studio_name || cand.full_name}</strong>{" "}
+                            <span style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
+                              ({cand.gender || "Sexe non précisé"} • {cand.current_city})
+                            </span>
+                            <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginTop: "2px" }}>
+                              Statut Badge Bleu :{" "}
+                              <strong>
+                                {activeBlue
+                                  ? "Actif"
+                                  : cand.blue_badge_status === "pending"
+                                  ? "En attente de validation"
+                                  : "Inactif"}
+                              </strong>
+                              {cand.verification_selfie_url ? " • Selfie fourni" : " • Pas de selfie"}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => handleModerationBadgeDecision(cand.id, true)}
+                          >
+                            <BadgeCheck size={15} /> Activer Badge Bleu (30j)
+                          </button>
+                          {activeBlue && (
+                            <button
+                              type="button"
+                              className="btn"
+                              onClick={() => handleModerationBadgeDecision(cand.id, false)}
+                            >
+                              Retirer Badge
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {canModerate && pendingPosts.length > 0 && (
             <div className="dashboard-box" style={{ borderColor: "var(--accent)" }}>
               <h3>Propositions de nouvelles en attente de validation ({pendingPosts.length})</h3>
               <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "14px" }}>
@@ -3280,7 +3623,7 @@ export default function App() {
                         >
                           <CheckCircle size={15} /> Publier
                         </button>
-                        {(myProfile.is_verified || myProfile.can_moderate_posts) && (
+                        {canModerate && (
                           <button
                             type="button"
                             className="btn"
@@ -3302,9 +3645,97 @@ export default function App() {
           )}
 
           <div className="dashboard-box">
-            <h2>Informations Personnelles, Profil & Paiements (Banque / MonCash)</h2>
+            <h3>
+              <BadgeCheck size={18} color="#3b82f6" style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              Badge Bleu Vérifié & Mise en Avant Prioritaire
+            </h3>
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "12px" }}>
+              {BLUE_BADGE_OFFER_TEXT}. Avec le Badge Bleu, votre profil et vos œuvres passent en tête du fil et de la boutique.
+            </p>
+            <p style={{ fontSize: "0.86rem", color: "var(--muted)", marginBottom: "14px" }}>
+              <strong>Paiement :</strong> {ADMIN_MONCASH_INFO} •{" "}
+              <strong>Statut actuel :</strong>{" "}
+              {isBlueBadgeActive(myProfile)
+                ? "Badge Bleu ACTIF (Mis en avant dans le fil)"
+                : myProfile.blue_badge_status === "pending"
+                ? "Demande envoyée (en attente de confirmation paiement)"
+                : "Compte standard"}
+            </p>
+
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center", marginBottom: "14px" }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={saving || isBlueBadgeActive(myProfile)}
+                onClick={handleRequestBlueBadge}
+              >
+                {isBlueBadgeActive(myProfile)
+                  ? "Badge Bleu Actif"
+                  : myProfile.blue_badge_status === "pending"
+                  ? "Demande déjà envoyée"
+                  : "Demander mon Badge Bleu"}
+              </button>
+
+              <a
+                className="btn btn-whatsapp"
+                href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu sur FotografAyiti.`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Phone size={16} /> Confirmer le paiement sur WhatsApp
+              </a>
+            </div>
+
+            <div style={{ paddingTop: "12px", borderTop: "1px solid var(--border)" }}>
+              <label style={{ fontSize: "0.85rem", color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                Selfie de vérification d'identité (anti-usurpation d'identité)
+              </label>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                {myProfile.verification_selfie_url && (
+                  <img
+                    src={myProfile.verification_selfie_url}
+                    alt="Mon selfie de vérification"
+                    style={{
+                      width: "56px",
+                      height: "56px",
+                      borderRadius: "8px",
+                      objectFit: "cover",
+                      objectPosition: "top center",
+                      border: "1px solid var(--border)",
+                    }}
+                  />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  onChange={(e) => setSelfieFile(e.target.files?.[0] || null)}
+                  disabled={uploadingSelfie}
+                />
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!selfieFile || uploadingSelfie}
+                  onClick={handleUploadSelfie}
+                >
+                  {uploadingSelfie ? "Envoi selfie..." : "Mettre à jour mon selfie"}
+                </button>
+              </div>
+            </div>
+
+            {badgeMsg && (
+              <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "10px" }}>
+                {badgeMsg}
+              </p>
+            )}
+          </div>
+
+          <div className="dashboard-box">
+            <h2>Informations Personnelles, Sexe & Paiements (Banque / MonCash)</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginBottom: "16px" }}>
-              Modifiez votre nom, votre studio, votre WhatsApp, votre spécialité, vos coordonnées bancaires et votre MonCash.
+              Modifiez votre nom, votre studio, votre sexe, votre WhatsApp, votre spécialité, vos coordonnées bancaires et votre MonCash.
             </p>
 
             <form onSubmit={handleSavePersonalInfo} className="form-grid">
@@ -3327,6 +3758,18 @@ export default function App() {
                   onChange={(e) => setProfileStudioName(e.target.value)}
                   placeholder="Ex: MP Haïti Studio"
                 />
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Sexe</label>
+                <select
+                  value={profileGender}
+                  onChange={(e) => setProfileGender(e.target.value)}
+                >
+                  {GENDER_OPTIONS.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -3361,7 +3804,7 @@ export default function App() {
                 />
               </div>
 
-              <div>
+              <div style={{ gridColumn: "1 / -1" }}>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
                   MonCash (Numéro / Nom du compte)
                 </label>
