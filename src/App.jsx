@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import {
   Camera, MapPin, Phone, PlusCircle, LogOut,
-  CheckCircle, Send, Trash2, Radio, Share2
+  CheckCircle, Send, Trash2, Radio, Share2, ArrowLeft
 } from "lucide-react";
 import "./styles.css";
 
@@ -96,6 +96,7 @@ export default function App() {
   const [allWorks, setAllWorks] = useState([]);
   const [visitorWorkCategory, setVisitorWorkCategory] = useState("Tous");
   const [myWorkFilterCategory, setMyWorkFilterCategory] = useState("Tous");
+  const [profileWorkCategory, setProfileWorkCategory] = useState("Tous");
   const [gearUpdates, setGearUpdates] = useState([]);
   const [marketItems, setMarketItems] = useState([]);
   const [photoSales, setPhotoSales] = useState([]);
@@ -134,7 +135,8 @@ export default function App() {
   const [saleError, setSaleError] = useState("");
 
   const [updateCategory, setUpdateCategory] = useState("Tous");
-  const [selectedPhotographer, setSelectedPhotographer] = useState(null);
+  const [activePhotographerId, setActivePhotographerId] = useState(null);
+  const [previousView, setPreviousView] = useState("home");
 
   const [postTitle, setPostTitle] = useState("");
   const [postType, setPostType] = useState("activite_recente");
@@ -152,7 +154,6 @@ export default function App() {
   const [postMsg, setPostMsg] = useState("");
   const [postError, setPostError] = useState("");
 
-  // Proposition publique par n'importe quelle personne
   const [showPublicSubmitForm, setShowPublicSubmitForm] = useState(false);
   const [pubTitle, setPubTitle] = useState("");
   const [pubType, setPubType] = useState("activite_recente");
@@ -262,10 +263,18 @@ export default function App() {
     }
   }, [myProfile]);
 
-  function openPhotographerModal(photographer) {
-    setSelectedPhotographer(photographer);
+  function openPhotographerPage(photographer) {
+    if (!photographer) return;
+    if (view !== "photographer_profile") {
+      setPreviousView(view);
+    }
+    setActivePhotographerId(photographer.id);
+    setProfileWorkCategory("Tous");
     setBookingSent(false);
     setReviewMsg("");
+    setView("photographer_profile");
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function fetchDirectory() {
@@ -719,15 +728,15 @@ export default function App() {
     await fetchDirectory();
   }
 
-  async function handleSendInquiry(e) {
+  async function handleSendInquiry(e, targetPhotographer) {
     e.preventDefault();
-    if (!selectedPhotographer) return;
+    if (!targetPhotographer) return;
 
     const { error } = await supabase.from("booking_inquiries").insert({
-      photographer_id: selectedPhotographer.id,
+      photographer_id: targetPhotographer.id,
       client_name: clientName,
       client_whatsapp: clientWhatsapp,
-      event_city: selectedPhotographer.current_city,
+      event_city: targetPhotographer.current_city,
       event_date: eventDate || null,
       project_details: projectDetails,
     });
@@ -741,14 +750,14 @@ export default function App() {
     }
   }
 
-  async function handleAddReview(e) {
+  async function handleAddReview(e, targetPhotographer) {
     e.preventDefault();
-    if (!selectedPhotographer) return;
+    if (!targetPhotographer) return;
     setReviewMsg("");
     setSubmittingReview(true);
 
     const { error } = await supabase.from("photographer_reviews").insert({
-      photographer_id: selectedPhotographer.id,
+      photographer_id: targetPhotographer.id,
       client_name: reviewName.trim(),
       rating: Number(reviewRating),
       comment: reviewComment.trim(),
@@ -1054,6 +1063,11 @@ export default function App() {
     photographersById[p.id] = p;
   });
 
+  const profilePhotographer = activePhotographerId
+    ? photographersById[activePhotographerId] ||
+      (myProfile?.id === activePhotographerId ? myProfile : null)
+    : null;
+
   const filteredPhotographers = photographers.filter((p) => {
     const matchesSearch =
       p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1089,15 +1103,33 @@ export default function App() {
     return true;
   });
 
-  const selectedReviews = selectedPhotographer
-    ? reviewsByPhotographer[selectedPhotographer.id] || []
+  const profileWorksAll = profilePhotographer
+    ? worksByPhotographer[profilePhotographer.id] || []
     : [];
 
-  const suggestedShopPhotosForSelected = selectedPhotographer?.is_available_now
-    ? photoSales.filter(
-        (s) => s.photographer_id === selectedPhotographer.id && s.status !== "Vendu"
-      )
+  const profileWorksFiltered =
+    profileWorkCategory === "Tous"
+      ? profileWorksAll
+      : profileWorksAll.filter((w) => w.category === profileWorkCategory);
+
+  const profileShopPhotos = profilePhotographer
+    ? photoSales.filter((s) => s.photographer_id === profilePhotographer.id)
     : [];
+
+  const profileMarketItems = profilePhotographer
+    ? marketItems.filter((item) => item.seller_id === profilePhotographer.id)
+    : [];
+
+  const profileReviews = profilePhotographer
+    ? reviewsByPhotographer[profilePhotographer.id] || []
+    : [];
+
+  const profileAvgRating = profileReviews.length
+    ? (
+        profileReviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) /
+        profileReviews.length
+      ).toFixed(1)
+    : null;
 
   return (
     <div>
@@ -1184,6 +1216,495 @@ export default function App() {
         </div>
       )}
 
+      {view === "photographer_profile" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div style={{ marginBottom: "18px" }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => navigateTo(previousView || "home")}
+            >
+              <ArrowLeft size={16} /> Retour
+            </button>
+          </div>
+
+          {!profilePhotographer ? (
+            <div className="dashboard-box">
+              <p style={{ color: "var(--muted)" }}>Profil photographe introuvable.</p>
+            </div>
+          ) : (
+            <>
+              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "20px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+                    <img
+                      src={
+                        profilePhotographer.avatar_url ||
+                        profileWorksAll[0]?.image_url ||
+                        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=300&q=80"
+                      }
+                      alt={profilePhotographer.full_name}
+                      style={{
+                        width: "84px",
+                        height: "84px",
+                        borderRadius: "50%",
+                        objectFit: "cover",
+                        border: "3px solid var(--accent)",
+                        flexShrink: 0,
+                      }}
+                    />
+
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <h1 style={{ margin: 0, fontSize: "1.6rem" }}>
+                          {profilePhotographer.studio_name || profilePhotographer.full_name}
+                        </h1>
+                        {profilePhotographer.is_verified && (
+                          <CheckCircle size={20} color="#f59e0b" />
+                        )}
+                        <span className="live-badge" style={{ position: "static" }}>
+                          <span
+                            className={`dot ${
+                              profilePhotographer.is_available_now ? "dot-online" : "dot-busy"
+                            }`}
+                          />
+                          {profilePhotographer.is_available_now
+                            ? "En ligne / Disponible"
+                            : "Occupé"}
+                        </span>
+                      </div>
+
+                      <p style={{ color: "var(--muted)", marginTop: "6px", fontSize: "0.95rem" }}>
+                        {profilePhotographer.full_name}
+                        {profilePhotographer.specialty ? ` • ${profilePhotographer.specialty}` : ""}
+                        {profileAvgRating
+                          ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
+                          : ""}
+                      </p>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "10px",
+                          marginTop: "10px",
+                          alignItems: "center",
+                        }}
+                      >
+                        <span className="city-pill">
+                          <MapPin size={14} /> Actuellement à : {profilePhotographer.current_city}
+                        </span>
+                        {profilePhotographer.address && (
+                          <span className="meta-row">Adresse : {profilePhotographer.address}</span>
+                        )}
+                        {typeof profilePhotographer.starting_price === "number" && (
+                          <span className="meta-row">
+                            À partir de ${profilePhotographer.starting_price} USD
+                          </span>
+                        )}
+                      </div>
+
+                      {profilePhotographer.status_note && (
+                        <p style={{ color: "var(--muted)", marginTop: "8px", fontSize: "0.9rem" }}>
+                          {profilePhotographer.status_note}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    {profilePhotographer.whatsapp && (
+                      <a
+                        className="btn btn-whatsapp"
+                        href={`https://wa.me/${profilePhotographer.whatsapp.replace(
+                          /\D/g,
+                          ""
+                        )}?text=${encodeURIComponent(
+                          `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Phone size={16} /> WhatsApp direct
+                      </a>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        handleShareLink(
+                          profilePhotographer.studio_name || profilePhotographer.full_name,
+                          `Page de ${
+                            profilePhotographer.studio_name || profilePhotographer.full_name
+                          } (${profilePhotographer.current_city}) sur FotografAyiti`
+                        )
+                      }
+                    >
+                      <Share2 size={16} /> Partager
+                    </button>
+                  </div>
+                </div>
+
+                {(profilePhotographer.bank_info || profilePhotographer.moncash_info) && (
+                  <div
+                    style={{
+                      marginTop: "18px",
+                      padding: "12px 14px",
+                      borderRadius: "10px",
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                      fontSize: "0.85rem",
+                      color: "var(--muted)",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "20px",
+                    }}
+                  >
+                    {profilePhotographer.bank_info && (
+                      <div style={{ whiteSpace: "pre-line" }}>
+                        <strong>Coordonnées bancaires :</strong> {profilePhotographer.bank_info}
+                      </div>
+                    )}
+                    {profilePhotographer.moncash_info && (
+                      <div style={{ whiteSpace: "pre-line" }}>
+                        <strong>MonCash :</strong> {profilePhotographer.moncash_info}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "12px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <h2 style={{ margin: 0 }}>Portfolio ({profileWorksFiltered.length})</h2>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    {["Tous", ...WORK_CATEGORIES].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`btn ${profileWorkCategory === cat ? "btn-primary" : ""}`}
+                        onClick={() => setProfileWorkCategory(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {profileWorksFiltered.length === 0 ? (
+                  <p style={{ color: "var(--muted)" }}>
+                    Aucune photo dans cette catégorie pour ce photographe.
+                  </p>
+                ) : (
+                  <div className="grid">
+                    {profileWorksFiltered.map((w) => (
+                      <article key={w.id} className="card">
+                        <div className="card-cover">
+                          <img src={w.image_url} alt={w.title} />
+                          <div className="live-badge">{w.category}</div>
+                        </div>
+                        <div className="card-body">
+                          <h3>{w.title}</h3>
+                          <span className="city-pill">
+                            <MapPin size={14} />{" "}
+                            {w.city_taken || profilePhotographer.current_city || "Haïti"}
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+                <h2>Photos en vente ({profileShopPhotos.length})</h2>
+                {profileShopPhotos.length === 0 ? (
+                  <p style={{ color: "var(--muted)" }}>
+                    Aucune photo mise en vente pour le moment.
+                  </p>
+                ) : (
+                  <div className="grid" style={{ marginTop: "14px" }}>
+                    {profileShopPhotos.map((sale) => {
+                      const cleanPhone = (profilePhotographer.whatsapp || "").replace(/\D/g, "");
+                      const isSold = sale.status === "Vendu";
+                      const waText = encodeURIComponent(
+                        `Bonjour ${profilePhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`
+                      );
+
+                      return (
+                        <article key={sale.id} className="card">
+                          <div className="card-cover">
+                            <img src={sale.image_url} alt={sale.title} />
+                            <div className="live-badge">
+                              {isSold ? "Vendu" : `$${sale.price} USD`}
+                            </div>
+                          </div>
+                          <div className="card-body">
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                gap: "8px",
+                              }}
+                            >
+                              <h3>{sale.title}</h3>
+                              {!isSold && <strong>${sale.price} USD</strong>}
+                            </div>
+                            <span className="meta-row">
+                              {sale.category} • {sale.format_type}
+                            </span>
+                            {sale.description && (
+                              <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                                {sale.description}
+                              </p>
+                            )}
+                            {cleanPhone && !isSold && (
+                              <div className="card-actions">
+                                <a
+                                  className="btn btn-whatsapp"
+                                  style={{ flex: 1, justifyContent: "center" }}
+                                  href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  <Phone size={16} /> Acheter via WhatsApp
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+                <h2>Matériel en vente ({profileMarketItems.length})</h2>
+                {profileMarketItems.length === 0 ? (
+                  <p style={{ color: "var(--muted)" }}>
+                    Aucun matériel en vente publié par ce photographe.
+                  </p>
+                ) : (
+                  <div className="grid" style={{ marginTop: "14px" }}>
+                    {profileMarketItems.map((item) => {
+                      const cleanWa = (item.whatsapp || profilePhotographer.whatsapp || "").replace(
+                        /\D/g,
+                        ""
+                      );
+                      const isSold = item.status === "Vendu";
+                      const waMsg = encodeURIComponent(
+                        `Bonjour, je suis intéressé par votre matériel sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`
+                      );
+
+                      return (
+                        <article key={item.id} className="card">
+                          <div className="card-cover">
+                            <img
+                              src={
+                                item.image_url ||
+                                "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80"
+                              }
+                              alt={item.title}
+                            />
+                            <div className="live-badge">{item.status || "Disponible"}</div>
+                          </div>
+                          <div className="card-body">
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                gap: "8px",
+                              }}
+                            >
+                              <h3>{item.title}</h3>
+                              <strong>${item.price} USD</strong>
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                              <span className="city-pill">
+                                <MapPin size={14} /> {item.city}
+                              </span>
+                              <span className="meta-row">
+                                {item.category} • {item.condition}
+                              </span>
+                            </div>
+                            {item.description && (
+                              <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                                {item.description}
+                              </p>
+                            )}
+                            {cleanWa && !isSold && (
+                              <div className="card-actions">
+                                <a
+                                  className="btn btn-whatsapp"
+                                  style={{ flex: 1, justifyContent: "center" }}
+                                  href={`https://wa.me/${cleanWa}?text=${waMsg}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  <Phone size={16} /> Contacter sur WhatsApp
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section className="dashboard-box" style={{ marginBottom: "24px" }}>
+                <h2>Réserver ce photographe</h2>
+                {bookingSent ? (
+                  <p style={{ color: "var(--green)", marginTop: "10px" }}>
+                    Votre demande a bien été envoyée au photographe !
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={(e) => handleSendInquiry(e, profilePhotographer)}
+                    className="form-grid"
+                    style={{ marginTop: "12px" }}
+                  >
+                    <input
+                      type="text"
+                      placeholder="Votre nom"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      required
+                    />
+                    <input
+                      type="text"
+                      placeholder="Votre numéro WhatsApp"
+                      value={clientWhatsapp}
+                      onChange={(e) => setClientWhatsapp(e.target.value)}
+                      required
+                    />
+                    <input
+                      type="date"
+                      value={eventDate}
+                      onChange={(e) => setEventDate(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Détails (type de shooting, lieu, heure...)"
+                      value={projectDetails}
+                      onChange={(e) => setProjectDetails(e.target.value)}
+                      required
+                    />
+                    <button type="submit" className="btn btn-primary">
+                      <Send size={16} /> Envoyer la demande
+                    </button>
+                  </form>
+                )}
+              </section>
+
+              <section className="dashboard-box">
+                <h2>Avis des clients ({profileReviews.length})</h2>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                    marginTop: "12px",
+                    marginBottom: "18px",
+                  }}
+                >
+                  {profileReviews.length === 0 ? (
+                    <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                      Aucun avis pour le moment. Soyez le premier à partager votre expérience.
+                    </p>
+                  ) : (
+                    profileReviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        style={{
+                          padding: "12px",
+                          borderRadius: "10px",
+                          background: "var(--surface-2)",
+                          border: "1px solid var(--border)",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                          <strong>{rev.client_name}</strong>
+                          <span>
+                            {"★".repeat(rev.rating)}
+                            {"☆".repeat(5 - rev.rating)}
+                          </span>
+                        </div>
+                        <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "6px" }}>
+                          {rev.comment}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <h3 style={{ marginBottom: "10px" }}>Laisser un avis</h3>
+                <form
+                  onSubmit={(e) => handleAddReview(e, profilePhotographer)}
+                  className="form-grid"
+                >
+                  <input
+                    type="text"
+                    placeholder="Votre nom"
+                    value={reviewName}
+                    onChange={(e) => setReviewName(e.target.value)}
+                    required
+                  />
+                  <select
+                    value={reviewRating}
+                    onChange={(e) => setReviewRating(Number(e.target.value))}
+                  >
+                    <option value={5}>★★★★★ (5/5 - Excellent)</option>
+                    <option value={4}>★★★★☆ (4/5 - Très bien)</option>
+                    <option value={3}>★★★☆☆ (3/5 - Bien)</option>
+                    <option value={2}>★★☆☆☆ (2/5 - Moyen)</option>
+                    <option value={1}>★☆☆☆☆ (1/5 - Insuffisant)</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Votre avis sur la prestation..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    required
+                    style={{ gridColumn: "1 / -1" }}
+                  />
+                  <button type="submit" className="btn btn-primary" disabled={submittingReview}>
+                    {submittingReview ? "Envoi..." : "Publier l'avis"}
+                  </button>
+                </form>
+                {reviewMsg && (
+                  <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "8px" }}>
+                    {reviewMsg}
+                  </p>
+                )}
+              </section>
+            </>
+          )}
+        </main>
+      )}
+
       {view === "home" && (
         <main className="container">
           <section className="hero">
@@ -1268,7 +1789,7 @@ export default function App() {
                   <div
                     className="card-cover"
                     style={{ cursor: "pointer" }}
-                    onClick={() => openPhotographerModal(p)}
+                    onClick={() => openPhotographerPage(p)}
                   >
                     <img src={cover} alt={p.full_name} />
                     <div className="live-badge">
@@ -1293,12 +1814,12 @@ export default function App() {
                           flexShrink: 0,
                           cursor: "pointer",
                         }}
-                        onClick={() => openPhotographerModal(p)}
+                        onClick={() => openPhotographerPage(p)}
                       />
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flex: 1, gap: "8px" }}>
                         <h3
                           style={{ cursor: "pointer" }}
-                          onClick={() => openPhotographerModal(p)}
+                          onClick={() => openPhotographerPage(p)}
                         >
                           {p.studio_name || p.full_name}
                         </h3>
@@ -1359,7 +1880,7 @@ export default function App() {
                             <div
                               key={sale.id}
                               style={{ cursor: "pointer" }}
-                              onClick={() => openPhotographerModal(p)}
+                              onClick={() => openPhotographerPage(p)}
                             >
                               <img
                                 src={sale.image_url}
@@ -1385,9 +1906,9 @@ export default function App() {
                       <button
                         className="btn"
                         style={{ flex: 1, justifyContent: "center" }}
-                        onClick={() => openPhotographerModal(p)}
+                        onClick={() => openPhotographerPage(p)}
                       >
-                        Voir travaux ({works.length}) & Réserver
+                        Voir page ({works.length}) & Réserver
                       </button>
 
                       {cleanPhone && (
@@ -1486,9 +2007,9 @@ export default function App() {
                         <button
                           className="btn"
                           style={{ flex: 1, justifyContent: "center" }}
-                          onClick={() => openPhotographerModal(owner)}
+                          onClick={() => openPhotographerPage(owner)}
                         >
-                          Profil & Réserver
+                          Voir page & Réserver
                         </button>
                       )}
                       {cleanPhone && (
@@ -1619,7 +2140,12 @@ export default function App() {
                     )}
 
                     <div className="meta-row" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <span>Par {ownerLabel}</span>
+                      <span
+                        style={{ cursor: owner ? "pointer" : "default", textDecoration: owner ? "underline" : "none" }}
+                        onClick={() => owner && openPhotographerPage(owner)}
+                      >
+                        Par {ownerLabel}
+                      </span>
                       {isPhotographerActive && (
                         <span className="city-pill">
                           <span className="dot dot-online" /> Photographe actif
@@ -2106,6 +2632,7 @@ export default function App() {
               .map((item) => {
                 const cleanWa = (item.whatsapp || "").replace(/\D/g, "");
                 const isOwner = session?.user?.id === item.seller_id;
+                const seller = photographersById[item.seller_id];
                 const waMsg = encodeURIComponent(
                   `Bonjour, je suis intéressé par votre annonce sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`
                 );
@@ -2133,6 +2660,17 @@ export default function App() {
                         <span className="city-pill"><MapPin size={14} /> {item.city}</span>
                         <span className="meta-row">{item.category} • {item.condition}</span>
                       </div>
+
+                      {seller && (
+                        <div className="meta-row">
+                          <span
+                            style={{ cursor: "pointer", textDecoration: "underline" }}
+                            onClick={() => openPhotographerPage(seller)}
+                          >
+                            Vendeur : {seller.studio_name || seller.full_name}
+                          </span>
+                        </div>
+                      )}
 
                       {item.description && (
                         <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{item.description}</p>
@@ -2912,231 +3450,6 @@ export default function App() {
             )}
           </div>
         </main>
-      )}
-
-      {selectedPhotographer && (
-        <div className="modal-backdrop" onClick={() => setSelectedPhotographer(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-              <h2>{selectedPhotographer.studio_name || selectedPhotographer.full_name}</h2>
-              <button className="btn" onClick={() => setSelectedPhotographer(null)}>Fermer</button>
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "16px" }}>
-              <span className="city-pill">
-                <MapPin size={14} /> Ville en direct : {selectedPhotographer.current_city}
-              </span>
-              {selectedPhotographer.address && (
-                <span className="btn" style={{ padding: "4px 10px", fontSize: "0.85rem" }}>
-                  Adresse : {selectedPhotographer.address}
-                </span>
-              )}
-            </div>
-
-            <h4 style={{ marginBottom: "10px" }}>Travaux récents</h4>
-            <div className="portfolio-mini-grid" style={{ marginBottom: "24px" }}>
-              {(worksByPhotographer[selectedPhotographer.id] || []).map((w) => (
-                <div key={w.id}>
-                  <img src={w.image_url} alt={w.title} />
-                  <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "4px" }}>
-                    {w.title} ({w.category})
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {selectedPhotographer.is_available_now && suggestedShopPhotosForSelected.length > 0 && (
-              <div style={{ marginBottom: "24px", borderTop: "1px solid var(--border)", paddingTop: "18px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-                  <h4 style={{ margin: 0 }}>
-                    Photos en vente ({suggestedShopPhotosForSelected.length}) — Photographe actif
-                  </h4>
-                  <button
-                    type="button"
-                    className="btn"
-                    style={{ padding: "4px 10px", fontSize: "0.85rem" }}
-                    onClick={() => {
-                      setSelectedPhotographer(null);
-                      navigateTo("photo_shop");
-                    }}
-                  >
-                    Voir toute la boutique
-                  </button>
-                </div>
-
-                {(selectedPhotographer.bank_info || selectedPhotographer.moncash_info) && (
-                  <div
-                    style={{
-                      padding: "10px 12px",
-                      borderRadius: "8px",
-                      background: "var(--surface-2)",
-                      border: "1px solid var(--border)",
-                      fontSize: "0.82rem",
-                      color: "var(--muted)",
-                      marginBottom: "12px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "4px",
-                    }}
-                  >
-                    {selectedPhotographer.bank_info && (
-                      <div style={{ whiteSpace: "pre-line" }}>
-                        <strong>Banque :</strong> {selectedPhotographer.bank_info}
-                      </div>
-                    )}
-                    {selectedPhotographer.moncash_info && (
-                      <div style={{ whiteSpace: "pre-line" }}>
-                        <strong>MonCash :</strong> {selectedPhotographer.moncash_info}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="portfolio-mini-grid">
-                  {suggestedShopPhotosForSelected.map((sale) => {
-                    const cleanPhone = (selectedPhotographer.whatsapp || "").replace(/\D/g, "");
-                    const waText = encodeURIComponent(
-                      `Bonjour ${selectedPhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (Banque / MonCash).`
-                    );
-
-                    return (
-                      <div key={sale.id}>
-                        <img src={sale.image_url} alt={sale.title} />
-                        <p style={{ fontSize: "0.8rem", fontWeight: 600, marginTop: "4px" }}>
-                          {sale.title} • ${sale.price} USD
-                        </p>
-                        <p style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
-                          {sale.format_type}
-                        </p>
-                        {cleanPhone && (
-                          <a
-                            className="btn btn-whatsapp"
-                            style={{ marginTop: "6px", padding: "5px 8px", fontSize: "0.78rem", justifyContent: "center" }}
-                            href={`https://wa.me/${cleanPhone}?text=${waText}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <Phone size={13} /> Acheter
-                          </a>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <h4>Contacter ce photographe pour un travail</h4>
-            {bookingSent ? (
-              <p style={{ color: "var(--green)", marginTop: "10px" }}>
-                Votre demande a bien été envoyée au photographe !
-              </p>
-            ) : (
-              <form onSubmit={handleSendInquiry} className="form-grid">
-                <input
-                  type="text"
-                  placeholder="Votre nom"
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Votre numéro WhatsApp"
-                  value={clientWhatsapp}
-                  onChange={(e) => setClientWhatsapp(e.target.value)}
-                  required
-                />
-                <input
-                  type="date"
-                  value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="Détails (type de shooting, lieu, heure...)"
-                  value={projectDetails}
-                  onChange={(e) => setProjectDetails(e.target.value)}
-                  required
-                />
-                <button type="submit" className="btn btn-primary">
-                  <Send size={16} /> Envoyer la demande
-                </button>
-              </form>
-            )}
-
-            <div style={{ marginTop: "24px", borderTop: "1px solid var(--border)", paddingTop: "18px" }}>
-              <h4 style={{ marginBottom: "12px" }}>
-                Avis des clients ({selectedReviews.length})
-              </h4>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "18px" }}>
-                {selectedReviews.length === 0 ? (
-                  <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                    Aucun avis pour le moment. Soyez le premier à partager votre expérience.
-                  </p>
-                ) : (
-                  selectedReviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      style={{
-                        padding: "12px",
-                        borderRadius: "10px",
-                        background: "var(--surface-2)",
-                        border: "1px solid var(--border)",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                        <strong>{rev.client_name}</strong>
-                        <span>{"★".repeat(rev.rating)}{"☆".repeat(5 - rev.rating)}</span>
-                      </div>
-                      <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "6px" }}>
-                        {rev.comment}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <h4 style={{ marginBottom: "10px" }}>Laisser un avis</h4>
-              <form onSubmit={handleAddReview} className="form-grid">
-                <input
-                  type="text"
-                  placeholder="Votre nom"
-                  value={reviewName}
-                  onChange={(e) => setReviewName(e.target.value)}
-                  required
-                />
-                <select
-                  value={reviewRating}
-                  onChange={(e) => setReviewRating(Number(e.target.value))}
-                >
-                  <option value={5}>★★★★★ (5/5 - Excellent)</option>
-                  <option value={4}>★★★★☆ (4/5 - Très bien)</option>
-                  <option value={3}>★★★☆☆ (3/5 - Bien)</option>
-                  <option value={2}>★★☆☆☆ (2/5 - Moyen)</option>
-                  <option value={1}>★☆☆☆☆ (1/5 - Insuffisant)</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Votre avis sur la prestation..."
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  required
-                  style={{ gridColumn: "1 / -1" }}
-                />
-                <button type="submit" className="btn btn-primary" disabled={submittingReview}>
-                  {submittingReview ? "Envoi..." : "Publier l'avis"}
-                </button>
-              </form>
-              {reviewMsg && (
-                <p style={{ color: "var(--green)", fontSize: "0.9rem", marginTop: "8px" }}>
-                  {reviewMsg}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
