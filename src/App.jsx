@@ -344,6 +344,113 @@ export default function App() {
       setProfileMoncashInfo(myProfile.moncash_info || "");
     }
   }, [myProfile]);
+  const fetchWorkLikes = async () => {
+  const { data, error } = await supabase
+    .from("portfolio_work_likes")
+    .select("work_id, user_id, visitor_token");
+
+  if (!error && data) {
+    setWorkLikesList(data);
+  }
+};
+
+const getWorkLikesCount = (workId) =>
+  workLikesList.filter((item) => item.work_id === workId).length;
+
+const hasLikedWork = (workId) => {
+  const userId = session?.user?.id || null;
+  return workLikesList.some(
+    (item) =>
+      item.work_id === workId &&
+      ((userId && item.user_id === userId) ||
+        (!userId && item.visitor_token === visitorToken))
+  );
+};
+
+const handleToggleWorkLike = async (e, work) => {
+  e.stopPropagation();
+  if (!work?.id || togglingWorkLikeId === work.id) return;
+
+  setTogglingWorkLikeId(work.id);
+  const userId = session?.user?.id || null;
+  const alreadyLiked = hasLikedWork(work.id);
+
+  try {
+    if (alreadyLiked) {
+      let query = supabase
+        .from("portfolio_work_likes")
+        .delete()
+        .eq("work_id", work.id);
+
+      if (userId) {
+        query = query.eq("user_id", userId);
+      } else {
+        query = query.eq("visitor_token", visitorToken).is("user_id", null);
+      }
+
+      const { error } = await query;
+      if (!error) {
+        setWorkLikesList((prev) =>
+          prev.filter(
+            (item) =>
+              !(
+                item.work_id === work.id &&
+                ((userId && item.user_id === userId) ||
+                  (!userId && item.visitor_token === visitorToken))
+              )
+          )
+        );
+      }
+    } else {
+      const payload = userId
+        ? { work_id: work.id, user_id: userId, visitor_token: visitorToken }
+        : { work_id: work.id, user_id: null, visitor_token: visitorToken };
+
+      const { data, error } = await supabase
+        .from("portfolio_work_likes")
+        .insert(payload)
+        .select("work_id, user_id, visitor_token")
+        .single();
+
+      if (!error && data) {
+        setWorkLikesList((prev) => [...prev, data]);
+      }
+    }
+  } finally {
+    setTogglingWorkLikeId(null);
+  }
+};
+
+const handleRecordWorkView = async (work) => {
+  if (!work?.id || viewedWorkIds.includes(work.id)) return;
+
+  setViewedWorkIds((prev) => [...prev, work.id]);
+
+  const { data, error } = await supabase.rpc("increment_portfolio_work_view", {
+    p_work_id: work.id,
+  });
+
+  if (!error) {
+    const nextViews =
+      typeof data === "number" ? data : (work.views_count || 0) + 1;
+
+    setAllWorks((prev) =>
+      prev.map((item) =>
+        item.id === work.id ? { ...item, views_count: nextViews } : item
+      )
+    );
+
+    setWorksByPhotographer((prev) => {
+      const updated = { ...prev };
+      Object.keys(updated).forEach((pid) => {
+        updated[pid] = (updated[pid] || []).map((item) =>
+          item.id === work.id ? { ...item, views_count: nextViews } : item
+        );
+      });
+      return updated;
+    });
+  }
+};
 
   async function fetchFollows() {
     const { data, error } = await supabase
