@@ -110,12 +110,12 @@ function formatNotesToArticle({
   }
 
   const lines = cleanNotes
-    .split(/\\n+/)
+    .split(/\n+/)
     .map((l) => l.trim())
     .filter(Boolean);
 
   const firstSentence =
-    cleanNotes.split(/[.!?\\n]/)[0]?.trim() || "Actualité photographie en Haïti";
+    cleanNotes.split(/[.!?\n]/)[0]?.trim() || "Actualité photographie en Haïti";
 
   const generatedTitle =
     currentTitle?.trim() ||
@@ -132,14 +132,14 @@ function formatNotesToArticle({
         ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
         : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
 
-  const bodyParagraphs = lines.join("\\n\\n");
+  const bodyParagraphs = lines.join("\n\n");
   const signature = writerName?.trim()
-    ? `\\n\\nContribution / Rédaction : ${writerName.trim()}.`
+    ? `\n\nContribution / Rédaction : ${writerName.trim()}.`
     : "";
 
   return {
     title: generatedTitle,
-    content: `${intro}\\n\\n${bodyParagraphs}${signature}`,
+    content: `${intro}\n\n${bodyParagraphs}${signature}`,
   };
 }
 function StorySection({ onSelectStoryAction }) {
@@ -556,6 +556,13 @@ function SiteFooter({ onNavigate }) {
               >
                 <Globe size={15} /> X (@fotografayiti)
               </a>
+              <a
+                href="mailto:fotografayiti@gmail.com"
+                className="btn"
+                style={{ justifyContent: "flex-start", textDecoration: "none" }}
+              >
+                <Send size={15} /> fotografayiti@gmail.com
+              </a>
             </div>
           </div>
         </div>
@@ -574,7 +581,8 @@ function SiteFooter({ onNavigate }) {
           }}
         >
           <span>
-            © {currentYear} FotografAyiti. Tous droits réservés.
+            © {currentYear} FotografAyiti — Port-au-Prince, Haïti. Tous droits
+            réservés.
           </span>
           <span>
             Les œuvres et photographies restent la propriété intellectuelle de
@@ -3072,7 +3080,7 @@ export default function App() {
                         <a
                           className="btn btn-whatsapp"
                           href={`https://wa.me/${profilePhotographer.whatsapp.replace(
-                            /\\D/g,
+                            /\D/g,
                             "",
                           )}?text=${encodeURIComponent(
                             `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`,
@@ -3276,7 +3284,7 @@ export default function App() {
                     {profileShopPhotos.map((sale) => {
                       const cleanPhone = (
                         profilePhotographer.whatsapp || ""
-                      ).replace(/\\D/g, "");
+                      ).replace(/\D/g, "");
                       const isSold = sale.status === "Vendu";
                       const waText = encodeURIComponent(
                         `Bonjour ${profilePhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`,
@@ -3352,7 +3360,7 @@ export default function App() {
                         item.whatsapp ||
                         profilePhotographer.whatsapp ||
                         ""
-                      ).replace(/\\D/g, "");
+                      ).replace(/\D/g, "");
                       const isSold = item.status === "Vendu";
                       const waMsg = encodeURIComponent(
                         `Bonjour, je suis intéressé par votre matériel sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`,
@@ -3885,7 +3893,7 @@ export default function App() {
                 works[0]?.image_url ||
                 activeShopPhotos[0]?.image_url ||
                 DEFAULT_COVER_IMAGE;
-              const cleanPhone = (p.whatsapp || "").replace(/\\D/g, "");
+              const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`,
               );
@@ -4190,7 +4198,7 @@ export default function App() {
               const ownerLabel =
                 owner?.studio_name || owner?.full_name || "Photographe";
               const hasBlue = isBlueBadgeActive(owner);
-              const cleanPhone = (owner?.whatsapp || "").replace(/\\D/g, "");
+              const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`,
               );
@@ -4347,7 +4355,7 @@ export default function App() {
                 owner?.studio_name || owner?.full_name || "Photographe";
               const isPhotographerActive = Boolean(owner?.is_available_now);
               const hasBlue = isBlueBadgeActive(owner);
-              const cleanPhone = (owner?.whatsapp || "").replace(/\\D/g, "");
+              const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
@@ -5039,7 +5047,7 @@ export default function App() {
                   (!marketCity || item.city === marketCity),
               )
               .map((item) => {
-                const cleanWa = (item.whatsapp || "").replace(/\\D/g, "");
+                const cleanWa = (item.whatsapp || "").replace(/\D/g, "");
                 const isOwner = session?.user?.id === item.seller_id;
                 const seller = photographersById[item.seller_id];
                 const waMsg = encodeURIComponent(
@@ -5607,7 +5615,7 @@ export default function App() {
 
               <a
                 className="btn btn-whatsapp"
-                href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\\D/g, "")}?text=${encodeURIComponent(
+                href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(
                   `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu (50 $ USD / an) sur FotografAyiti.`,
                 )}`}
                 target="_blank"
@@ -6570,6 +6578,8 @@ export default function App() {
           </div>
         </main>
       )}
+
+      <SiteFooter onNavigate={navigateTo} />
     </div>
   );
 }
