@@ -142,47 +142,7 @@ function formatNotesToArticle({
   };
 }
 function StorySection({ onSelectStoryAction }) {
-  const fallbackStories = [
-    {
-      id: "demo-1",
-      title: "Séance Portrait",
-      subtitle: "Studio & lumière naturelle",
-      category: "Portrait",
-      city: "Port-au-Prince",
-      media_url:
-        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=80",
-      media_type: "image",
-      cta_label: "Réserver un portrait",
-      cta_url: "#booking",
-      duration_ms: 5000,
-    },
-    {
-      id: "demo-2",
-      title: "Coulisses Événement",
-      subtitle: "Couverture live & reportage",
-      category: "Événementiel",
-      city: "Cap-Haïtien",
-      media_url:
-        "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=80",
-      media_type: "image",
-      cta_label: "Demander un devis",
-      cta_url: "#booking",
-      duration_ms: 5000,
-    },
-    {
-      id: "demo-3",
-      title: "Mariage & Élégance",
-      subtitle: "Instants clés & retouche fine",
-      category: "Mariage",
-      city: "Jacmel",
-      media_url:
-        "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80",
-      media_type: "image",
-      cta_label: "Voir les formules",
-      cta_url: "#booking",
-      duration_ms: 5000,
-    },
-  ];
+
 
   const [stories, setStories] = useState(fallbackStories);
   const [loadingStories, setLoadingStories] = useState(false);
