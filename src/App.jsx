@@ -144,7 +144,7 @@ function formatNotesToArticle({
 function StorySection({ onSelectStoryAction }) {
 
 
-  const [stories, setStories] = useState(fallbackStories);
+  const [stories, setStories] = useState([]);
   const [loadingStories, setLoadingStories] = useState(false);
   const [activeIndex, setActiveIndex] = useState(null);
   const [progress, setProgress] = useState(0);
