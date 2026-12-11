@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Heart,
   Eye,
+  Globe,
 } from "lucide-react";
 import { supabase } from "./supabase";
 import "./styles.css";
@@ -442,6 +443,146 @@ function StorySection({ onSelectStoryAction }) {
         </div>
       )}
     </section>
+  );
+}
+function SiteFooter({ onNavigate }) {
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <footer
+      style={{
+        marginTop: "48px",
+        borderTop: "1px solid var(--border)",
+        background: "var(--surface, #16181d)",
+        color: "var(--muted)",
+      }}
+    >
+      <div className="container" style={{ padding: "36px 20px 24px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: "24px",
+          }}
+        >
+          <div>
+            <h3 style={{ margin: "0 0 8px", color: "var(--text, #fff)" }}>
+              Fotograf<span style={{ color: "var(--accent)" }}>Ayiti</span>
+            </h3>
+            <p style={{ fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>
+              Répertoire en temps réel, portfolios, boutique photos et marché
+              matériel pour la communauté photographique en Haïti.
+            </p>
+            <p style={{ fontSize: "0.88rem", marginTop: "10px", marginBottom: 0 }}>
+              Contact :{" "}
+              <a
+                href="mailto:fotografayiti@gmail.com"
+                style={{ color: "var(--accent)", textDecoration: "none" }}
+              >
+                fotografayiti@gmail.com
+              </a>
+            </p>
+          </div>
+
+          <div>
+            <h4 style={{ margin: "0 0 10px", color: "var(--text, #fff)", fontSize: "0.95rem" }}>
+              Navigation rapide
+            </h4>
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "0.88rem" }}>
+              <button
+                type="button"
+                className="btn"
+                style={{ justifyContent: "flex-start", padding: "6px 10px" }}
+                onClick={() => onNavigate("home")}
+              >
+                Explorer les photographes
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ justifyContent: "flex-start", padding: "6px 10px" }}
+                onClick={() => onNavigate("photo_shop")}
+              >
+                Boutique Photos
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ justifyContent: "flex-start", padding: "6px 10px" }}
+                onClick={() => onNavigate("news")}
+              >
+                Nouvelles & Médias
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ justifyContent: "flex-start", padding: "6px 10px" }}
+                onClick={() => onNavigate("marketplace")}
+              >
+                Matériel à vendre
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h4 style={{ margin: "0 0 10px", color: "var(--text, #fff)", fontSize: "0.95rem" }}>
+              Réseaux officiels
+            </h4>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "0.88rem" }}>
+              <a
+                href="https://www.instagram.com/fotografayiti/"
+                target="_blank"
+                rel="noreferrer"
+                className="btn"
+                style={{ justifyContent: "flex-start", textDecoration: "none" }}
+              >
+                <Globe size={15} /> Instagram (@fotografayiti)
+              </a>
+              <a
+                href="https://web.facebook.com/profile.php?id=61597477499778"
+                target="_blank"
+                rel="noreferrer"
+                className="btn"
+                style={{ justifyContent: "flex-start", textDecoration: "none" }}
+              >
+                <Globe size={15} /> Facebook FotografAyiti
+              </a>
+              <a
+                href="https://x.com/fotografayiti"
+                target="_blank"
+                rel="noreferrer"
+                className="btn"
+                style={{ justifyContent: "flex-start", textDecoration: "none" }}
+              >
+                <Globe size={15} /> X (@fotografayiti)
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            marginTop: "24px",
+            paddingTop: "16px",
+            borderTop: "1px solid var(--border)",
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "0.8rem",
+          }}
+        >
+          <span>
+            © {currentYear} FotografAyiti. Tous droits réservés.
+          </span>
+          <span>
+            Les œuvres et photographies restent la propriété intellectuelle de
+            leurs auteurs respectifs — reproduction non autorisée interdite.
+          </span>
+        </div>
+      </div>
+    </footer>
   );
 }
 export default function App() {
