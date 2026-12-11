@@ -399,3 +399,223 @@ header.navbar .nav-actions {
     justify-content: center;
   }
 }
+.story-bar-section {
+  margin: 16px 0 24px;
+}
+
+.story-bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.story-bar-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.story-bar-status {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.story-ring-list {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.story-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.story-avatar-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.story-item.is-viewed .story-avatar-ring {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.story-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-2, #18181b);
+  border: 2px solid var(--bg, #09090b);
+}
+
+.story-avatar-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.story-item-label {
+  max-width: 78px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.story-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.story-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: min(82vh, 740px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.story-progress-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px 6px;
+}
+
+.story-progress-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+}
+
+.story-progress-fill {
+  height: 100%;
+  background: #fff;
+  transition: width 50ms linear;
+}
+
+.story-modal-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+}
+
+.story-modal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.story-modal-meta span {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+.story-modal-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.story-control-btn {
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.story-media-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.story-stage-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.story-tap-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.story-tap-left {
+  left: 0;
+}
+
+.story-tap-right {
+  right: 0;
+}
+
+.story-modal-footer {
+  position: relative;
+  z-index: 3;
+  padding: 16px 14px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.story-caption {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.story-cta-btn {
+  align-self: flex-start;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: #ffffff;
+  color: #09090b;
+  font-weight: 600;
+  cursor: pointer;
+}

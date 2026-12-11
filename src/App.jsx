@@ -141,7 +141,349 @@ function formatNotesToArticle({
     content: `${intro}\\n\\n${bodyParagraphs}${signature}`,
   };
 }
+function StorySection({ onSelectStoryAction }) {
+  const fallbackStories = [
+    {
+      id: "demo-1",
+      title: "Séance Portrait",
+      subtitle: "Studio & lumière naturelle",
+      category: "Portrait",
+      city: "Port-au-Prince",
+      media_url:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=80",
+      media_type: "image",
+      cta_label: "Réserver un portrait",
+      cta_url: "#booking",
+      duration_ms: 5000,
+    },
+    {
+      id: "demo-2",
+      title: "Coulisses Événement",
+      subtitle: "Couverture live & reportage",
+      category: "Événementiel",
+      city: "Cap-Haïtien",
+      media_url:
+        "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=80",
+      media_type: "image",
+      cta_label: "Demander un devis",
+      cta_url: "#booking",
+      duration_ms: 5000,
+    },
+    {
+      id: "demo-3",
+      title: "Mariage & Élégance",
+      subtitle: "Instants clés & retouche fine",
+      category: "Mariage",
+      city: "Jacmel",
+      media_url:
+        "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80",
+      media_type: "image",
+      cta_label: "Voir les formules",
+      cta_url: "#booking",
+      duration_ms: 5000,
+    },
+  ];
 
+  const [stories, setStories] = useState(fallbackStories);
+  const [loadingStories, setLoadingStories] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(null);
+  const [progress, setProgress] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [viewedIds, setViewedIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mp_viewed_stories");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Charger les stories depuis Supabase si la table existe et contient des lignes
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchStories() {
+      if (!supabase) return;
+      setLoadingStories(true);
+      try {
+        const nowIso = new Date().toISOString();
+        const { data, error } = await supabase
+          .from("stories")
+          .select("*")
+          .eq("is_active", true)
+          .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+          .order("created_at", { ascending: false });
+
+        if (!error && Array.isArray(data) && data.length > 0 && isMounted) {
+          setStories(data);
+        }
+      } catch {
+        // Garde fallbackStories si la table n'est pas encore créée
+      } finally {
+        if (isMounted) setLoadingStories(false);
+      }
+    }
+
+    fetchStories();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Sauvegarder les stories déjà vues dans localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem("mp_viewed_stories", JSON.stringify(viewedIds));
+    } catch {
+      // Ignorer les erreurs de stockage privé
+    }
+  }, [viewedIds]);
+
+  const currentStory = activeIndex !== null ? stories[activeIndex] : null;
+
+  const openStory = (index) => {
+    setActiveIndex(index);
+    setProgress(0);
+    setIsPaused(false);
+    const story = stories[index];
+    if (story && !viewedIds.includes(story.id)) {
+      setViewedIds((prev) => [...prev, story.id]);
+    }
+  };
+
+  const closeStory = () => {
+    setActiveIndex(null);
+    setProgress(0);
+    setIsPaused(false);
+  };
+
+  const handleNext = () => {
+    if (activeIndex === null) return;
+    if (activeIndex < stories.length - 1) {
+      openStory(activeIndex + 1);
+    } else {
+      closeStory();
+    }
+  };
+
+  const handlePrev = () => {
+    if (activeIndex === null) return;
+    if (activeIndex > 0) {
+      openStory(activeIndex - 1);
+    } else {
+      setProgress(0);
+    }
+  };
+
+  // Progression automatique de la story active
+  useEffect(() => {
+    if (activeIndex === null || !currentStory || isPaused) return;
+
+    const duration = Number(currentStory.duration_ms) || 5000;
+    const stepMs = 50;
+    const increment = (stepMs / duration) * 100;
+
+    const timer = setInterval(() => {
+      setProgress((prev) => {
+        if (prev + increment >= 100) {
+          clearInterval(timer);
+          if (activeIndex < stories.length - 1) {
+            const nextIdx = activeIndex + 1;
+            setActiveIndex(nextIdx);
+            const nextStory = stories[nextIdx];
+            if (nextStory) {
+              setViewedIds((v) => (v.includes(nextStory.id) ? v : [...v, nextStory.id]));
+            }
+            return 0;
+          } else {
+            setActiveIndex(null);
+            return 0;
+          }
+        }
+        return prev + increment;
+      });
+    }, stepMs);
+
+    return () => clearInterval(timer);
+  }, [activeIndex, currentStory, isPaused, stories.length]);
+
+  // Navigation clavier (Échap, Flèche gauche/droite)
+  useEffect(() => {
+    if (activeIndex === null) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") closeStory();
+      if (e.key === "ArrowRight") handleNext();
+      if (e.key === "ArrowLeft") handlePrev();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  if (!stories.length) return null;
+
+  return (
+    <section className="story-bar-section" aria-label="Stories">
+      <div className="story-bar-header">
+        <span className="story-bar-title">Stories</span>
+        {loadingStories && <span className="story-bar-status">Chargement...</span>}
+      </div>
+
+      <div className="story-ring-list">
+        {stories.map((story, index) => {
+          const isViewed = viewedIds.includes(story.id);
+          return (
+            <button
+              key={story.id}
+              type="button"
+              className={`story-item ${isViewed ? "is-viewed" : "is-unseen"}`}
+              onClick={() => openStory(index)}
+            >
+              <div className="story-avatar-ring">
+                <div className="story-avatar-inner">
+                  {story.media_type === "video" ? (
+                    <video
+                      src={story.media_url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="story-avatar-media"
+                    />
+                  ) : (
+                    <img
+                      src={story.media_url}
+                      alt={story.title}
+                      className="story-avatar-media"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+              </div>
+              <span className="story-item-label">{story.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {currentStory && (
+        <div
+          className="story-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={currentStory.title}
+          onClick={closeStory}
+        >
+          <div className="story-modal-card" onClick={(e) => e.stopPropagation()}>
+            {/* Barres de progression */}
+            <div className="story-progress-row">
+              {stories.map((s, idx) => {
+                let widthPct = "0%";
+                if (idx < activeIndex) widthPct = "100%";
+                else if (idx === activeIndex) widthPct = `${Math.min(100, progress)}%`;
+
+                return (
+                  <div key={s.id} className="story-progress-track">
+                    <div className="story-progress-fill" style={{ width: widthPct }} />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* En-tête de la story */}
+            <div className="story-modal-header">
+              <div className="story-modal-meta">
+                <strong>{currentStory.title}</strong>
+                <span>
+                  {[currentStory.category, currentStory.city].filter(Boolean).join(" • ")}
+                </span>
+              </div>
+              <div className="story-modal-controls">
+                <button
+                  type="button"
+                  className="story-control-btn"
+                  onClick={() => setIsPaused((p) => !p)}
+                  aria-label={isPaused ? "Reprendre" : "Pause"}
+                >
+                  {isPaused ? "▶" : "❚❚"}
+                </button>
+                <button
+                  type="button"
+                  className="story-control-btn"
+                  onClick={closeStory}
+                  aria-label="Fermer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Média principal + zones cliquables gauche / droite */}
+            <div
+              className="story-media-stage"
+              onMouseDown={() => setIsPaused(true)}
+              onMouseUp={() => setIsPaused(false)}
+              onTouchStart={() => setIsPaused(true)}
+              onTouchEnd={() => setIsPaused(false)}
+            >
+              {currentStory.media_type === "video" ? (
+                <video
+                  src={currentStory.media_url}
+                  autoPlay
+                  playsInline
+                  muted={false}
+                  onEnded={handleNext}
+                  className="story-stage-media"
+                />
+              ) : (
+                <img
+                  src={currentStory.media_url}
+                  alt={currentStory.title}
+                  className="story-stage-media"
+                />
+              )}
+
+              <button
+                type="button"
+                className="story-tap-zone story-tap-left"
+                onClick={handlePrev}
+                aria-label="Story précédente"
+              />
+              <button
+                type="button"
+                className="story-tap-zone story-tap-right"
+                onClick={handleNext}
+                aria-label="Story suivante"
+              />
+            </div>
+
+            {/* Pied de story + bouton d'action */}
+            <div className="story-modal-footer">
+              {currentStory.subtitle && (
+                <p className="story-caption">{currentStory.subtitle}</p>
+              )}
+              {currentStory.cta_label && (
+                <button
+                  type="button"
+                  className="story-cta-btn"
+                  onClick={() => {
+                    const selected = currentStory;
+                    closeStory();
+                    if (typeof onSelectStoryAction === "function") {
+                      onSelectStoryAction(selected);
+                    } else if (selected.cta_url) {
+                      window.location.hash = selected.cta_url.replace(/^#/, "");
+                    }
+                  }}
+                >
+                  {currentStory.cta_label}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 export default function App() {
   const [workLikesList, setWorkLikesList] = useState([]);
   const [togglingWorkLikeId, setTogglingWorkLikeId] = useState(null);
@@ -543,6 +885,269 @@ export default function App() {
     return followsList.filter((f) => f.photographer_id === photographerId)
       .length;
   }
+  function AdminStoryForm({ onStoryCreated, categories = [], cities = [] }) {
+  const defaultCategories = categories.length
+    ? categories
+    : ["Portrait", "Mariage", "Événementiel", "Mode / Studio", "Produit / Business"];
+
+  const defaultCities = cities.length
+    ? cities
+    : ["Port-au-Prince", "Pétion-Ville", "Léogâne", "Jacmel", "Cap-Haïtien"];
+
+  const [title, setTitle] = useState("");
+  const [subtitle, setSubtitle] = useState("");
+  const [category, setCategory] = useState(defaultCategories[0]);
+  const [city, setCity] = useState(defaultCities[0]);
+  const [mediaType, setMediaType] = useState("image");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaFile, setMediaFile] = useState(null);
+  const [ctaLabel, setCtaLabel] = useState("Réserver");
+  const [ctaUrl, setCtaUrl] = useState("#booking");
+  const [durationSec, setDurationSec] = useState(5);
+  const [expiresHours, setExpiresHours] = useState(24);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setMediaFile(file);
+    if (!file) return;
+
+    if (file.type.startsWith("video/")) {
+      setMediaType("video");
+    } else if (file.type.startsWith("image/")) {
+      setMediaType("image");
+    }
+  };
+
+  const uploadMediaToStorage = async (file) => {
+    const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+    const filePath = `items/${safeName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("stories")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(`Upload Storage impossible : ${uploadError.message}`);
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from("stories")
+      .getPublicUrl(filePath);
+
+    if (!publicUrlData?.publicUrl) {
+      throw new Error("Impossible de récupérer l'URL publique du fichier.");
+    }
+
+    return publicUrlData.publicUrl;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    if (!title.trim()) {
+      setFeedback({ type: "error", text: "Veuillez renseigner un titre pour la story." });
+      return;
+    }
+
+    if (!mediaFile && !mediaUrl.trim()) {
+      setFeedback({
+        type: "error",
+        text: "Ajoutez un fichier image/vidéo ou collez une URL média.",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      let finalMediaUrl = mediaUrl.trim();
+
+      if (mediaFile) {
+        finalMediaUrl = await uploadMediaToStorage(mediaFile);
+      }
+
+      const hours = Number(expiresHours);
+      const expiresAt =
+        hours > 0 ? new Date(Date.now() + hours * 3600 * 1000).toISOString() : null;
+
+      const payload = {
+        title: title.trim(),
+        subtitle: subtitle.trim() || null,
+        category,
+        city,
+        media_url: finalMediaUrl,
+        media_type: mediaType,
+        cta_label: ctaLabel.trim() || "Réserver",
+        cta_url: ctaUrl.trim() || "#booking",
+        duration_ms: Math.max(2, Number(durationSec) || 5) * 1000,
+        is_active: true,
+        expires_at: expiresAt,
+      };
+
+      const { data, error } = await supabase
+        .from("stories")
+        .insert([payload])
+        .select()
+        .single();
+
+      if (error) {
+        throw new Error(`Enregistrement impossible : ${error.message}`);
+      }
+
+      setTitle("");
+      setSubtitle("");
+      setMediaUrl("");
+      setMediaFile(null);
+      setFeedback({ type: "success", text: "Story publiée avec succès !" });
+
+      if (typeof onStoryCreated === "function") {
+        onStoryCreated(data);
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err?.message || "Une erreur est survenue lors de la publication.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="dashboard-box" style={{ marginTop: "16px" }}>
+      <h3>Publier une Story</h3>
+      <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "4px" }}>
+        Ajoutez une story active sans passer par l'éditeur SQL.
+      </p>
+<AdminStoryForm
+  categories={typeof WORK_CATEGORIES !== "undefined" ? WORK_CATEGORIES : []}
+  cities={typeof HAITI_CITIES !== "undefined" ? HAITI_CITIES : []}
+  onStoryCreated={(newStory) => {
+    setStories((prev) => [newStory, ...prev]);
+  }}
+/>
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "12px" }}
+      >
+        <input
+          type="text"
+          placeholder="Titre de la story (ex: Séance Studio)"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+        />
+
+        <input
+          type="text"
+          placeholder="Sous-titre / légende (optionnel)"
+          value={subtitle}
+          onChange={(e) => setSubtitle(e.target.value)}
+        />
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            {defaultCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
+          <select value={city} onChange={(e) => setCity(e.target.value)}>
+            {defaultCities.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <select value={mediaType} onChange={(e) => setMediaType(e.target.value)}>
+            <option value="image">Image</option>
+            <option value="video">Vidéo</option>
+          </select>
+
+          <input
+            type="number"
+            min="2"
+            max="30"
+            value={durationSec}
+            onChange={(e) => setDurationSec(e.target.value)}
+            placeholder="Durée (sec)"
+            title="Durée d'affichage en secondes"
+          />
+        </div>
+
+        <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+          Fichier image ou vidéo (bucket <code>stories</code>) :
+          <input
+            type="file"
+            accept="image/*,video/*"
+            onChange={handleFileChange}
+            style={{ display: "block", marginTop: "4px" }}
+          />
+        </label>
+
+        <input
+          type="url"
+          placeholder="Ou collez directement une URL média (https://...)"
+          value={mediaUrl}
+          onChange={(e) => setMediaUrl(e.target.value)}
+        />
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <input
+            type="text"
+            placeholder="Texte du bouton (ex: Réserver)"
+            value={ctaLabel}
+            onChange={(e) => setCtaLabel(e.target.value)}
+          />
+
+          <input
+            type="number"
+            min="0"
+            max="720"
+            value={expiresHours}
+            onChange={(e) => setExpiresHours(e.target.value)}
+            placeholder="Expiration (heures, 0 = sans limite)"
+            title="Durée de vie en heures (0 pour ne jamais expirer)"
+          />
+        </div>
+
+        <input
+          type="text"
+          placeholder="Lien ou ancre du bouton (ex: #booking)"
+          value={ctaUrl}
+          onChange={(e) => setCtaUrl(e.target.value)}
+        />
+
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Publication en cours..." : "Publier la Story"}
+        </button>
+
+        {feedback && (
+          <p
+            style={{
+              margin: "4px 0 0",
+              fontSize: "0.9rem",
+              color: feedback.type === "error" ? "#ef4444" : "#22c55e",
+            }}
+          >
+            {feedback.text}
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}
 
   async function handleToggleFollow(e, photographer) {
     if (e) e.stopPropagation();
@@ -2128,7 +2733,15 @@ export default function App() {
           {shareToast}
         </div>
       )}
-
+<StorySection
+  onSelectStoryAction={(story) => {
+    // Exemple : faire défiler vers la section réservation ou pré-remplir la catégorie
+    const bookingEl = document.getElementById("booking") || document.querySelector(".dashboard-box");
+    if (bookingEl) {
+      bookingEl.scrollIntoView({ behavior: "smooth" });
+    }
+  }}
+/>
       {view === "photographer_profile" && (
         <main className="container" style={{ padding: "32px 20px" }}>
           <div style={{ marginBottom: "18px" }}>
