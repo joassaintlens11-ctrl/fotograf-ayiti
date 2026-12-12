@@ -28,23 +28,83 @@ import {
 import { supabase } from "./supabase";
 import "./styles.css";
 
-const HAITI_CITIES = [
-  "Port-au-Prince",
-  "Pétion-Ville",
-  "Delmas",
-  "Tabarre",
-  "Carrefour",
-  "Léogâne",
-  "Jacmel",
-  "Cap-Haïtien",
-  "Les Cayes",
-  "Gonaïves",
-  "Saint-Marc",
-  "Jérémie",
-  "Hinche",
-  "Fort-Liberté",
-  "Ouanaminthe",
-];
+const COUNTRIES_AND_CITIES = {
+  Haïti: [
+    "Port-au-Prince",
+    "Pétion-Ville",
+    "Delmas",
+    "Tabarre",
+    "Carrefour",
+    "Léogâne",
+    "Jacmel",
+    "Cap-Haïtien",
+    "Les Cayes",
+    "Gonaïves",
+    "Saint-Marc",
+    "Jérémie",
+    "Hinche",
+    "Fort-Liberté",
+    "Ouanaminthe",
+  ],
+  "États-Unis": [
+    "Miami",
+    "Fort Lauderdale",
+    "West Palm Beach",
+    "Orlando",
+    "New York",
+    "Brooklyn",
+    "Boston",
+    "Atlanta",
+    "Washington D.C.",
+    "Chicago",
+    "Houston",
+    "Los Angeles",
+  ],
+  Canada: [
+    "Montréal",
+    "Laval",
+    "Ottawa",
+    "Gatineau",
+    "Québec",
+    "Toronto",
+  ],
+  France: [
+    "Paris",
+    "Saint-Denis",
+    "Lyon",
+    "Marseille",
+    "Bordeaux",
+    "Guadeloupe / Martinique",
+  ],
+  "République dominicaine": [
+    "Saint-Domingue",
+    "Santiago",
+    "Punta Cana",
+    "Puerto Plata",
+  ],
+  "Chili / Brésil / Autre": [
+    "Santiago (Chili)",
+    "São Paulo",
+    "Rio de Janeiro",
+    "Nassau (Bahamas)",
+    "Providenciales (Turks & Caicos)",
+  ],
+};
+
+const COUNTRY_LIST = Object.keys(COUNTRIES_AND_CITIES);
+
+const ALL_WORLD_CITIES = Object.values(COUNTRIES_AND_CITIES).flat();
+
+function getCountryFromCity(cityName) {
+  if (!cityName) return "Haïti";
+  const normalized = cityName.trim().toLowerCase();
+  for (const [country, cities] of Object.entries(COUNTRIES_AND_CITIES)) {
+    if (cities.some((c) => c.toLowerCase() === normalized)) {
+      return country;
+    }
+  }
+  return "Diaspora / International";
+}
 
 const GENDER_OPTIONS = ["Homme", "Femme", "Non précisé"];
 
@@ -71,7 +131,7 @@ const POST_TYPE_LABELS = {
 const BLUE_BADGE_OFFER_TEXT = "Abonnement Badge Bleu — 50 $ USD / an";
 const ADMIN_PAYMENT_WHATSAPP = "50937000000";
 const ADMIN_MONCASH_INFO =
-  "MonCash — Confirmez votre référence de paiement sur WhatsApp";
+  "MonCash / Zelle / PayPal — Confirmez votre référence de paiement sur WhatsApp";
 
 const DEFAULT_COVER_IMAGE =
   "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=80";
@@ -123,15 +183,16 @@ function formatNotesToArticle({
     .filter(Boolean);
 
   const firstSentence =
-    cleanNotes.split(/[.!?\n]/)[0]?.trim() || "Actualité photographie en Haïti";
+    cleanNotes.split(/[.!?\n]/)[0]?.trim() ||
+    "Actualité photographie haïtienne";
 
   const generatedTitle =
     currentTitle?.trim() ||
     (postType === "portrait_photographe"
       ? `Portrait — ${firstSentence.slice(0, 75)}`
       : postType === "a_venir"
-        ? `À venir (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`
-        : `Activité récente (${city || "Haïti"}) : ${firstSentence.slice(0, 68)}`);
+        ? `À venir (${city || "Haïti & Diaspora"}) : ${firstSentence.slice(0, 65)}`
+        : `Activité récente (${city || "Haïti & Diaspora"}) : ${firstSentence.slice(0, 65)}`);
 
   const intro =
     postType === "portrait_photographe"
@@ -176,8 +237,9 @@ function SiteFooter({ onNavigate }) {
               Fotograf<span style={{ color: "var(--accent)" }}>Ayiti</span>
             </h3>
             <p style={{ fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>
-              Répertoire en temps réel, portfolios, boutique photos et marché
-              matériel pour la communauté photographique en Haïti.
+              Le réseau mondial des photographes haïtiens — répertoire en temps
+              réel, portfolios, boutique photos et marché matériel en Haïti et
+              dans la diaspora.
             </p>
             <p style={{ fontSize: "0.88rem", marginTop: "10px", marginBottom: 0 }}>
               Contact :{" "}
@@ -313,7 +375,7 @@ function SiteFooter({ onNavigate }) {
           }}
         >
           <span>
-            © {currentYear} FotografAyiti — Port-au-Prince, Haïti. Tous droits
+            © {currentYear} FotografAyiti — Haïti & Diaspora. Tous droits
             réservés.
           </span>
           <span>
@@ -418,26 +480,31 @@ export default function App() {
   const [pubMsg, setPubMsg] = useState("");
   const [pubError, setPubError] = useState("");
 
-  // Filtres d'accueil (Hero + Tendances)
+  // Filtres d'accueil (Pays + Ville + Catégorie)
   const [searchTerm, setSearchTerm] = useState("");
+  const [countryFilter, setCountryFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
   const [eventTypeFilter, setEventTypeFilter] = useState("");
   const [searchDateFilter, setSearchDateFilter] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
+  // Inscription (Pays + Ville ou ville personnalisée)
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState("Homme");
   const [whatsapp, setWhatsapp] = useState("");
+  const [signUpCountry, setSignUpCountry] = useState("Haïti");
   const [city, setCity] = useState("Port-au-Prince");
+  const [customSignUpCity, setCustomSignUpCity] = useState("");
   const [signUpSelfieFile, setSignUpSelfieFile] = useState(null);
   const [authMsg, setAuthMsg] = useState("");
   const [authSuccess, setAuthSuccess] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
   const [myProfile, setMyProfile] = useState(null);
+  const [customDashboardCity, setCustomDashboardCity] = useState("");
   const [profileFullName, setProfileFullName] = useState("");
   const [profileStudioName, setProfileStudioName] = useState("");
   const [profileGender, setProfileGender] = useState("Homme");
@@ -939,6 +1006,11 @@ export default function App() {
     if (profile) {
       setMyProfile(profile);
     } else {
+      const resolvedInitialCity =
+        city === "__custom__"
+          ? customSignUpCity.trim() || "Port-au-Prince"
+          : city || "Port-au-Prince";
+
       const { data: created } = await supabase
         .from("photographers")
         .insert({
@@ -946,7 +1018,7 @@ export default function App() {
           full_name: fullName || userEmail.split("@")[0] || "Photographe",
           gender: gender || "Homme",
           whatsapp: whatsapp || "",
-          current_city: city || "Port-au-Prince",
+          current_city: resolvedInitialCity,
           is_available_now: true,
         })
         .select()
@@ -1041,6 +1113,11 @@ export default function App() {
           return;
         }
 
+        const resolvedCity =
+          city === "__custom__"
+            ? customSignUpCity.trim() || "Port-au-Prince"
+            : city || "Port-au-Prince";
+
         const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
@@ -1050,7 +1127,7 @@ export default function App() {
               full_name: fullName,
               gender: gender,
               whatsapp: whatsapp,
-              current_city: city,
+              current_city: resolvedCity,
             },
           },
         });
@@ -1079,7 +1156,7 @@ export default function App() {
             full_name: fullName,
             gender: gender,
             whatsapp: whatsapp,
-            current_city: city,
+            current_city: resolvedCity,
             verification_selfie_url: selfieUrl,
             is_available_now: true,
           });
@@ -1187,7 +1264,7 @@ export default function App() {
       if (data) {
         setMyProfile(data);
         setBadgeMsg(
-          "Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp pour activer votre Badge Bleu.",
+          "Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp (MonCash, Zelle, PayPal ou virement) pour activer votre Badge Bleu.",
         );
         await fetchDirectory();
       }
@@ -1269,7 +1346,7 @@ export default function App() {
     if (data) {
       setMyProfile(data);
       setProfileMsg(
-        "Informations personnelles, sexe, Banque et MonCash enregistrés !",
+        "Informations personnelles, sexe et moyens de paiement enregistrés !",
       );
       await fetchDirectory();
     }
@@ -1975,6 +2052,24 @@ export default function App() {
       (myProfile?.id === activePhotographerId ? myProfile : null)
     : null;
 
+  // Villes dynamiques selon le pays sélectionné dans la barre de recherche
+  const availableFilterCities = countryFilter
+    ? Array.from(
+        new Set([
+          ...(COUNTRIES_AND_CITIES[countryFilter] || []),
+          ...photographers
+            .filter((p) => getCountryFromCity(p.current_city) === countryFilter)
+            .map((p) => p.current_city)
+            .filter(Boolean),
+        ]),
+      )
+    : Array.from(
+        new Set([
+          ...ALL_WORLD_CITIES,
+          ...photographers.map((p) => p.current_city).filter(Boolean),
+        ]),
+      );
+
   // Compteurs dynamiques par catégorie pour "Tendances & Réservations Rapides"
   const categoryCounts = {};
   WORK_CATEGORIES.forEach((cat) => {
@@ -1996,10 +2091,13 @@ export default function App() {
 
   const filteredPhotographers = photographers
     .filter((p) => {
+      const pCountry = getCountryFromCity(p.current_city);
       const matchesSearch =
         p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.studio_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
+        p.specialty?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.current_city?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCountry = countryFilter ? pCountry === countryFilter : true;
       const matchesCity = cityFilter ? p.current_city === cityFilter : true;
       const matchesLive = onlyAvailable ? p.is_available_now : true;
       const matchesEventType = eventTypeFilter
@@ -2010,7 +2108,13 @@ export default function App() {
             (w) => w.category === eventTypeFilter,
           )
         : true;
-      return matchesSearch && matchesCity && matchesLive && matchesEventType;
+      return (
+        matchesSearch &&
+        matchesCountry &&
+        matchesCity &&
+        matchesLive &&
+        matchesEventType
+      );
     })
     .sort((a, b) => {
       const aBlue = isBlueBadgeActive(a);
@@ -2520,8 +2624,12 @@ export default function App() {
                           }}
                         >
                           <span className="city-pill">
-                            <MapPin size={14} /> Actuellement à :{" "}
-                            {profilePhotographer.current_city}
+                            <MapPin size={14} />{" "}
+                            {profilePhotographer.current_city} (
+                            {getCountryFromCity(
+                              profilePhotographer.current_city,
+                            )}
+                            )
                           </span>
                           {profilePhotographer.address && (
                             <span className="meta-row">
@@ -2637,13 +2745,13 @@ export default function App() {
                     >
                       {profilePhotographer.bank_info && (
                         <div style={{ whiteSpace: "pre-line" }}>
-                          <strong>Coordonnées bancaires :</strong>{" "}
+                          <strong>Banque / Virement :</strong>{" "}
                           {profilePhotographer.bank_info}
                         </div>
                       )}
                       {profilePhotographer.moncash_info && (
                         <div style={{ whiteSpace: "pre-line" }}>
-                          <strong>MonCash :</strong>{" "}
+                          <strong>MonCash / Zelle / PayPal :</strong>{" "}
                           {profilePhotographer.moncash_info}
                         </div>
                       )}
@@ -2967,7 +3075,7 @@ export default function App() {
                     />
                     <input
                       type="text"
-                      placeholder="Votre numéro WhatsApp"
+                      placeholder="Votre numéro WhatsApp (avec indicatif pays)"
                       value={clientWhatsapp}
                       onChange={(e) => setClientWhatsapp(e.target.value)}
                       required
@@ -2979,7 +3087,7 @@ export default function App() {
                     />
                     <input
                       type="text"
-                      placeholder="Détails (type de shooting, lieu, heure...)"
+                      placeholder="Détails (type de shooting, ville, lieu, heure...)"
                       value={projectDetails}
                       onChange={(e) => setProjectDetails(e.target.value)}
                       required
@@ -3102,7 +3210,7 @@ export default function App() {
 
       {view === "home" && (
         <main className="container">
-          {/* Hero Section inspirée de la maquette */}
+          {/* Hero Section mondial : Haïti & Diaspora */}
           <section className="hero hero-editorial">
             <div
               className="hero-bg"
@@ -3114,18 +3222,18 @@ export default function App() {
             <div className="hero-overlay" />
             <div className="hero-content">
               <h1>
-                Trouvez un photographe{" "}
-                <span className="hero-accent">disponible en temps réel</span> en
-                Haïti
+                Le réseau mondial des photographes haïtiens{" "}
+                <span className="hero-accent">disponibles en temps réel</span>
               </h1>
               <p>
-                Découvrez les portfolios par ville, vérifiez qui est sur place
-                en ce moment et réservez pour vos shootings et événements.
+                En Haïti comme dans la diaspora (États-Unis, Canada, France,
+                Caraïbes) : explorez les portfolios par ville et réservez un
+                photographe sur place.
               </p>
             </div>
           </section>
 
-          {/* Barre de recherche multi-critères */}
+          {/* Barre de recherche multi-critères (Pays + Ville + Événement) */}
           <div className="search-bar-enhanced">
             <div className="search-input-wrap">
               <Search size={16} className="search-icon" />
@@ -3138,13 +3246,38 @@ export default function App() {
             </div>
 
             <div className="search-input-wrap">
+              <Globe size={16} className="search-icon" />
+              <select
+                value={countryFilter}
+                onChange={(e) => {
+                  setCountryFilter(e.target.value);
+                  setCityFilter("");
+                }}
+              >
+                <option value="">Tous les pays (Haïti & Monde)</option>
+                {COUNTRY_LIST.map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+                ))}
+                <option value="Diaspora / International">
+                  Autres destinations
+                </option>
+              </select>
+            </div>
+
+            <div className="search-input-wrap">
               <MapPin size={16} className="search-icon" />
               <select
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
               >
-                <option value="">Toutes les villes (Temps réel)</option>
-                {HAITI_CITIES.map((c) => (
+                <option value="">
+                  {countryFilter
+                    ? `Toutes les villes (${countryFilter})`
+                    : "Toutes les villes (Temps réel)"}
+                </option>
+                {availableFilterCities.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -3157,9 +3290,9 @@ export default function App() {
               <select
                 value={eventTypeFilter}
                 onChange={(e) => setEventTypeFilter(e.target.value)}
-                aria-label="Date & Type d'événement"
+                aria-label="Type d'événement"
               >
-                <option value="">Date & Type d'événement...</option>
+                <option value="">Type d'événement...</option>
                 {WORK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -3227,11 +3360,11 @@ export default function App() {
             </div>
           </section>
 
-          {/* Stories en direct (Anneaux circulaires style maquette) */}
+          {/* Stories en direct (Anneaux circulaires) */}
           <section className="stories-ring-section">
             <div className="section-heading-row">
               <Radio size={18} color="var(--accent)" />
-              <h2>Stories en direct</h2>
+              <h2>Stories en direct (Haïti & Diaspora)</h2>
             </div>
 
             <div className="stories-ring-track">
@@ -3306,7 +3439,7 @@ export default function App() {
                 />
                 <input
                   type="text"
-                  placeholder="Ville (ex: Port-au-Prince)"
+                  placeholder="Ville (ex: Port-au-Prince, Miami, Montréal...)"
                   value={storyCity}
                   onChange={(e) => setStoryCity(e.target.value)}
                 />
@@ -3420,7 +3553,9 @@ export default function App() {
           {/* En-tête de section Photographes à la une */}
           <div className="section-heading-row" style={{ marginBottom: "16px" }}>
             <Star size={18} color="var(--accent)" />
-            <h2>Photographes à la une (Vérifiés • Badge Bleu)</h2>
+            <h2>
+              Photographes haïtiens à la une ({filteredPhotographers.length})
+            </h2>
           </div>
 
           <div id="photographers-grid" className="grid">
@@ -3447,6 +3582,7 @@ export default function App() {
               const isFollowing = isFollowingPhotographer(p.id);
               const followersCount = getFollowersCount(p.id);
               const hasBlue = isBlueBadgeActive(p);
+              const pCountry = getCountryFromCity(p.current_city);
 
               return (
                 <article key={p.id} className="card featured-photographer-card">
@@ -3545,7 +3681,7 @@ export default function App() {
                       }}
                     >
                       <span className="city-pill">
-                        <MapPin size={14} /> Actuellement à : {p.current_city}
+                        <MapPin size={14} /> {p.current_city} ({pCountry})
                       </span>
                       {p.gender && <span className="meta-row">• {p.gender}</span>}
                     </div>
@@ -3862,7 +3998,8 @@ export default function App() {
                 <h2>Boutique Photos — Images en vente par nos photographes</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
                   Achetez des fichiers HD, tirages ou licences par paiement
-                  direct Banque ou MonCash avec confirmation sur WhatsApp.
+                  direct (MonCash, Zelle, PayPal ou virement) avec confirmation
+                  sur WhatsApp.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -3896,11 +4033,15 @@ export default function App() {
               value={saleFilterCity}
               onChange={(e) => setSaleFilterCity(e.target.value)}
             >
-              <option value="">Toutes les villes</option>
-              {HAITI_CITIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
+              <option value="">Toutes les villes (Haïti & Monde)</option>
+              {Object.entries(COUNTRIES_AND_CITIES).map(([country, cities]) => (
+                <optgroup key={country} label={country}>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
 
@@ -3936,7 +4077,7 @@ export default function App() {
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti (Banque / MonCash).`,
+                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`,
               );
 
               return (
@@ -4038,7 +4179,8 @@ export default function App() {
                         )}
                         {owner.moncash_info && (
                           <div style={{ whiteSpace: "pre-line" }}>
-                            <strong>MonCash :</strong> {owner.moncash_info}
+                            <strong>MonCash / Zelle / PayPal :</strong>{" "}
+                            {owner.moncash_info}
                           </div>
                         )}
                       </div>
@@ -4111,8 +4253,8 @@ export default function App() {
               <div>
                 <h2>Nouvelles & Médias — Photographie Haïtienne</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Portraits de photographes haïtiens d’ici et d’ailleurs,
-                  activités récentes, événements à venir et flux automatisés.
+                  Portraits de photographes haïtiens d’Haïti et de la diaspora,
+                  activités récentes et événements à venir.
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -4171,7 +4313,7 @@ export default function App() {
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Ex: expo photo jacmel samedi 15h avec marc, entrée gratuite, tirages disponibles..."
+                    placeholder="Ex: expo photo jacmel ou miami samedi 15h, entrée gratuite, tirages disponibles..."
                     value={pubRawNotes}
                     onChange={(e) => setPubRawNotes(e.target.value)}
                   />
@@ -4216,11 +4358,17 @@ export default function App() {
                   value={pubCity}
                   onChange={(e) => setPubCity(e.target.value)}
                 >
-                  {HAITI_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
+                  {Object.entries(COUNTRIES_AND_CITIES).map(
+                    ([country, cities]) => (
+                      <optgroup key={country} label={country}>
+                        {cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ),
+                  )}
                   <option value="Diaspora / International">
                     Diaspora / International
                   </option>
@@ -4468,8 +4616,8 @@ export default function App() {
           <div className="dashboard-box" style={{ marginBottom: "24px" }}>
             <h2>Marketplace Matériel Photo</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-              Achetez ou vendez du matériel photo entre photographes et membres
-              de la communauté en Haïti.
+              Achetez ou vendez du matériel photo entre photographes haïtiens en
+              Haïti et dans la diaspora.
             </p>
 
             {session?.user ? (
@@ -4519,15 +4667,21 @@ export default function App() {
                   value={itemCity}
                   onChange={(e) => setItemCity(e.target.value)}
                 >
-                  {HAITI_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
+                  {Object.entries(COUNTRIES_AND_CITIES).map(
+                    ([country, cities]) => (
+                      <optgroup key={country} label={country}>
+                        {cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ),
+                  )}
                 </select>
                 <input
                   type="text"
-                  placeholder="Votre WhatsApp (ex: 50937000000)"
+                  placeholder="Votre WhatsApp (ex: 50937000000 ou 1305...)"
                   value={itemWhatsapp}
                   onChange={(e) => setItemWhatsapp(e.target.value)}
                   required
@@ -4606,11 +4760,15 @@ export default function App() {
               value={marketCity}
               onChange={(e) => setMarketCity(e.target.value)}
             >
-              <option value="">Toutes les villes</option>
-              {HAITI_CITIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
+              <option value="">Toutes les villes (Haïti & Monde)</option>
+              {Object.entries(COUNTRIES_AND_CITIES).map(([country, cities]) => (
+                <optgroup key={country} label={country}>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -4752,7 +4910,7 @@ export default function App() {
               }}
             >
               {isSignUp
-                ? "Renseignez vos informations, votre sexe et prenez un selfie caméra pour éviter l'usurpation d'identité."
+                ? "Rejoignez le réseau mondial des photographes haïtiens (en Haïti ou dans la diaspora) et vérifiez votre identité par selfie."
                 : "Partagez vos réalisations et indiquez votre ville en temps réel aux clients."}
             </p>
 
@@ -4781,21 +4939,47 @@ export default function App() {
                   </select>
                   <input
                     type="text"
-                    placeholder="Numéro WhatsApp (ex: 50937000000)"
+                    placeholder="WhatsApp avec indicatif pays (ex: 50937000000 ou 1305...)"
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
                     required
                   />
                   <select
+                    value={signUpCountry}
+                    onChange={(e) => {
+                      const nextCountry = e.target.value;
+                      setSignUpCountry(nextCountry);
+                      const firstCity =
+                        COUNTRIES_AND_CITIES[nextCountry]?.[0] || "";
+                      setCity(firstCity);
+                    }}
+                  >
+                    {COUNTRY_LIST.map((country) => (
+                      <option key={country} value={country}>
+                        Pays : {country}
+                      </option>
+                    ))}
+                  </select>
+                  <select
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                   >
-                    {HAITI_CITIES.map((c) => (
+                    {(COUNTRIES_AND_CITIES[signUpCountry] || []).map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
                     ))}
+                    <option value="__custom__">Autre ville (Préciser)</option>
                   </select>
+                  {city === "__custom__" && (
+                    <input
+                      type="text"
+                      placeholder="Nom de votre ville actuelle"
+                      value={customSignUpCity}
+                      onChange={(e) => setCustomSignUpCity(e.target.value)}
+                      required
+                    />
+                  )}
                   <div>
                     <label
                       style={{
@@ -5150,7 +5334,8 @@ export default function App() {
               }}
             >
               {BLUE_BADGE_OFFER_TEXT}. Avec le Badge Bleu, votre profil et vos
-              œuvres passent en tête du fil et de la boutique.
+              œuvres passent en tête du fil et de la boutique (Haïti &
+              Diaspora).
             </p>
             <p
               style={{
@@ -5275,7 +5460,8 @@ export default function App() {
 
           <div className="dashboard-box">
             <h2>
-              Informations Personnelles, Sexe & Paiements (Banque / MonCash)
+              Informations Personnelles, Sexe & Paiements (MonCash / Zelle /
+              PayPal / Banque)
             </h2>
             <p
               style={{
@@ -5284,8 +5470,8 @@ export default function App() {
                 marginBottom: "16px",
               }}
             >
-              Modifiez votre nom, votre studio, votre sexe, votre WhatsApp,
-              votre spécialité, vos coordonnées bancaires et votre MonCash.
+              Renseignez vos informations et vos moyens de paiement locaux ou
+              internationaux pour vos clients en Haïti et dans la diaspora.
             </p>
 
             <form onSubmit={handleSavePersonalInfo} className="form-grid">
@@ -5310,7 +5496,7 @@ export default function App() {
                   type="text"
                   value={profileStudioName}
                   onChange={(e) => setProfileStudioName(e.target.value)}
-                  placeholder="Ex: MP Haïti Studio"
+                  placeholder="Ex: MP Studio"
                 />
               </div>
 
@@ -5332,13 +5518,13 @@ export default function App() {
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Numéro WhatsApp
+                  WhatsApp (avec indicatif pays)
                 </label>
                 <input
                   type="text"
                   value={profileWhatsapp}
                   onChange={(e) => setProfileWhatsapp(e.target.value)}
-                  placeholder="Ex: 50937000000"
+                  placeholder="Ex: 50937000000 ou 1305..."
                 />
               </div>
 
@@ -5356,25 +5542,26 @@ export default function App() {
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Coordonnées bancaires (Banque, Compte, Titulaire)
+                  Banque / Virement (Haïti ou International)
                 </label>
                 <textarea
                   rows={2}
                   value={profileBankInfo}
                   onChange={(e) => setProfileBankInfo(e.target.value)}
-                  placeholder="Ex: Unibank / Sogebank — Compte : XXXX — Titulaire : ..."
+                  placeholder="Ex: Unibank / Sogebank / Bank of America / IBAN..."
                 />
               </div>
 
               <div style={{ gridColumn: "1 / -1" }}>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  MonCash (Numéro / Nom du compte)
+                  Paiement mobile / Diaspora (MonCash, Zelle, PayPal, CashApp,
+                  Interac)
                 </label>
                 <textarea
                   rows={2}
                   value={profileMoncashInfo}
                   onChange={(e) => setProfileMoncashInfo(e.target.value)}
-                  placeholder="Ex: MonCash 509 37XX XXXX — Nom : ..."
+                  placeholder="Ex: MonCash 509 37XX XXXX | Zelle / PayPal : email@exemple.com"
                 />
               </div>
 
@@ -5402,7 +5589,7 @@ export default function App() {
           </div>
 
           <div className="dashboard-box">
-            <h2>Statut & Localisation en Temps Réel</h2>
+            <h2>Statut & Localisation en Temps Réel (Haïti & Monde)</h2>
             <p
               style={{
                 color: "var(--muted)",
@@ -5410,27 +5597,71 @@ export default function App() {
                 marginBottom: "16px",
               }}
             >
-              Dès que vous changez votre ville ou votre disponibilité, les
-              visiteurs le voient instantanément.
+              Mettez à jour votre ville actuelle (que vous soyez en Haïti ou en
+              déplacement dans la diaspora) pour apparaître en temps réel.
             </p>
 
             <div className="form-grid">
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Ville actuelle
+                  Ville actuelle ({getCountryFromCity(myProfile.current_city)})
                 </label>
                 <select
-                  value={myProfile.current_city}
-                  onChange={(e) =>
-                    updateLiveStatus({ current_city: e.target.value })
+                  value={
+                    ALL_WORLD_CITIES.includes(myProfile.current_city)
+                      ? myProfile.current_city
+                      : "__custom_current__"
                   }
+                  onChange={(e) => {
+                    if (e.target.value !== "__custom_current__") {
+                      updateLiveStatus({ current_city: e.target.value });
+                    }
+                  }}
                 >
-                  {HAITI_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                  {Object.entries(COUNTRIES_AND_CITIES).map(
+                    ([country, cities]) => (
+                      <optgroup key={country} label={country}>
+                        {cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ),
+                  )}
+                  {!ALL_WORLD_CITIES.includes(myProfile.current_city) && (
+                    <option value="__custom_current__">
+                      {myProfile.current_city}
                     </option>
-                  ))}
+                  )}
                 </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  Ou saisir une autre ville du monde
+                </label>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <input
+                    type="text"
+                    placeholder="Ex: Tampa, Lyon, Santiago..."
+                    value={customDashboardCity}
+                    onChange={(e) => setCustomDashboardCity(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!customDashboardCity.trim() || saving}
+                    onClick={() => {
+                      updateLiveStatus({
+                        current_city: customDashboardCity.trim(),
+                      });
+                      setCustomDashboardCity("");
+                    }}
+                  >
+                    OK
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -5462,7 +5693,7 @@ export default function App() {
                   onBlur={(e) =>
                     updateLiveStatus({ status_note: e.target.value })
                   }
-                  placeholder="Ex: En shooting à Pétion-Ville jusqu'à 18h"
+                  placeholder="Ex: Disponible ce week-end à Miami / Pétion-Ville"
                 />
               </div>
 
@@ -5474,7 +5705,7 @@ export default function App() {
                   type="text"
                   defaultValue={myProfile.address || ""}
                   onBlur={(e) => updateLiveStatus({ address: e.target.value })}
-                  placeholder="Ex: Pétion-Ville, Rue Panaméricaine"
+                  placeholder="Ex: Pétion-Ville / North Miami / Plateau Mont-Royal"
                 />
               </div>
 
@@ -5721,7 +5952,7 @@ export default function App() {
               }}
             >
               Proposez vos photos à l'achat (fichier numérique HD, tirage ou
-              licence) avec paiement Banque / MonCash et confirmation sur
+              licence) avec paiement local ou international et confirmation sur
               WhatsApp.
             </p>
 
@@ -5837,7 +6068,7 @@ export default function App() {
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Collez vos idées ou notes brutes ici (ex: séance portrait à Cap-Haïtien, nouveaux tirages disponibles...)"
+                  placeholder="Collez vos idées ou notes brutes ici..."
                   value={rawDraftNotes}
                   onChange={(e) => setRawDraftNotes(e.target.value)}
                 />
@@ -5864,7 +6095,7 @@ export default function App() {
                 onChange={(e) => setPostType(e.target.value)}
               >
                 <option value="portrait_photographe">
-                  Photographe haïtien (d’ici ou d’ailleurs)
+                  Photographe haïtien (Haïti ou Diaspora)
                 </option>
                 <option value="activite_recente">Activité récente</option>
                 <option value="a_venir">À venir (Événement / Agenda)</option>
@@ -5889,11 +6120,17 @@ export default function App() {
                 value={postCity}
                 onChange={(e) => setPostCity(e.target.value)}
               >
-                {HAITI_CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
+                {Object.entries(COUNTRIES_AND_CITIES).map(
+                  ([country, cities]) => (
+                    <optgroup key={country} label={country}>
+                      {cities.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
                 <option value="Diaspora / International">
                   Diaspora / International
                 </option>
