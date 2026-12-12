@@ -28,8 +28,1325 @@ import {
 import { supabase } from "./supabase";
 import "./styles.css";
 
+const UI_COPY = {
+  fr: {
+    langNames: { fr: "FR", en: "EN", es: "ES" },
+    nav: {
+      explore: "Explorer les photographes",
+      worksByCategory: "Travaux par catégorie",
+      photoShop: "Boutique Photos",
+      news: "Nouvelles",
+      updates: "Actus & Appareils",
+      marketplace: "Matériel à vendre",
+      myLiveSpace: "Mon Espace Live",
+      signOut: "Se déconnecter",
+      photographerSpace: "Espace Photographe",
+      toggleMenu: "Ouvrir ou fermer le menu",
+    },
+    notifications: {
+      title: "Notifications",
+      markAllRead: "Tout marquer lu",
+      empty:
+        "Aucune notification pour le moment. Cliquez sur « Suivre » sur un photographe pour recevoir ses nouveautés.",
+    },
+    footer: {
+      tagline:
+        "Le réseau mondial des photographes haïtiens — répertoire en temps réel, portfolios, boutique photos et marché matériel en Haïti et dans la diaspora.",
+      contactLabel: "Contact :",
+      quickNav: "Navigation rapide",
+      officialNetworks: "Réseaux officiels",
+      rights: "Haïti & Diaspora. Tous droits réservés.",
+      ipNotice:
+        "Les œuvres et photographies restent la propriété intellectuelle de leurs auteurs respectifs — reproduction non autorisée interdite.",
+    },
+    countries: {
+      "Haïti": "Haïti",
+      "États-Unis": "États-Unis",
+      Canada: "Canada",
+      France: "France",
+      "République dominicaine": "République dominicaine",
+      "Chili / Brésil / Autre": "Chili / Brésil / Autre",
+      "Diaspora / International": "Diaspora / International",
+    },
+    cities: {
+      "Port-au-Prince": "Port-au-Prince",
+      "Pétion-Ville": "Pétion-Ville",
+      Delmas: "Delmas",
+      Tabarre: "Tabarre",
+      Carrefour: "Carrefour",
+      "Léogâne": "Léogâne",
+      Jacmel: "Jacmel",
+      "Cap-Haïtien": "Cap-Haïtien",
+      "Les Cayes": "Les Cayes",
+      "Gonaïves": "Gonaïves",
+      "Saint-Marc": "Saint-Marc",
+      "Jérémie": "Jérémie",
+      Hinche: "Hinche",
+      "Fort-Liberté": "Fort-Liberté",
+      Ouanaminthe: "Ouanaminthe",
+      Miami: "Miami",
+      "Fort Lauderdale": "Fort Lauderdale",
+      "West Palm Beach": "West Palm Beach",
+      Orlando: "Orlando",
+      "New York": "New York",
+      Brooklyn: "Brooklyn",
+      Boston: "Boston",
+      Atlanta: "Atlanta",
+      "Washington D.C.": "Washington D.C.",
+      Chicago: "Chicago",
+      Houston: "Houston",
+      "Los Angeles": "Los Angeles",
+      "Montréal": "Montréal",
+      Laval: "Laval",
+      Ottawa: "Ottawa",
+      Gatineau: "Gatineau",
+      "Québec": "Québec",
+      Toronto: "Toronto",
+      Paris: "Paris",
+      "Saint-Denis": "Saint-Denis",
+      Lyon: "Lyon",
+      Marseille: "Marseille",
+      Bordeaux: "Bordeaux",
+      "Guadeloupe / Martinique": "Guadeloupe / Martinique",
+      "Saint-Domingue": "Saint-Domingue",
+      Santiago: "Santiago",
+      "Punta Cana": "Punta Cana",
+      "Puerto Plata": "Puerto Plata",
+      "Santiago (Chili)": "Santiago (Chili)",
+      "São Paulo": "São Paulo",
+      "Rio de Janeiro": "Rio de Janeiro",
+      "Nassau (Bahamas)": "Nassau (Bahamas)",
+      "Providenciales (Turks & Caicos)": "Providenciales (Turks & Caicos)",
+    },
+    genders: {
+      Homme: "Homme",
+      Femme: "Femme",
+      "Non précisé": "Non précisé",
+    },
+    categories: {
+      Tous: "Tous",
+      Portrait: "Portrait",
+      Mariage: "Mariage",
+      "Événementiel": "Événementiel",
+      "Mode / Studio": "Mode / Studio",
+      "Produit / Business": "Produit / Business",
+    },
+    formats: {
+      "Fichier numérique HD": "Fichier numérique HD",
+      "Tirage photo (Print)": "Tirage photo (Print)",
+      "Licence / Presse": "Licence / Presse",
+    },
+    postTypes: {
+      portrait_photographe: "Photographe haïtien",
+      activite_recente: "Activité récente",
+      a_venir: "À venir",
+    },
+    blueBadgeOffer: "Abonnement Badge Bleu — 50 $ USD / an",
+    moncashInfo:
+      "MonCash / Zelle / PayPal — Confirmez votre référence de paiement sur WhatsApp",
+    home: {
+      heroTitlePrefix: "Le réseau mondial des photographes haïtiens",
+      heroTitleAccent: "disponibles en temps réel",
+      heroSubtitle:
+        "En Haïti comme dans la diaspora (États-Unis, Canada, France, Caraïbes) : explorez les portfolios par ville et réservez un photographe sur place.",
+      searchPlaceholder: "Nom, studio ou spécialité...",
+      allCountries: "Tous les pays (Haïti & Monde)",
+      otherDestinations: "Autres destinations",
+      allCitiesCountry: "Toutes les villes",
+      allCitiesRealtime: "Toutes les villes (Temps réel)",
+      eventTypePlaceholder: "Type d'événement...",
+      availableNow: "Disponibles maintenant",
+      searchBtn: "Rechercher",
+      trendingTitle: "Tendances & Réservations Rapides",
+      storiesTitle: "Stories en direct (Haïti & Diaspora)",
+      createStory: "Créer Story",
+      publish: "Publier",
+      login: "Connexion",
+      featuredTitle: "Photographes haïtiens à la une",
+      onlineAvailable: "En ligne / Disponible",
+      busy: "Occupé",
+      onlineDot: "En ligne / Disponible",
+      busyDot: "Occupé",
+      startingAt: "À partir de",
+      subscriberSingle: "abonné",
+      subscriberPlural: "abonnés",
+      defaultSpecialty: "Portrait & Événementiel",
+      defaultStatusNote: "Disponible pour shooting",
+      addressZone: "Adresse / Zone :",
+      blueBadgeVerified: "Badge Bleu Vérifié",
+      activeShop: "Boutique active",
+      shopBtn: "Boutique",
+      viewPage: "Voir page",
+      follow: "Suivre",
+      following: "Abonné",
+      unfollowTitle: "Ne plus suivre",
+      followTitle: "Suivre ce photographe",
+      whatsappTitle: "Contacter sur WhatsApp",
+      shareTitle: "Partager ce profil",
+      bookBtn: "Réserver",
+      waGreetingPrefix: "Bonjour",
+      waGreetingMiddle: ", j'ai vu votre profil sur FotografAyiti (présent à",
+      waGreetingSuffix: ") et j'aimerais réserver une prestation photo.",
+      shareProfileTextPrefix: "Découvrez",
+      shareProfileTextSuffix: "sur FotografAyiti",
+    },
+    profile: {
+      back: "Retour",
+      notFound: "Profil photographe introuvable.",
+      coverAltPrefix: "Couverture de",
+      blueBadgeVerified: "Badge Bleu Vérifié",
+      addressLabel: "Adresse :",
+      startingAt: "À partir de",
+      reviewSingle: "avis",
+      reviewPlural: "avis",
+      follow: "Suivre",
+      following: "Abonné",
+      whatsappDirect: "WhatsApp direct",
+      share: "Partager",
+      bankLabel: "Banque / Virement :",
+      mobilePayLabel: "MonCash / Zelle / PayPal :",
+      portfolioTitle: "Portfolio",
+      noWorksCategory: "Aucune photo dans cette catégorie pour ce photographe.",
+      likeSingle: "Like",
+      likePlural: "Likes",
+      viewSingle: "vue",
+      viewPlural: "vues",
+      photosForSaleTitle: "Photos en vente",
+      noPhotosForSale: "Aucune photo mise en vente pour le moment.",
+      sold: "Vendu",
+      buyWhatsapp: "Acheter via WhatsApp",
+      gearForSaleTitle: "Matériel en vente",
+      noGearForSale: "Aucun matériel en vente publié par ce photographe.",
+      contactWhatsapp: "Contacter sur WhatsApp",
+      bookThisPhotographer: "Réserver ce photographe",
+      bookingSent: "Votre demande a bien été envoyée au photographe !",
+      yourName: "Votre nom",
+      yourWhatsapp: "Votre numéro WhatsApp (avec indicatif pays)",
+      bookingDetails: "Détails (type de shooting, ville, lieu, heure...)",
+      sendRequest: "Envoyer la demande",
+      clientReviewsTitle: "Avis des clients",
+      noReviews:
+        "Aucun avis pour le moment. Soyez le premier à partager votre expérience.",
+      leaveReviewTitle: "Laisser un avis",
+      rating5: "★★★★★ (5/5 - Excellent)",
+      rating4: "★★★★☆ (4/5 - Très bien)",
+      rating3: "★★★☆☆ (3/5 - Bien)",
+      rating2: "★★☆☆☆ (2/5 - Moyen)",
+      rating1: "★☆☆☆☆ (1/5 - Insuffisant)",
+      reviewCommentPlaceholder: "Votre avis sur la prestation...",
+      sending: "Envoi...",
+      publishReview: "Publier l'avis",
+      reviewSuccess: "Merci ! Votre avis est maintenant visible.",
+    },
+    worksPage: {
+      title: "Travaux des photographes par catégorie",
+      subtitle:
+        "Les œuvres des photographes avec Badge Bleu sont mises en avant en tête du fil.",
+      featuredPrefix: "À la une",
+      byPrefix: "Par",
+      viewAndBook: "Voir page & Réserver",
+    },
+    shopPage: {
+      title: "Boutique Photos — Images en vente par nos photographes",
+      subtitle:
+        "Achetez des fichiers HD, tirages ou licences par paiement direct (MonCash, Zelle, PayPal ou virement) avec confirmation sur WhatsApp.",
+      allFormats: "Tous les formats",
+      allCities: "Toutes les villes (Haïti & Monde)",
+      activeOnly: "Photographes actifs uniquement",
+      sold: "Vendu",
+      featuredPrefix: "À la une",
+      byPrefix: "Par",
+      activePhotographer: "Photographe actif",
+      bankShort: "Banque :",
+      mobileShort: "MonCash / Zelle / PayPal :",
+      buyWhatsapp: "Acheter via WhatsApp",
+      relist: "Remettre dispo",
+      markSold: "Marquer vendu",
+    },
+    newsPage: {
+      title: "Nouvelles & Médias — Photographie Haïtienne",
+      subtitle:
+        "Portraits de photographes haïtiens d’Haïti et de la diaspora, activités récentes et événements à venir.",
+      proposeNews: "Proposer une nouvelle",
+      closeForm: "Fermer le formulaire",
+      filterAll: "Tous",
+      filterPhotographers: "Photographes haïtiens",
+      filterRecent: "Activités récentes",
+      filterUpcoming: "À venir",
+      assistantLabel:
+        "Assistant de rédaction rapide (notes brutes → mise en forme automatisée)",
+      assistantPlaceholder:
+        "Ex: expo photo jacmel ou miami samedi 15h, entrée gratuite, tirages disponibles...",
+      structureBtn: "Structurer mes notes en 1 clic",
+      titlePlaceholder: "Titre de la nouvelle ou de l'activité",
+      recentActivityOpt: "Activité récente",
+      upcomingOpt: "À venir (Événement / Agenda)",
+      portraitOpt: "Photographe haïtien",
+      writerPlaceholder: "Votre nom (contributeur / rédacteur)",
+      creditPlaceholder: "Crédit photo (optionnel)",
+      contentPlaceholder: "Texte complet de votre proposition...",
+      sending: "Envoi...",
+      submitProposal: "Envoyer la proposition",
+      proposalSuccess:
+        "Merci ! Votre proposition a bien été envoyée pour validation avant publication.",
+      dateLabel: "Date :",
+      editorialBy: "Rédaction :",
+      creditLabel: "Crédit :",
+      defaultNewsBadge: "Nouvelle",
+    },
+    updatesPage: {
+      title: "Nouveaux Appareils & Mises à Jour",
+      subtitle:
+        "Veille automatique conservée pour les visiteurs et les photographes.",
+      all: "Tous",
+      newDevice: "Nouvel appareil",
+      update: "Mise à jour",
+      readMore: "Lire l'annonce complète",
+    },
+    marketPage: {
+      title: "Marketplace Matériel Photo",
+      subtitle:
+        "Achetez ou vendez du matériel photo entre photographes haïtiens en Haïti et dans la diaspora.",
+      itemTitlePlaceholder: "Nom du matériel (ex: Canon EOS R6, Godox V1...)",
+      catBody: "Boîtier",
+      catLens: "Objectif",
+      catLighting: "Éclairage / Flash",
+      catTripod: "Trépied / Stabilisateur",
+      catAccessories: "Accessoires",
+      condNew: "Neuf",
+      condLikeNew: "Comme neuf",
+      condGood: "Bon état",
+      condHeavy: "Usage intensif",
+      pricePlaceholder: "Prix en USD (ex: 450)",
+      whatsappPlaceholder: "Votre WhatsApp (ex: 50937000000 ou 1305...)",
+      descPlaceholder: "Description (état, accessoires inclus...)",
+      publishing: "Publication...",
+      publishAd: "Publier l'annonce",
+      loginToSell: "Se connecter pour vendre un matériel",
+      allCategories: "Toutes les catégories",
+      allCities: "Toutes les villes (Haïti & Monde)",
+      sellerLabel: "Vendeur :",
+      contactWhatsapp: "Contacter sur WhatsApp",
+      relist: "Remettre dispo",
+      markSold: "Marquer vendu",
+    },
+    authPage: {
+      signUpTitle: "Créer un compte Photographe",
+      signInTitle: "Connexion Photographe",
+      signUpSubtitle:
+        "Rejoignez le réseau mondial des photographes haïtiens (en Haïti ou dans la diaspora) et vérifiez votre identité par selfie.",
+      signInSubtitle:
+        "Partagez vos réalisations et indiquez votre ville en temps réel aux clients.",
+      fullNamePlaceholder: "Votre nom complet ou nom de studio",
+      genderPrefix: "Sexe :",
+      whatsappPlaceholder:
+        "WhatsApp avec indicatif pays (ex: 50937000000 ou 1305...)",
+      countryPrefix: "Pays :",
+      otherCityOpt: "Autre ville (Préciser)",
+      customCityPlaceholder: "Nom de votre ville actuelle",
+      selfieLabel:
+        "Scan / Selfie caméra anti-usurpation d'identité (obligatoire)",
+      emailPlaceholder: "Adresse email",
+      passwordPlaceholder: "Mot de passe",
+      processing: "Traitement...",
+      createAndVerify: "Créer mon profil & vérifier mon selfie",
+      signInBtn: "Se connecter",
+      alreadyRegistered: "Déjà inscrit ? Se connecter",
+      noAccount: "Pas encore de compte ? Créer un profil",
+    },
+    dashboard: {
+      loading: "Chargement de votre espace photographe...",
+      modBadgeTitle:
+        "Vérification d'identité (Selfie) & Abonnements Badge Bleu",
+      modBadgeSubtitle:
+        "Vérifiez le selfie de chaque photographe avant d'activer son Badge Bleu (1 an) ou de le retirer.",
+      noBadgeCandidates: "Aucune demande ou selfie à vérifier pour le moment.",
+      genderUnspecified: "Sexe non précisé",
+      blueBadgeStatusLabel: "Statut Badge Bleu :",
+      statusActive: "Actif",
+      statusPending: "En attente de validation",
+      statusInactive: "Inactif",
+      selfieProvided: "Selfie fourni",
+      noSelfie: "Pas de selfie",
+      activateBadge1y: "Activer Badge Bleu (1 an)",
+      removeBadge: "Retirer Badge",
+      pendingPostsTitle: "Propositions de nouvelles en attente de validation",
+      pendingPostsSubtitle:
+        "Relisez les propositions envoyées par les visiteurs et publiez-les en 1 clic.",
+      approvePublish: "Publier",
+      delete: "Supprimer",
+      badgeSectionTitle: "Badge Bleu Vérifié & Mise en Avant Prioritaire",
+      badgeSectionDescPrefix: "Avec le Badge Bleu, votre profil et vos œuvres passent en tête du fil et de la boutique (Haïti & Diaspora).",
+      paymentLabel: "Paiement :",
+      currentStatusLabel: "Statut actuel :",
+      statusBadgeActive: "Badge Bleu ACTIF (Mis en avant dans le fil)",
+      statusBadgePending: "Demande envoyée (en attente de confirmation paiement)",
+      statusBadgeStandard: "Compte standard",
+      badgeActiveBtn: "Badge Bleu Actif",
+      requestAlreadySentBtn: "Demande déjà envoyée",
+      requestBadgeBtn: "Demander mon Badge Bleu (50 $ / an)",
+      confirmWhatsappBtn: "Confirmer le paiement sur WhatsApp",
+      selfieVerifyLabel:
+        "Selfie de vérification d'identité (anti-usurpation d'identité)",
+      uploadingSelfie: "Envoi selfie...",
+      updateSelfieBtn: "Mettre à jour mon selfie",
+      personalInfoTitle:
+        "Informations Personnelles, Sexe & Paiements (MonCash / Zelle / PayPal / Banque)",
+      personalInfoSubtitle:
+        "Renseignez vos informations et vos moyens de paiement locaux ou internationaux pour vos clients en Haïti et dans la diaspora.",
+      fullNameLabel: "Nom complet",
+      studioNameLabel: "Nom du studio",
+      genderLabel: "Sexe",
+      whatsappLabel: "WhatsApp (avec indicatif pays)",
+      specialtyLabel: "Spécialité",
+      bankLabel: "Banque / Virement (Haïti ou International)",
+      mobilePayLabel:
+        "Paiement mobile / Diaspora (MonCash, Zelle, PayPal, CashApp, Interac)",
+      saving: "Enregistrement...",
+      savePersonalInfoBtn: "Enregistrer mes informations",
+      liveStatusTitle: "Statut & Localisation en Temps Réel (Haïti & Monde)",
+      liveStatusSubtitle:
+        "Mettez à jour votre ville actuelle (que vous soyez en Haïti ou en déplacement dans la diaspora) pour apparaître en temps réel.",
+      currentCityLabel: "Ville actuelle",
+      otherWorldCityLabel: "Ou saisir une autre ville du monde",
+      otherWorldCityPlaceholder: "Ex: Tampa, Lyon, Santiago...",
+      availabilityLabel: "Disponibilité",
+      availableNowOpt: "Disponible maintenant (En direct)",
+      busyOpt: "Occupé / Indisponible",
+      quickNoteLabel: "Message rapide",
+      addressLabel: "Adresse / Quartier",
+      startingPriceLabel: "Tarif de départ (USD)",
+      avatarLabel: "Photo de profil",
+      saveAvatarBtn: "Enregistrer la photo de profil",
+      coverLabel: "Photo de couverture du profil",
+      saveCoverBtn: "Enregistrer la photo de couverture",
+      uploadWorkTitle: "Publier une photo dans mon portfolio",
+      workTitlePlaceholder: "Titre ou style de la photo (ex: Studio lumière douce)",
+      sendingWork: "Envoi...",
+      addToPortfolioBtn: "Ajouter au portfolio",
+      sellPhotoTitle: "Mettre une image en vente (Boutique Photos)",
+      sellPhotoSubtitle:
+        "Proposez vos photos à l'achat (fichier numérique HD, tirage ou licence) avec paiement local ou international et confirmation sur WhatsApp.",
+      saleTitlePlaceholder: "Titre de l'image (ex: Coucher de soleil à Jacmel)",
+      salePricePlaceholder: "Prix en USD (ex: 25)",
+      saleDescPlaceholder: "Détails (résolution, dimensions, usage...)",
+      putPhotoOnSaleBtn: "Mettre l'image en vente",
+      editorialTitle: "Rédaction & Publication — Nouvelles / Activités / Flyers",
+      editorialSubtitle:
+        "Utilisez l'assistant en 1 clic à partir de vos notes brutes, puis ajoutez vos photos ou flyers et publiez.",
+      editorialAssistantLabel:
+        "Assistant de rédaction rapide (notes brutes → article structuré en 1 clic)",
+      editorialNotesPlaceholder: "Collez vos idées ou notes brutes ici...",
+      transformNotesBtn: "Transformer mes notes en 1 clic",
+      editorialTitlePlaceholder:
+        "Titre de la nouvelle, du portrait ou de l'événement",
+      portraitOptLong: "Photographe haïtien (Haïti ou Diaspora)",
+      recentOpt: "Activité récente",
+      upcomingOptLong: "À venir (Événement / Agenda)",
+      writerNamePlaceholder: "Nom du rédacteur",
+      outletPlaceholder: "Média / Rubrique (optionnel)",
+      editorialContentPlaceholder:
+        "Texte complet de la nouvelle, informations sur le photographe ou détails de l'activité...",
+      editorialMediaLabel:
+        "Photo(s) de l'activité ou flyer (1 photo ou sélection multiple)",
+      creditPlaceholder: "Crédit photo / flyer (ex: Photo : ... / Flyer : ...)",
+      uploadingMedia: "Envoi des images/flyers en cours...",
+      removeImageTitle: "Retirer cette image",
+      publishImmediately: "Publier immédiatement (Admin)",
+      publishNewsBtn: "Publier la nouvelle",
+      saveDraftBtn: "Enregistrer en brouillon",
+      writerPrefix: "Rédacteur :",
+      photoSingle: "photo",
+      photoPlural: "photos",
+      publishedLabel: "Publié",
+      draftLabel: "Brouillon",
+      inquiriesTitle: "Demandes de prestations reçues",
+      noInquiries: "Aucune demande pour le moment.",
+      whatsappShort: "WhatsApp :",
+      cityShort: "Ville :",
+      dateShort: "Date :",
+    },
+  },
+  en: {
+    langNames: { fr: "FR", en: "EN", es: "ES" },
+    nav: {
+      explore: "Explore Photographers",
+      worksByCategory: "Works by Category",
+      photoShop: "Photo Shop",
+      news: "News",
+      updates: "Gear & Updates",
+      marketplace: "Gear Marketplace",
+      myLiveSpace: "My Live Space",
+      signOut: "Sign out",
+      photographerSpace: "Photographer Space",
+      toggleMenu: "Toggle navigation menu",
+    },
+    notifications: {
+      title: "Notifications",
+      markAllRead: "Mark all read",
+      empty:
+        "No notifications yet. Click “Follow” on a photographer to get their latest updates.",
+    },
+    footer: {
+      tagline:
+        "The global network of Haitian photographers — real-time directory, portfolios, photo shop, and gear marketplace in Haiti and the diaspora.",
+      contactLabel: "Contact:",
+      quickNav: "Quick Navigation",
+      officialNetworks: "Official Channels",
+      rights: "Haiti & Diaspora. All rights reserved.",
+      ipNotice:
+        "Artworks and photographs remain the intellectual property of their respective authors — unauthorized reproduction is prohibited.",
+    },
+    countries: {
+      "Haïti": "Haiti",
+      "États-Unis": "United States",
+      Canada: "Canada",
+      France: "France",
+      "République dominicaine": "Dominican Republic",
+      "Chili / Brésil / Autre": "Chile / Brazil / Other",
+      "Diaspora / International": "Diaspora / International",
+    },
+    cities: {
+      "Port-au-Prince": "Port-au-Prince",
+      "Pétion-Ville": "Pétion-Ville",
+      Delmas: "Delmas",
+      Tabarre: "Tabarre",
+      Carrefour: "Carrefour",
+      "Léogâne": "Léogâne",
+      Jacmel: "Jacmel",
+      "Cap-Haïtien": "Cap-Haïtien",
+      "Les Cayes": "Les Cayes",
+      "Gonaïves": "Gonaïves",
+      "Saint-Marc": "Saint-Marc",
+      "Jérémie": "Jérémie",
+      Hinche: "Hinche",
+      "Fort-Liberté": "Fort-Liberté",
+      Ouanaminthe: "Ouanaminthe",
+      Miami: "Miami",
+      "Fort Lauderdale": "Fort Lauderdale",
+      "West Palm Beach": "West Palm Beach",
+      Orlando: "Orlando",
+      "New York": "New York",
+      Brooklyn: "Brooklyn",
+      Boston: "Boston",
+      Atlanta: "Atlanta",
+      "Washington D.C.": "Washington D.C.",
+      Chicago: "Chicago",
+      Houston: "Houston",
+      "Los Angeles": "Los Angeles",
+      "Montréal": "Montreal",
+      Laval: "Laval",
+      Ottawa: "Ottawa",
+      Gatineau: "Gatineau",
+      "Québec": "Quebec City",
+      Toronto: "Toronto",
+      Paris: "Paris",
+      "Saint-Denis": "Saint-Denis",
+      Lyon: "Lyon",
+      Marseille: "Marseille",
+      Bordeaux: "Bordeaux",
+      "Guadeloupe / Martinique": "Guadeloupe / Martinique",
+      "Saint-Domingue": "Santo Domingo",
+      Santiago: "Santiago",
+      "Punta Cana": "Punta Cana",
+      "Puerto Plata": "Puerto Plata",
+      "Santiago (Chili)": "Santiago (Chile)",
+      "São Paulo": "São Paulo",
+      "Rio de Janeiro": "Rio de Janeiro",
+      "Nassau (Bahamas)": "Nassau (Bahamas)",
+      "Providenciales (Turks & Caicos)": "Providenciales (Turks & Caicos)",
+    },
+    genders: {
+      Homme: "Male",
+      Femme: "Female",
+      "Non précisé": "Unspecified",
+    },
+    categories: {
+      Tous: "All",
+      Portrait: "Portrait",
+      Mariage: "Wedding",
+      "Événementiel": "Events",
+      "Mode / Studio": "Fashion / Studio",
+      "Produit / Business": "Product / Business",
+    },
+    formats: {
+      "Fichier numérique HD": "HD Digital File",
+      "Tirage photo (Print)": "Photo Print",
+      "Licence / Presse": "License / Press",
+    },
+    postTypes: {
+      portrait_photographe: "Haitian Photographer",
+      activite_recente: "Recent Activity",
+      a_venir: "Upcoming",
+    },
+    blueBadgeOffer: "Blue Badge Subscription — $50 USD / year",
+    moncashInfo:
+      "MonCash / Zelle / PayPal — Confirm your payment reference on WhatsApp",
+    home: {
+      heroTitlePrefix: "The global network of Haitian photographers",
+      heroTitleAccent: "available in real time",
+      heroSubtitle:
+        "In Haiti and across the diaspora (United States, Canada, France, Caribbean): explore portfolios by city and book a photographer locally.",
+      searchPlaceholder: "Name, studio, or specialty...",
+      allCountries: "All countries (Haiti & World)",
+      otherDestinations: "Other destinations",
+      allCitiesCountry: "All cities",
+      allCitiesRealtime: "All cities (Real time)",
+      eventTypePlaceholder: "Event type...",
+      availableNow: "Available now",
+      searchBtn: "Search",
+      trendingTitle: "Trending & Quick Bookings",
+      storiesTitle: "Live Stories (Haiti & Diaspora)",
+      createStory: "Create Story",
+      publish: "Post",
+      login: "Sign in",
+      featuredTitle: "Featured Haitian Photographers",
+      onlineAvailable: "Online / Available",
+      busy: "Busy",
+      onlineDot: "Online / Available",
+      busyDot: "Busy",
+      startingAt: "Starting at",
+      subscriberSingle: "follower",
+      subscriberPlural: "followers",
+      defaultSpecialty: "Portrait & Events",
+      defaultStatusNote: "Available for shoots",
+      addressZone: "Address / Area:",
+      blueBadgeVerified: "Verified Blue Badge",
+      activeShop: "Active shop",
+      shopBtn: "Shop",
+      viewPage: "View page",
+      follow: "Follow",
+      following: "Following",
+      unfollowTitle: "Unfollow",
+      followTitle: "Follow this photographer",
+      whatsappTitle: "Message on WhatsApp",
+      shareTitle: "Share this profile",
+      bookBtn: "Book",
+      waGreetingPrefix: "Hello",
+      waGreetingMiddle: ", I saw your profile on FotografAyiti (in",
+      waGreetingSuffix: ") and would like to book a photo session.",
+      shareProfileTextPrefix: "Discover",
+      shareProfileTextSuffix: "on FotografAyiti",
+    },
+    profile: {
+      back: "Back",
+      notFound: "Photographer profile not found.",
+      coverAltPrefix: "Cover of",
+      blueBadgeVerified: "Verified Blue Badge",
+      addressLabel: "Address:",
+      startingAt: "Starting at",
+      reviewSingle: "review",
+      reviewPlural: "reviews",
+      follow: "Follow",
+      following: "Following",
+      whatsappDirect: "Direct WhatsApp",
+      share: "Share",
+      bankLabel: "Bank / Wire:",
+      mobilePayLabel: "MonCash / Zelle / PayPal:",
+      portfolioTitle: "Portfolio",
+      noWorksCategory: "No photos in this category for this photographer.",
+      likeSingle: "Like",
+      likePlural: "Likes",
+      viewSingle: "view",
+      viewPlural: "views",
+      photosForSaleTitle: "Photos for Sale",
+      noPhotosForSale: "No photos listed for sale right now.",
+      sold: "Sold",
+      buyWhatsapp: "Buy via WhatsApp",
+      gearForSaleTitle: "Gear for Sale",
+      noGearForSale: "No gear listed for sale by this photographer.",
+      contactWhatsapp: "Contact on WhatsApp",
+      bookThisPhotographer: "Book this photographer",
+      bookingSent: "Your request has been sent to the photographer!",
+      yourName: "Your name",
+      yourWhatsapp: "Your WhatsApp number (with country code)",
+      bookingDetails: "Details (shoot type, city, venue, time...)",
+      sendRequest: "Send request",
+      clientReviewsTitle: "Client Reviews",
+      noReviews: "No reviews yet. Be the first to share your experience.",
+      leaveReviewTitle: "Leave a review",
+      rating5: "★★★★★ (5/5 - Excellent)",
+      rating4: "★★★★☆ (4/5 - Very good)",
+      rating3: "★★★☆☆ (3/5 - Good)",
+      rating2: "★★☆☆☆ (2/5 - Fair)",
+      rating1: "★☆☆☆☆ (1/5 - Poor)",
+      reviewCommentPlaceholder: "Your review of the service...",
+      sending: "Sending...",
+      publishReview: "Publish review",
+      reviewSuccess: "Thank you! Your review is now live.",
+    },
+    worksPage: {
+      title: "Photographers' Works by Category",
+      subtitle:
+        "Works from Blue Badge photographers are highlighted at the top of the feed.",
+      featuredPrefix: "Featured",
+      byPrefix: "By",
+      viewAndBook: "View page & Book",
+    },
+    shopPage: {
+      title: "Photo Shop — Images for Sale by Our Photographers",
+      subtitle:
+        "Buy HD digital files, prints, or licenses via direct payment (MonCash, Zelle, PayPal, or wire) with confirmation on WhatsApp.",
+      allFormats: "All formats",
+      allCities: "All cities (Haiti & World)",
+      activeOnly: "Active photographers only",
+      sold: "Sold",
+      featuredPrefix: "Featured",
+      byPrefix: "By",
+      activePhotographer: "Active photographer",
+      bankShort: "Bank:",
+      mobileShort: "MonCash / Zelle / PayPal:",
+      buyWhatsapp: "Buy via WhatsApp",
+      relist: "Relist",
+      markSold: "Mark sold",
+    },
+    newsPage: {
+      title: "News & Media — Haitian Photography",
+      subtitle:
+        "Profiles of Haitian photographers in Haiti and the diaspora, recent activities, and upcoming events.",
+      proposeNews: "Submit news",
+      closeForm: "Close form",
+      filterAll: "All",
+      filterPhotographers: "Haitian photographers",
+      filterRecent: "Recent activities",
+      filterUpcoming: "Upcoming",
+      assistantLabel:
+        "Quick writing assistant (raw notes → automated formatting)",
+      assistantPlaceholder:
+        "Ex: photo exhibit in Jacmel or Miami Saturday 3pm, free entry, prints available...",
+      structureBtn: "Structure notes in 1 click",
+      titlePlaceholder: "Title of the news item or activity",
+      recentActivityOpt: "Recent activity",
+      upcomingOpt: "Upcoming (Event / Schedule)",
+      portraitOpt: "Haitian photographer",
+      writerPlaceholder: "Your name (contributor / writer)",
+      creditPlaceholder: "Photo credit (optional)",
+      contentPlaceholder: "Full text of your submission...",
+      sending: "Sending...",
+      submitProposal: "Submit proposal",
+      proposalSuccess:
+        "Thank you! Your proposal has been submitted for review before publication.",
+      dateLabel: "Date:",
+      editorialBy: "Written by:",
+      creditLabel: "Credit:",
+      defaultNewsBadge: "News",
+    },
+    updatesPage: {
+      title: "New Gear & Updates",
+      subtitle:
+        "Automated watch kept available for visitors and photographers.",
+      all: "All",
+      newDevice: "New gear",
+      update: "Update",
+      readMore: "Read full announcement",
+    },
+    marketPage: {
+      title: "Photo Gear Marketplace",
+      subtitle:
+        "Buy or sell camera gear among Haitian photographers in Haiti and the diaspora.",
+      itemTitlePlaceholder: "Gear name (e.g., Canon EOS R6, Godox V1...)",
+      catBody: "Camera Body",
+      catLens: "Lens",
+      catLighting: "Lighting / Flash",
+      catTripod: "Tripod / Gimbal",
+      catAccessories: "Accessories",
+      condNew: "New",
+      condLikeNew: "Like new",
+      condGood: "Good condition",
+      condHeavy: "Heavy use",
+      pricePlaceholder: "Price in USD (e.g., 450)",
+      whatsappPlaceholder: "Your WhatsApp (e.g., 50937000000 or 1305...)",
+      descPlaceholder: "Description (condition, included accessories...)",
+      publishing: "Publishing...",
+      publishAd: "Publish listing",
+      loginToSell: "Sign in to sell gear",
+      allCategories: "All categories",
+      allCities: "All cities (Haiti & World)",
+      sellerLabel: "Seller:",
+      contactWhatsapp: "Contact on WhatsApp",
+      relist: "Relist",
+      markSold: "Mark sold",
+    },
+    authPage: {
+      signUpTitle: "Create a Photographer Account",
+      signInTitle: "Photographer Sign In",
+      signUpSubtitle:
+        "Join the global network of Haitian photographers (in Haiti or the diaspora) and verify your identity with a selfie.",
+      signInSubtitle:
+        "Share your work and show your real-time city to clients.",
+      fullNamePlaceholder: "Your full name or studio name",
+      genderPrefix: "Gender:",
+      whatsappPlaceholder:
+        "WhatsApp with country code (e.g., 50937000000 or 1305...)",
+      countryPrefix: "Country:",
+      otherCityOpt: "Other city (Specify)",
+      customCityPlaceholder: "Name of your current city",
+      selfieLabel:
+        "Anti-impersonation camera scan / selfie (required)",
+      emailPlaceholder: "Email address",
+      passwordPlaceholder: "Password",
+      processing: "Processing...",
+      createAndVerify: "Create profile & verify selfie",
+      signInBtn: "Sign in",
+      alreadyRegistered: "Already registered? Sign in",
+      noAccount: "Don't have an account? Create a profile",
+    },
+    dashboard: {
+      loading: "Loading your photographer space...",
+      modBadgeTitle:
+        "Identity Verification (Selfie) & Blue Badge Subscriptions",
+      modBadgeSubtitle:
+        "Review each photographer's selfie before activating their Blue Badge (1 year) or removing it.",
+      noBadgeCandidates: "No requests or selfies to review right now.",
+      genderUnspecified: "Gender unspecified",
+      blueBadgeStatusLabel: "Blue Badge status:",
+      statusActive: "Active",
+      statusPending: "Pending approval",
+      statusInactive: "Inactive",
+      selfieProvided: "Selfie provided",
+      noSelfie: "No selfie",
+      activateBadge1y: "Activate Blue Badge (1 yr)",
+      removeBadge: "Remove Badge",
+      pendingPostsTitle: "News submissions pending approval",
+      pendingPostsSubtitle:
+        "Review visitor submissions and publish them in 1 click.",
+      approvePublish: "Publish",
+      delete: "Delete",
+      badgeSectionTitle: "Verified Blue Badge & Priority Spotlight",
+      badgeSectionDescPrefix:
+        "With the Blue Badge, your profile and work appear at the top of the feed and shop (Haiti & Diaspora).",
+      paymentLabel: "Payment:",
+      currentStatusLabel: "Current status:",
+      statusBadgeActive: "Blue Badge ACTIVE (Featured in feed)",
+      statusBadgePending: "Request sent (awaiting payment confirmation)",
+      statusBadgeStandard: "Standard account",
+      badgeActiveBtn: "Blue Badge Active",
+      requestAlreadySentBtn: "Request already sent",
+      requestBadgeBtn: "Request Blue Badge ($50 / yr)",
+      confirmWhatsappBtn: "Confirm payment on WhatsApp",
+      selfieVerifyLabel:
+        "Identity verification selfie (anti-impersonation)",
+      uploadingSelfie: "Uploading selfie...",
+      updateSelfieBtn: "Update my selfie",
+      personalInfoTitle:
+        "Personal Info, Gender & Payments (MonCash / Zelle / PayPal / Bank)",
+      personalInfoSubtitle:
+        "Add your details and local or international payment methods for clients in Haiti and the diaspora.",
+      fullNameLabel: "Full name",
+      studioNameLabel: "Studio name",
+      genderLabel: "Gender",
+      whatsappLabel: "WhatsApp (with country code)",
+      specialtyLabel: "Specialty",
+      bankLabel: "Bank / Wire (Haiti or International)",
+      mobilePayLabel:
+        "Mobile payment / Diaspora (MonCash, Zelle, PayPal, CashApp, Interac)",
+      saving: "Saving...",
+      savePersonalInfoBtn: "Save my information",
+      liveStatusTitle: "Real-Time Status & Location (Haiti & World)",
+      liveStatusSubtitle:
+        "Update your current city (whether in Haiti or traveling in the diaspora) to appear in real time.",
+      currentCityLabel: "Current city",
+      otherWorldCityLabel: "Or enter another city worldwide",
+      otherWorldCityPlaceholder: "E.g., Tampa, Lyon, Santiago...",
+      availabilityLabel: "Availability",
+      availableNowOpt: "Available now (Live)",
+      busyOpt: "Busy / Unavailable",
+      quickNoteLabel: "Quick status note",
+      addressLabel: "Address / Neighborhood",
+      startingPriceLabel: "Starting price (USD)",
+      avatarLabel: "Profile photo",
+      saveAvatarBtn: "Save profile photo",
+      coverLabel: "Profile cover photo",
+      saveCoverBtn: "Save cover photo",
+      uploadWorkTitle: "Publish a photo to my portfolio",
+      workTitlePlaceholder: "Photo title or style (e.g., Soft light studio)",
+      sendingWork: "Uploading...",
+      addToPortfolioBtn: "Add to portfolio",
+      sellPhotoTitle: "List an image for sale (Photo Shop)",
+      sellPhotoSubtitle:
+        "Offer your photos for purchase (HD digital file, print, or license) with local or international payment and WhatsApp confirmation.",
+      saleTitlePlaceholder: "Image title (e.g., Sunset in Jacmel)",
+      salePricePlaceholder: "Price in USD (e.g., 25)",
+      saleDescPlaceholder: "Details (resolution, dimensions, usage...)",
+      putPhotoOnSaleBtn: "List image for sale",
+      editorialTitle: "Writing & Publishing — News / Activities / Flyers",
+      editorialSubtitle:
+        "Use the 1-click assistant from your raw notes, then add photos or flyers and publish.",
+      editorialAssistantLabel:
+        "Quick writing assistant (raw notes → structured article in 1 click)",
+      editorialNotesPlaceholder: "Paste your ideas or raw notes here...",
+      transformNotesBtn: "Transform notes in 1 click",
+      editorialTitlePlaceholder:
+        "Title of the news item, profile, or event",
+      portraitOptLong: "Haitian photographer (Haiti or Diaspora)",
+      recentOpt: "Recent activity",
+      upcomingOptLong: "Upcoming (Event / Schedule)",
+      writerNamePlaceholder: "Writer name",
+      outletPlaceholder: "Outlet / Section (optional)",
+      editorialContentPlaceholder:
+        "Full text of the news item, photographer details, or activity details...",
+      editorialMediaLabel:
+        "Activity photo(s) or flyer (1 photo or multiple selection)",
+      creditPlaceholder: "Photo / flyer credit (e.g., Photo: ... / Flyer: ...)",
+      uploadingMedia: "Uploading images/flyers...",
+      removeImageTitle: "Remove this image",
+      publishImmediately: "Publish immediately (Admin)",
+      publishNewsBtn: "Publish news",
+      saveDraftBtn: "Save as draft",
+      writerPrefix: "Writer:",
+      photoSingle: "photo",
+      photoPlural: "photos",
+      publishedLabel: "Published",
+      draftLabel: "Draft",
+      inquiriesTitle: "Booking inquiries received",
+      noInquiries: "No inquiries yet.",
+      whatsappShort: "WhatsApp:",
+      cityShort: "City:",
+      dateShort: "Date:",
+    },
+  },
+  es: {
+    langNames: { fr: "FR", en: "EN", es: "ES" },
+    nav: {
+      explore: "Explorar fotógrafos",
+      worksByCategory: "Trabajos por categoría",
+      photoShop: "Tienda de Fotos",
+      news: "Noticias",
+      updates: "Equipo y Novedades",
+      marketplace: "Mercado de Equipo",
+      myLiveSpace: "Mi Espacio en Vivo",
+      signOut: "Cerrar sesión",
+      photographerSpace: "Espacio Fotógrafo",
+      toggleMenu: "Abrir o cerrar el menú",
+    },
+    notifications: {
+      title: "Notificaciones",
+      markAllRead: "Marcar todo leído",
+      empty:
+        "Sin notificaciones por ahora. Haz clic en « Seguir » en un fotógrafo para recibir sus novedades.",
+    },
+    footer: {
+      tagline:
+        "La red mundial de fotógrafos haitianos — directorio en tiempo real, portafolios, tienda de fotos y mercado de equipo en Haití y la diáspora.",
+      contactLabel: "Contacto:",
+      quickNav: "Navegación rápida",
+      officialNetworks: "Redes oficiales",
+      rights: "Haití y Diáspora. Todos los derechos reservados.",
+      ipNotice:
+        "Las obras y fotografías siguen siendo propiedad intelectual de sus respectivos autores — queda prohibida la reproducción no autorizada.",
+    },
+    countries: {
+      "Haïti": "Haití",
+      "États-Unis": "Estados Unidos",
+      Canada: "Canadá",
+      France: "Francia",
+      "République dominicaine": "República Dominicana",
+      "Chili / Brésil / Autre": "Chile / Brasil / Otro",
+      "Diaspora / International": "Diáspora / Internacional",
+    },
+    cities: {
+      "Port-au-Prince": "Puerto Príncipe",
+      "Pétion-Ville": "Pétion-Ville",
+      Delmas: "Delmas",
+      Tabarre: "Tabarre",
+      Carrefour: "Carrefour",
+      "Léogâne": "Léogâne",
+      Jacmel: "Jacmel",
+      "Cap-Haïtien": "Cabo Haitiano",
+      "Les Cayes": "Los Cayos",
+      "Gonaïves": "Gonaïves",
+      "Saint-Marc": "Saint-Marc",
+      "Jérémie": "Jérémie",
+      Hinche: "Hinche",
+      "Fort-Liberté": "Fort-Liberté",
+      Ouanaminthe: "Ouanaminthe",
+      Miami: "Miami",
+      "Fort Lauderdale": "Fort Lauderdale",
+      "West Palm Beach": "West Palm Beach",
+      Orlando: "Orlando",
+      "New York": "Nueva York",
+      Brooklyn: "Brooklyn",
+      Boston: "Boston",
+      Atlanta: "Atlanta",
+      "Washington D.C.": "Washington D.C.",
+      Chicago: "Chicago",
+      Houston: "Houston",
+      "Los Angeles": "Los Ángeles",
+      "Montréal": "Montreal",
+      Laval: "Laval",
+      Ottawa: "Ottawa",
+      Gatineau: "Gatineau",
+      "Québec": "Quebec",
+      Toronto: "Toronto",
+      Paris: "París",
+      "Saint-Denis": "Saint-Denis",
+      Lyon: "Lyon",
+      Marseille: "Marsella",
+      Bordeaux: "Burdeos",
+      "Guadeloupe / Martinique": "Guadalupe / Martinica",
+      "Saint-Domingue": "Santo Domingo",
+      Santiago: "Santiago",
+      "Punta Cana": "Punta Cana",
+      "Puerto Plata": "Puerto Plata",
+      "Santiago (Chili)": "Santiago (Chile)",
+      "São Paulo": "São Paulo",
+      "Rio de Janeiro": "Río de Janeiro",
+      "Nassau (Bahamas)": "Nasáu (Bahamas)",
+      "Providenciales (Turks & Caicos)": "Providenciales (Turcas y Caicos)",
+    },
+    genders: {
+      Homme: "Hombre",
+      Femme: "Mujer",
+      "Non précisé": "No especificado",
+    },
+    categories: {
+      Tous: "Todos",
+      Portrait: "Retrato",
+      Mariage: "Boda",
+      "Événementiel": "Eventos",
+      "Mode / Studio": "Moda / Estudio",
+      "Produit / Business": "Producto / Negocios",
+    },
+    formats: {
+      "Fichier numérique HD": "Archivo digital HD",
+      "Tirage photo (Print)": "Impresión fotográfica",
+      "Licence / Presse": "Licencia / Prensa",
+    },
+    postTypes: {
+      portrait_photographe: "Fotógrafo haitiano",
+      activite_recente: "Actividad reciente",
+      a_venir: "Próximamente",
+    },
+    blueBadgeOffer: "Suscripción Insignia Azul — $50 USD / año",
+    moncashInfo:
+      "MonCash / Zelle / PayPal — Confirma tu referencia de pago por WhatsApp",
+    home: {
+      heroTitlePrefix: "La red mundial de fotógrafos haitianos",
+      heroTitleAccent: "disponibles en tiempo real",
+      heroSubtitle:
+        "En Haití y en la diáspora (Estados Unidos, Canadá, Francia, Caribe): explora portafolios por ciudad y reserva un fotógrafo local.",
+      searchPlaceholder: "Nombre, estudio o especialidad...",
+      allCountries: "Todos los países (Haití y Mundo)",
+      otherDestinations: "Otros destinos",
+      allCitiesCountry: "Todas las ciudades",
+      allCitiesRealtime: "Todas las ciudades (Tiempo real)",
+      eventTypePlaceholder: "Tipo de evento...",
+      availableNow: "Disponibles ahora",
+      searchBtn: "Buscar",
+      trendingTitle: "Tendencias y Reservas Rápidas",
+      storiesTitle: "Historias en vivo (Haití y Diáspora)",
+      createStory: "Crear Historia",
+      publish: "Publicar",
+      login: "Iniciar sesión",
+      featuredTitle: "Fotógrafos haitianos destacados",
+      onlineAvailable: "En línea / Disponible",
+      busy: "Ocupado",
+      onlineDot: "En línea / Disponible",
+      busyDot: "Ocupado",
+      startingAt: "Desde",
+      subscriberSingle: "seguidor",
+      subscriberPlural: "seguidores",
+      defaultSpecialty: "Retrato y Eventos",
+      defaultStatusNote: "Disponible para sesiones",
+      addressZone: "Dirección / Zona:",
+      blueBadgeVerified: "Insignia Azul Verificada",
+      activeShop: "Tienda activa",
+      shopBtn: "Tienda",
+      viewPage: "Ver página",
+      follow: "Seguir",
+      following: "Siguiendo",
+      unfollowTitle: "Dejar de seguir",
+      followTitle: "Seguir a este fotógrafo",
+      whatsappTitle: "Contactar por WhatsApp",
+      shareTitle: "Compartir este perfil",
+      bookBtn: "Reservar",
+      waGreetingPrefix: "Hola",
+      waGreetingMiddle: ", vi tu perfil en FotografAyiti (en",
+      waGreetingSuffix: ") y me gustaría reservar una sesión de fotos.",
+      shareProfileTextPrefix: "Descubre a",
+      shareProfileTextSuffix: "en FotografAyiti",
+    },
+    profile: {
+      back: "Volver",
+      notFound: "Perfil de fotógrafo no encontrado.",
+      coverAltPrefix: "Portada de",
+      blueBadgeVerified: "Insignia Azul Verificada",
+      addressLabel: "Dirección:",
+      startingAt: "Desde",
+      reviewSingle: "reseña",
+      reviewPlural: "reseñas",
+      follow: "Seguir",
+      following: "Siguiendo",
+      whatsappDirect: "WhatsApp directo",
+      share: "Compartir",
+      bankLabel: "Banco / Transferencia:",
+      mobilePayLabel: "MonCash / Zelle / PayPal:",
+      portfolioTitle: "Portafolio",
+      noWorksCategory: "No hay fotos en esta categoría para este fotógrafo.",
+      likeSingle: "Me gusta",
+      likePlural: "Me gusta",
+      viewSingle: "vista",
+      viewPlural: "vistas",
+      photosForSaleTitle: "Fotos en venta",
+      noPhotosForSale: "No hay fotos a la venta por el momento.",
+      sold: "Vendido",
+      buyWhatsapp: "Comprar por WhatsApp",
+      gearForSaleTitle: "Equipo en venta",
+      noGearForSale: "No hay equipo publicado a la venta por este fotógrafo.",
+      contactWhatsapp: "Contactar por WhatsApp",
+      bookThisPhotographer: "Reservar a este fotógrafo",
+      bookingSent: "¡Tu solicitud se ha enviado al fotógrafo!",
+      yourName: "Tu nombre",
+      yourWhatsapp: "Tu número de WhatsApp (con código de país)",
+      bookingDetails: "Detalles (tipo de sesión, ciudad, lugar, hora...)",
+      sendRequest: "Enviar solicitud",
+      clientReviewsTitle: "Reseñas de clientes",
+      noReviews: "Aún no hay reseñas. Sé el primero en compartir tu experiencia.",
+      leaveReviewTitle: "Dejar una reseña",
+      rating5: "★★★★★ (5/5 - Excelente)",
+      rating4: "★★★★☆ (4/5 - Muy bien)",
+      rating3: "★★★☆☆ (3/5 - Bien)",
+      rating2: "★★☆☆☆ (2/5 - Regular)",
+      rating1: "★☆☆☆☆ (1/5 - Deficiente)",
+      reviewCommentPlaceholder: "Tu opinión sobre el servicio...",
+      sending: "Enviando...",
+      publishReview: "Publicar reseña",
+      reviewSuccess: "¡Gracias! Tu reseña ya es visible.",
+    },
+    worksPage: {
+      title: "Trabajos de fotógrafos por categoría",
+      subtitle:
+        "Las obras de los fotógrafos con Insignia Azul se destacan al inicio del feed.",
+      featuredPrefix: "Destacado",
+      byPrefix: "Por",
+      viewAndBook: "Ver página y Reservar",
+    },
+    shopPage: {
+      title: "Tienda de Fotos — Imágenes en venta por nuestros fotógrafos",
+      subtitle:
+        "Compra archivos HD, impresiones o licencias mediante pago directo (MonCash, Zelle, PayPal o transferencia) con confirmación por WhatsApp.",
+      allFormats: "Todos los formatos",
+      allCities: "Todas las ciudades (Haití y Mundo)",
+      activeOnly: "Solo fotógrafos activos",
+      sold: "Vendido",
+      featuredPrefix: "Destacado",
+      byPrefix: "Por",
+      activePhotographer: "Fotógrafo activo",
+      bankShort: "Banco:",
+      mobileShort: "MonCash / Zelle / PayPal:",
+      buyWhatsapp: "Comprar por WhatsApp",
+      relist: "Volver a publicar",
+      markSold: "Marcar vendido",
+    },
+    newsPage: {
+      title: "Noticias y Medios — Fotografía Haitiana",
+      subtitle:
+        "Perfiles de fotógrafos haitianos en Haití y la diáspora, actividades recientes y próximos eventos.",
+      proposeNews: "Proponer noticia",
+      closeForm: "Cerrar formulario",
+      filterAll: "Todos",
+      filterPhotographers: "Fotógrafos haitianos",
+      filterRecent: "Actividades recientes",
+      filterUpcoming: "Próximamente",
+      assistantLabel:
+        "Asistente de redacción rápida (notas en borrador → formato automático)",
+      assistantPlaceholder:
+        "Ej: expo foto Jacmel o Miami sábado 15h, entrada gratis, copias disponibles...",
+      structureBtn: "Estructurar notas en 1 clic",
+      titlePlaceholder: "Título de la noticia o actividad",
+      recentActivityOpt: "Actividad reciente",
+      upcomingOpt: "Próximamente (Evento / Agenda)",
+      portraitOpt: "Fotógrafo haitiano",
+      writerPlaceholder: "Tu nombre (colaborador / redactor)",
+      creditPlaceholder: "Crédito de foto (opcional)",
+      contentPlaceholder: "Texto completo de tu propuesta...",
+      sending: "Enviando...",
+      submitProposal: "Enviar propuesta",
+      proposalSuccess:
+        "¡Gracias! Tu propuesta se envió para revisión antes de publicarse.",
+      dateLabel: "Fecha:",
+      editorialBy: "Redacción:",
+      creditLabel: "Crédito:",
+      defaultNewsBadge: "Noticia",
+    },
+    updatesPage: {
+      title: "Nuevo Equipo y Novedades",
+      subtitle:
+        "Seguimiento automático disponible para visitantes y fotógrafos.",
+      all: "Todos",
+      newDevice: "Nuevo equipo",
+      update: "Actualización",
+      readMore: "Leer anuncio completo",
+    },
+    marketPage: {
+      title: "Mercado de Equipo Fotográfico",
+      subtitle:
+        "Compra o vende equipo fotográfico entre fotógrafos haitianos en Haití y la diáspora.",
+      itemTitlePlaceholder: "Nombre del equipo (ej: Canon EOS R6, Godox V1...)",
+      catBody: "Cámara",
+      catLens: "Lente",
+      catLighting: "Iluminación / Flash",
+      catTripod: "Trípode / Estabilizador",
+      catAccessories: "Accesorios",
+      condNew: "Nuevo",
+      condLikeNew: "Como nuevo",
+      condGood: "Buen estado",
+      condHeavy: "Uso intensivo",
+      pricePlaceholder: "Precio en USD (ej: 450)",
+      whatsappPlaceholder: "Tu WhatsApp (ej: 50937000000 o 1305...)",
+      descPlaceholder: "Descripción (estado, accesorios incluidos...)",
+      publishing: "Publicando...",
+      publishAd: "Publicar anuncio",
+      loginToSell: "Iniciar sesión para vender equipo",
+      allCategories: "Todas las categorías",
+      allCities: "Todas las ciudades (Haití y Mundo)",
+      sellerLabel: "Vendedor:",
+      contactWhatsapp: "Contactar por WhatsApp",
+      relist: "Volver a publicar",
+      markSold: "Marcar vendido",
+    },
+    authPage: {
+      signUpTitle: "Crear cuenta de Fotógrafo",
+      signInTitle: "Iniciar sesión de Fotógrafo",
+      signUpSubtitle:
+        "Únete a la red mundial de fotógrafos haitianos (en Haití o la diáspora) y verifica tu identidad con una selfie.",
+      signInSubtitle:
+        "Comparte tu trabajo e indica tu ciudad en tiempo real a los clientes.",
+      fullNamePlaceholder: "Tu nombre completo o nombre de estudio",
+      genderPrefix: "Sexo:",
+      whatsappPlaceholder:
+        "WhatsApp con código de país (ej: 50937000000 o 1305...)",
+      countryPrefix: "País:",
+      otherCityOpt: "Otra ciudad (Especificar)",
+      customCityPlaceholder: "Nombre de tu ciudad actual",
+      selfieLabel:
+        "Escaneo / Selfie con cámara anti-suplantación (obligatorio)",
+      emailPlaceholder: "Correo electrónico",
+      passwordPlaceholder: "Contraseña",
+      processing: "Procesando...",
+      createAndVerify: "Crear perfil y verificar selfie",
+      signInBtn: "Iniciar sesión",
+      alreadyRegistered: "¿Ya estás registrado? Inicia sesión",
+      noAccount: "¿No tienes cuenta? Crea un perfil",
+    },
+    dashboard: {
+      loading: "Cargando tu espacio de fotógrafo...",
+      modBadgeTitle:
+        "Verificación de identidad (Selfie) y Suscripciones Insignia Azul",
+      modBadgeSubtitle:
+        "Revisa la selfie de cada fotógrafo antes de activar su Insignia Azul (1 año) o retirarla.",
+      noBadgeCandidates: "No hay solicitudes ni selfies por revisar ahora.",
+      genderUnspecified: "Sexo no especificado",
+      blueBadgeStatusLabel: "Estado Insignia Azul:",
+      statusActive: "Activo",
+      statusPending: "Pendiente de aprobación",
+      statusInactive: "Inactivo",
+      selfieProvided: "Selfie enviada",
+      noSelfie: "Sin selfie",
+      activateBadge1y: "Activar Insignia Azul (1 año)",
+      removeBadge: "Quitar Insignia",
+      pendingPostsTitle: "Propuestas de noticias pendientes de aprobación",
+      pendingPostsSubtitle:
+        "Revisa las propuestas enviadas por visitantes y publícalas en 1 clic.",
+      approvePublish: "Publicar",
+      delete: "Eliminar",
+      badgeSectionTitle: "Insignia Azul Verificada y Destacado Prioritario",
+      badgeSectionDescPrefix:
+        "Con la Insignia Azul, tu perfil y tus obras aparecen primero en el feed y la tienda (Haití y Diáspora).",
+      paymentLabel: "Pago:",
+      currentStatusLabel: "Estado actual:",
+      statusBadgeActive: "Insignia Azul ACTIVA (Destacado en el feed)",
+      statusBadgePending: "Solicitud enviada (pendiente de confirmar pago)",
+      statusBadgeStandard: "Cuenta estándar",
+      badgeActiveBtn: "Insignia Azul Activa",
+      requestAlreadySentBtn: "Solicitud ya enviada",
+      requestBadgeBtn: "Solicitar Insignia Azul ($50 / año)",
+      confirmWhatsappBtn: "Confirmar pago por WhatsApp",
+      selfieVerifyLabel:
+        "Selfie de verificación de identidad (anti-suplantación)",
+      uploadingSelfie: "Subiendo selfie...",
+      updateSelfieBtn: "Actualizar mi selfie",
+      personalInfoTitle:
+        "Información Personal, Sexo y Pagos (MonCash / Zelle / PayPal / Banco)",
+      personalInfoSubtitle:
+        "Completa tus datos y métodos de pago locales o internacionales para clientes en Haití y la diáspora.",
+      fullNameLabel: "Nombre completo",
+      studioNameLabel: "Nombre del estudio",
+      genderLabel: "Sexo",
+      whatsappLabel: "WhatsApp (con código de país)",
+      specialtyLabel: "Especialidad",
+      bankLabel: "Banco / Transferencia (Haití o Internacional)",
+      mobilePayLabel:
+        "Pago móvil / Diáspora (MonCash, Zelle, PayPal, CashApp, Interac)",
+      saving: "Guardando...",
+      savePersonalInfoBtn: "Guardar mi información",
+      liveStatusTitle: "Estado y Ubicación en Tiempo Real (Haití y Mundo)",
+      liveStatusSubtitle:
+        "Actualiza tu ciudad actual (en Haití o de viaje en la diáspora) para aparecer en tiempo real.",
+      currentCityLabel: "Ciudad actual",
+      otherWorldCityLabel: "O escribe otra ciudad del mundo",
+      otherWorldCityPlaceholder: "Ej: Tampa, Lyon, Santiago...",
+      availabilityLabel: "Disponibilidad",
+      availableNowOpt: "Disponible ahora (En vivo)",
+      busyOpt: "Ocupado / No disponible",
+      quickNoteLabel: "Nota rápida",
+      addressLabel: "Dirección / Barrio",
+      startingPriceLabel: "Tarifa inicial (USD)",
+      avatarLabel: "Foto de perfil",
+      saveAvatarBtn: "Guardar foto de perfil",
+      coverLabel: "Foto de portada del perfil",
+      saveCoverBtn: "Guardar foto de portada",
+      uploadWorkTitle: "Publicar una foto en mi portafolio",
+      workTitlePlaceholder: "Título o estilo de la foto (ej: Estudio luz suave)",
+      sendingWork: "Subiendo...",
+      addToPortfolioBtn: "Agregar al portafolio",
+      sellPhotoTitle: "Poner una imagen en venta (Tienda de Fotos)",
+      sellPhotoSubtitle:
+        "Ofrece tus fotos a la venta (archivo digital HD, impresión o licencia) con pago local o internacional y confirmación por WhatsApp.",
+      saleTitlePlaceholder: "Título de la imagen (ej: Atardecer en Jacmel)",
+      salePricePlaceholder: "Precio en USD (ej: 25)",
+      saleDescPlaceholder: "Detalles (resolución, dimensiones, uso...)",
+      putPhotoOnSaleBtn: "Poner imagen en venta",
+      editorialTitle: "Redacción y Publicación — Noticias / Actividades / Flyers",
+      editorialSubtitle:
+        "Usa el asistente en 1 clic desde tus notas en borrador, luego agrega fotos o flyers y publica.",
+      editorialAssistantLabel:
+        "Asistente de redacción rápida (notas en borrador → artículo estructurado en 1 clic)",
+      editorialNotesPlaceholder: "Pega tus ideas o notas aquí...",
+      transformNotesBtn: "Transformar notas en 1 clic",
+      editorialTitlePlaceholder:
+        "Título de la noticia, perfil o evento",
+      portraitOptLong: "Fotógrafo haitiano (Haití o Diáspora)",
+      recentOpt: "Actividad reciente",
+      upcomingOptLong: "Próximamente (Evento / Agenda)",
+      writerNamePlaceholder: "Nombre del redactor",
+      outletPlaceholder: "Medio / Sección (opcional)",
+      editorialContentPlaceholder:
+        "Texto completo de la noticia, información del fotógrafo o detalles de la actividad...",
+      editorialMediaLabel:
+        "Foto(s) de la actividad o flyer (1 foto o selección múltiple)",
+      creditPlaceholder: "Crédito de foto / flyer (ej: Foto: ... / Flyer: ...)",
+      uploadingMedia: "Subiendo imágenes/flyers...",
+      removeImageTitle: "Quitar esta imagen",
+      publishImmediately: "Publicar inmediatamente (Admin)",
+      publishNewsBtn: "Publicar noticia",
+      saveDraftBtn: "Guardar como borrador",
+      writerPrefix: "Redactor:",
+      photoSingle: "foto",
+      photoPlural: "fotos",
+      publishedLabel: "Publicado",
+      draftLabel: "Brouillon",
+      inquiriesTitle: "Solicitudes de servicios recibidas",
+      noInquiries: "Sin solicitudes por ahora.",
+      whatsappShort: "WhatsApp:",
+      cityShort: "Ciudad:",
+      dateShort: "Fecha:",
+    },
+  },
+};
+
 const COUNTRIES_AND_CITIES = {
-  Haïti: [
+  "Haïti": [
     "Port-au-Prince",
     "Pétion-Ville",
     "Delmas",
@@ -155,6 +1472,15 @@ function getOrCreateVisitorToken() {
   return token;
 }
 
+function getInitialLanguage() {
+  const saved = localStorage.getItem("fotografayiti_lang");
+  if (saved && ["fr", "en", "es"].includes(saved)) return saved;
+  const navLang = (navigator.language || "fr").slice(0, 2).toLowerCase();
+  if (navLang === "en") return "en";
+  if (navLang === "es") return "es";
+  return "fr";
+}
+
 function isBlueBadgeActive(photographer) {
   if (!photographer?.has_blue_badge) return false;
   if (!photographer.blue_badge_expires_at) return true;
@@ -168,6 +1494,7 @@ function formatNotesToArticle({
   city,
   eventDate,
   currentTitle,
+  lang = "fr",
 }) {
   const cleanNotes = (rawNotes || "").trim();
   if (!cleanNotes) {
@@ -184,26 +1511,65 @@ function formatNotesToArticle({
 
   const firstSentence =
     cleanNotes.split(/[.!?\n]/)[0]?.trim() ||
-    "Actualité photographie haïtienne";
+    (lang === "en"
+      ? "Haitian photography news"
+      : lang === "es"
+        ? "Noticias de fotografía haitiana"
+        : "Actualité photographie haïtienne");
+
+  const defaultArea =
+    lang === "en"
+      ? "Haiti & Diaspora"
+      : lang === "es"
+        ? "Haití y Diáspora"
+        : "Haïti & Diaspora";
 
   const generatedTitle =
     currentTitle?.trim() ||
-    (postType === "portrait_photographe"
-      ? `Portrait — ${firstSentence.slice(0, 75)}`
-      : postType === "a_venir"
-        ? `À venir (${city || "Haïti & Diaspora"}) : ${firstSentence.slice(0, 65)}`
-        : `Activité récente (${city || "Haïti & Diaspora"}) : ${firstSentence.slice(0, 65)}`);
+    (lang === "en"
+      ? postType === "portrait_photographe"
+        ? `Spotlight — ${firstSentence.slice(0, 75)}`
+        : postType === "a_venir"
+          ? `Upcoming (${city || defaultArea}): ${firstSentence.slice(0, 65)}`
+          : `Recent Activity (${city || defaultArea}): ${firstSentence.slice(0, 65)}`
+      : lang === "es"
+        ? postType === "portrait_photographe"
+          ? `Retrato — ${firstSentence.slice(0, 75)}`
+          : postType === "a_venir"
+            ? `Próximamente (${city || defaultArea}): ${firstSentence.slice(0, 65)}`
+            : `Actividad reciente (${city || defaultArea}): ${firstSentence.slice(0, 65)}`
+        : postType === "portrait_photographe"
+          ? `Portrait — ${firstSentence.slice(0, 75)}`
+          : postType === "a_venir"
+            ? `À venir (${city || defaultArea}) : ${firstSentence.slice(0, 65)}`
+            : `Activité récente (${city || defaultArea}) : ${firstSentence.slice(0, 65)}`);
 
   const intro =
-    postType === "portrait_photographe"
-      ? `Focus sur le parcours et la démarche visuelle${city ? ` lié(e) à ${city}` : ""} :`
-      : postType === "a_venir"
-        ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
-        : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
+    lang === "en"
+      ? postType === "portrait_photographe"
+        ? `Spotlight on the journey and visual approach${city ? ` connected to ${city}` : ""}:`
+        : postType === "a_venir"
+          ? `Save the date${city ? ` in ${city}` : ""}${eventDate ? ` on ${eventDate}` : ""}:`
+          : `Highlights from recent news${city ? ` in ${city}` : ""}${eventDate ? ` (${eventDate})` : ""}:`
+      : lang === "es"
+        ? postType === "portrait_photographe"
+          ? `Enfoque en la trayectoria y mirada visual${city ? ` vinculada a ${city}` : ""}:`
+          : postType === "a_venir"
+            ? `Próxima cita${city ? ` en ${city}` : ""}${eventDate ? ` el ${eventDate}` : ""}:`
+            : `Resumen de la actividad reciente${city ? ` en ${city}` : ""}${eventDate ? ` (${eventDate})` : ""}:`
+        : postType === "portrait_photographe"
+          ? `Focus sur le parcours et la démarche visuelle${city ? ` lié(e) à ${city}` : ""} :`
+          : postType === "a_venir"
+            ? `Rendez-vous à noter${city ? ` à ${city}` : ""}${eventDate ? ` le ${eventDate}` : ""} :`
+            : `Retour sur l'actualité récente${city ? ` à ${city}` : ""}${eventDate ? ` (${eventDate})` : ""} :`;
 
   const bodyParagraphs = lines.join("\n\n");
   const signature = writerName?.trim()
-    ? `\n\nContribution / Rédaction : ${writerName.trim()}.`
+    ? lang === "en"
+      ? `\n\nContribution / Editorial: ${writerName.trim()}.`
+      : lang === "es"
+        ? `\n\nContribución / Redacción: ${writerName.trim()}.`
+        : `\n\nContribution / Rédaction : ${writerName.trim()}.`
     : "";
 
   return {
@@ -212,7 +1578,41 @@ function formatNotesToArticle({
   };
 }
 
-function SiteFooter({ onNavigate }) {
+function LanguageSwitcher({ lang, onChangeLang }) {
+  return (
+    <div
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "4px",
+        background: "var(--surface-2)",
+        border: "1px solid var(--border)",
+        borderRadius: "8px",
+        padding: "3px",
+      }}
+      aria-label="Language selector"
+    >
+      {["fr", "en", "es"].map((code) => (
+        <button
+          key={code}
+          type="button"
+          className={`btn ${lang === code ? "btn-primary" : ""}`}
+          style={{
+            padding: "4px 8px",
+            fontSize: "0.75rem",
+            fontWeight: 700,
+            minWidth: "unset",
+          }}
+          onClick={() => onChangeLang(code)}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SiteFooter({ onNavigate, t }) {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -237,12 +1637,16 @@ function SiteFooter({ onNavigate }) {
               Fotograf<span style={{ color: "var(--accent)" }}>Ayiti</span>
             </h3>
             <p style={{ fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>
-              Le réseau mondial des photographes haïtiens — répertoire en temps
-              réel, portfolios, boutique photos et marché matériel en Haïti et
-              dans la diaspora.
+              {t.footer.tagline}
             </p>
-            <p style={{ fontSize: "0.88rem", marginTop: "10px", marginBottom: 0 }}>
-              Contact :{" "}
+            <p
+              style={{
+                fontSize: "0.88rem",
+                marginTop: "10px",
+                marginBottom: 0,
+              }}
+            >
+              {t.footer.contactLabel}{" "}
               <a
                 href="mailto:fotografayiti@gmail.com"
                 style={{ color: "var(--accent)", textDecoration: "none" }}
@@ -260,7 +1664,7 @@ function SiteFooter({ onNavigate }) {
                 fontSize: "0.95rem",
               }}
             >
-              Navigation rapide
+              {t.footer.quickNav}
             </h4>
             <div
               style={{
@@ -276,7 +1680,7 @@ function SiteFooter({ onNavigate }) {
                 style={{ justifyContent: "flex-start", padding: "6px 10px" }}
                 onClick={() => onNavigate("home")}
               >
-                Explorer les photographes
+                {t.nav.explore}
               </button>
               <button
                 type="button"
@@ -284,7 +1688,7 @@ function SiteFooter({ onNavigate }) {
                 style={{ justifyContent: "flex-start", padding: "6px 10px" }}
                 onClick={() => onNavigate("photo_shop")}
               >
-                Boutique Photos
+                {t.nav.photoShop}
               </button>
               <button
                 type="button"
@@ -292,7 +1696,7 @@ function SiteFooter({ onNavigate }) {
                 style={{ justifyContent: "flex-start", padding: "6px 10px" }}
                 onClick={() => onNavigate("news")}
               >
-                Nouvelles & Médias
+                {t.nav.news}
               </button>
               <button
                 type="button"
@@ -300,7 +1704,7 @@ function SiteFooter({ onNavigate }) {
                 style={{ justifyContent: "flex-start", padding: "6px 10px" }}
                 onClick={() => onNavigate("marketplace")}
               >
-                Matériel à vendre
+                {t.nav.marketplace}
               </button>
             </div>
           </div>
@@ -313,7 +1717,7 @@ function SiteFooter({ onNavigate }) {
                 fontSize: "0.95rem",
               }}
             >
-              Réseaux officiels
+              {t.footer.officialNetworks}
             </h4>
             <div
               style={{
@@ -375,13 +1779,9 @@ function SiteFooter({ onNavigate }) {
           }}
         >
           <span>
-            © {currentYear} FotografAyiti — Haïti & Diaspora. Tous droits
-            réservés.
+            © {currentYear} FotografAyiti — {t.footer.rights}
           </span>
-          <span>
-            Les œuvres et photographies restent la propriété intellectuelle de
-            leurs auteurs respectifs — reproduction non autorisée interdite.
-          </span>
+          <span>{t.footer.ipNotice}</span>
         </div>
       </div>
     </footer>
@@ -389,6 +1789,21 @@ function SiteFooter({ onNavigate }) {
 }
 
 export default function App() {
+  const [lang, setLang] = useState(() => getInitialLanguage());
+  const t = UI_COPY[lang] || UI_COPY.fr;
+
+  const translateCountry = (c) => t.countries[c] || c;
+  const translateCity = (c) => t.cities[c] || c;
+  const translateGender = (g) => t.genders[g] || g;
+  const translateCategory = (cat) => t.categories[cat] || cat;
+  const translateFormat = (fmt) => t.formats[fmt] || fmt;
+  const translatePostType = (pt) => t.postTypes[pt] || pt;
+
+  const handleChangeLang = (nextLang) => {
+    setLang(nextLang);
+    localStorage.setItem("fotografayiti_lang", nextLang);
+  };
+
   const [workLikesList, setWorkLikesList] = useState([]);
   const [togglingWorkLikeId, setTogglingWorkLikeId] = useState(null);
 
@@ -828,7 +2243,13 @@ export default function App() {
           .in("id", idsToDelete);
 
         if (delError) {
-          setShareToast(`Erreur désabonnement : ${delError.message}`);
+          setShareToast(
+            lang === "en"
+              ? `Unfollow error: ${delError.message}`
+              : lang === "es"
+                ? `Error al dejar de seguir: ${delError.message}`
+                : `Erreur désabonnement : ${delError.message}`,
+          );
           setTimeout(() => setShareToast(""), 4000);
           return;
         }
@@ -836,8 +2257,13 @@ export default function App() {
         setFollowsList((prev) =>
           prev.filter((row) => !idsToDelete.includes(row.id)),
         );
+        const targetLabel = photographer.studio_name || photographer.full_name;
         setShareToast(
-          `Abonnement retiré pour ${photographer.studio_name || photographer.full_name}`,
+          lang === "en"
+            ? `Unfollowed ${targetLabel}`
+            : lang === "es"
+              ? `Dejaste de seguir a ${targetLabel}`
+              : `Abonnement retiré pour ${targetLabel}`,
         );
       } else {
         const payload = {
@@ -853,7 +2279,13 @@ export default function App() {
           .single();
 
         if (insError) {
-          setShareToast(`Erreur abonnement : ${insError.message}`);
+          setShareToast(
+            lang === "en"
+              ? `Follow error: ${insError.message}`
+              : lang === "es"
+                ? `Error al seguir: ${insError.message}`
+                : `Erreur abonnement : ${insError.message}`,
+          );
           setTimeout(() => setShareToast(""), 4000);
           return;
         }
@@ -862,8 +2294,13 @@ export default function App() {
           setFollowsList((prev) => [insertedRow, ...prev]);
         }
 
+        const targetLabel = photographer.studio_name || photographer.full_name;
         setShareToast(
-          `Vous suivez maintenant ${photographer.studio_name || photographer.full_name} !`,
+          lang === "en"
+            ? `You are now following ${targetLabel}!`
+            : lang === "es"
+              ? `¡Ahora sigues a ${targetLabel}!`
+              : `Vous suivez maintenant ${targetLabel} !`,
         );
       }
 
@@ -1072,7 +2509,13 @@ export default function App() {
       }
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(fullText);
-        setShareToast(`Lien copié : ${title}`);
+        setShareToast(
+          lang === "en"
+            ? `Link copied: ${title}`
+            : lang === "es"
+              ? `Enlace copiado: ${title}`
+              : `Lien copié : ${title}`,
+        );
         setTimeout(() => setShareToast(""), 3000);
         return;
       }
@@ -1108,7 +2551,11 @@ export default function App() {
       if (isSignUp) {
         if (!signUpSelfieFile) {
           setAuthMsg(
-            "Veuillez prendre ou sélectionner un selfie en direct pour vérifier votre identité.",
+            lang === "en"
+              ? "Please take or select a live selfie to verify your identity."
+              : lang === "es"
+                ? "Por favor toma o selecciona una selfie en vivo para verificar tu identidad."
+                : "Veuillez prendre ou sélectionner un selfie en direct pour vérifier votre identité.",
           );
           return;
         }
@@ -1164,7 +2611,11 @@ export default function App() {
 
         setSignUpSelfieFile(null);
         setAuthSuccess(
-          `Compte créé et selfie enregistré pour vérification d'identité ! Un email de validation a été envoyé à ${email}.`,
+          lang === "en"
+            ? `Account created and selfie saved for identity verification! A confirmation email was sent to ${email}.`
+            : lang === "es"
+              ? `¡Cuenta creada y selfie guardada para verificación de identidad! Se envió un correo de confirmación a ${email}.`
+              : `Compte créé et selfie enregistré pour vérification d'identité ! Un email de validation a été envoyé à ${email}.`,
         );
         setIsSignUp(false);
       } else {
@@ -1175,7 +2626,11 @@ export default function App() {
         if (error) {
           if (error.message.toLowerCase().includes("email not confirmed")) {
             setAuthMsg(
-              "Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).",
+              lang === "en"
+                ? "Your email is not confirmed yet. Check your inbox (and spam folder)."
+                : lang === "es"
+                  ? "Tu correo aún no está confirmado. Revisa tu bandeja de entrada (y correo no deseado)."
+                  : "Votre email n’est pas encore confirmé. Vérifiez votre boîte mail (et les spams).",
             );
             return;
           }
@@ -1203,7 +2658,13 @@ export default function App() {
         .upload(filePath, selfieFile, { upsert: true });
 
       if (uploadError) {
-        setBadgeMsg(`Erreur upload selfie : ${uploadError.message}`);
+        setBadgeMsg(
+          lang === "en"
+            ? `Selfie upload error: ${uploadError.message}`
+            : lang === "es"
+              ? `Error al subir selfie: ${uploadError.message}`
+              : `Erreur upload selfie : ${uploadError.message}`,
+        );
         return;
       }
 
@@ -1224,14 +2685,26 @@ export default function App() {
         .single();
 
       if (updateError) {
-        setBadgeMsg(`Erreur enregistrement selfie : ${updateError.message}`);
+        setBadgeMsg(
+          lang === "en"
+            ? `Selfie save error: ${updateError.message}`
+            : lang === "es"
+              ? `Error al guardar selfie: ${updateError.message}`
+              : `Erreur enregistrement selfie : ${updateError.message}`,
+        );
         return;
       }
 
       if (updated) {
         setMyProfile(updated);
         setSelfieFile(null);
-        setBadgeMsg("Selfie de vérification d'identité enregistré !");
+        setBadgeMsg(
+          lang === "en"
+            ? "Identity verification selfie saved!"
+            : lang === "es"
+              ? "¡Selfie de verificación de identidad guardada!"
+              : "Selfie de vérification d'identité enregistré !",
+        );
         await fetchDirectory();
       }
     } finally {
@@ -1257,14 +2730,24 @@ export default function App() {
         .single();
 
       if (error) {
-        setBadgeMsg(`Erreur demande Badge Bleu : ${error.message}`);
+        setBadgeMsg(
+          lang === "en"
+            ? `Blue Badge request error: ${error.message}`
+            : lang === "es"
+              ? `Error de solicitud de Insignia Azul: ${error.message}`
+              : `Erreur demande Badge Bleu : ${error.message}`,
+        );
         return;
       }
 
       if (data) {
         setMyProfile(data);
         setBadgeMsg(
-          "Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp (MonCash, Zelle, PayPal ou virement) pour activer votre Badge Bleu.",
+          lang === "en"
+            ? "Request sent! Confirm your $50 USD / year payment on WhatsApp (MonCash, Zelle, PayPal, or wire) to activate your Blue Badge."
+            : lang === "es"
+              ? "¡Solicitud enviada! Confirma tu pago de $50 USD / año por WhatsApp (MonCash, Zelle, PayPal o transferencia) para activar tu Insignia Azul."
+              : "Demande envoyée ! Confirmez votre paiement de 50 $ USD / an sur WhatsApp (MonCash, Zelle, PayPal ou virement) pour activer votre Badge Bleu.",
         );
         await fetchDirectory();
       }
@@ -1339,14 +2822,24 @@ export default function App() {
     setSaving(false);
 
     if (error) {
-      setProfileMsg(`Erreur : ${error.message}`);
+      setProfileMsg(
+        lang === "en"
+          ? `Error: ${error.message}`
+          : lang === "es"
+            ? `Error: ${error.message}`
+            : `Erreur : ${error.message}`,
+      );
       return;
     }
 
     if (data) {
       setMyProfile(data);
       setProfileMsg(
-        "Informations personnelles, sexe et moyens de paiement enregistrés !",
+        lang === "en"
+          ? "Personal info, gender, and payment methods saved!"
+          : lang === "es"
+            ? "¡Información personal, sexo y métodos de pago guardados!"
+            : "Informations personnelles, sexe et moyens de paiement enregistrés !",
       );
       await fetchDirectory();
     }
@@ -1365,7 +2858,13 @@ export default function App() {
         .upload(filePath, avatarFile, { upsert: true });
 
       if (uploadError) {
-        alert(`Erreur upload photo de profil : ${uploadError.message}`);
+        alert(
+          lang === "en"
+            ? `Profile photo upload error: ${uploadError.message}`
+            : lang === "es"
+              ? `Error al subir foto de perfil: ${uploadError.message}`
+              : `Erreur upload photo de profil : ${uploadError.message}`,
+        );
         return;
       }
 
@@ -1386,7 +2885,13 @@ export default function App() {
         .single();
 
       if (updateError) {
-        alert(`Erreur mise à jour profil : ${updateError.message}`);
+        alert(
+          lang === "en"
+            ? `Profile update error: ${updateError.message}`
+            : lang === "es"
+              ? `Error al actualizar perfil: ${updateError.message}`
+              : `Erreur mise à jour profil : ${updateError.message}`,
+        );
         return;
       }
 
@@ -1394,10 +2899,22 @@ export default function App() {
         setMyProfile(updated);
         setAvatarFile(null);
         await fetchDirectory();
-        alert("Photo de profil enregistrée avec succès !");
+        alert(
+          lang === "en"
+            ? "Profile photo saved successfully!"
+            : lang === "es"
+              ? "¡Foto de perfil guardada con éxito!"
+              : "Photo de profil enregistrée avec succès !",
+        );
       }
     } catch (err) {
-      alert(`Erreur inattendue : ${err.message || err}`);
+      alert(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setUploadingAvatar(false);
     }
@@ -1416,7 +2933,13 @@ export default function App() {
         .upload(filePath, coverFile, { upsert: true });
 
       if (uploadError) {
-        alert(`Erreur upload photo de couverture : ${uploadError.message}`);
+        alert(
+          lang === "en"
+            ? `Cover photo upload error: ${uploadError.message}`
+            : lang === "es"
+              ? `Error al subir foto de portada: ${uploadError.message}`
+              : `Erreur upload photo de couverture : ${uploadError.message}`,
+        );
         return;
       }
 
@@ -1437,7 +2960,13 @@ export default function App() {
         .single();
 
       if (updateError) {
-        alert(`Erreur mise à jour couverture : ${updateError.message}`);
+        alert(
+          lang === "en"
+            ? `Cover update error: ${updateError.message}`
+            : lang === "es"
+              ? `Error al actualizar portada: ${updateError.message}`
+              : `Erreur mise à jour couverture : ${updateError.message}`,
+        );
         return;
       }
 
@@ -1445,10 +2974,22 @@ export default function App() {
         setMyProfile(updated);
         setCoverFile(null);
         await fetchDirectory();
-        alert("Photo de couverture enregistrée avec succès !");
+        alert(
+          lang === "en"
+            ? "Cover photo saved successfully!"
+            : lang === "es"
+              ? "¡Foto de portada guardada con éxito!"
+              : "Photo de couverture enregistrée avec succès !",
+        );
       }
     } catch (err) {
-      alert(`Erreur inattendue : ${err.message || err}`);
+      alert(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setUploadingCover(false);
     }
@@ -1460,7 +3001,13 @@ export default function App() {
     setWorkError("");
 
     if (!workFile || !myProfile) {
-      setWorkError("Sélectionnez une image avant de publier.");
+      setWorkError(
+        lang === "en"
+          ? "Select an image before publishing."
+          : lang === "es"
+            ? "Selecciona una imagen antes de publicar."
+            : "Sélectionnez une image avant de publier.",
+      );
       return;
     }
 
@@ -1475,7 +3022,13 @@ export default function App() {
         .upload(filePath, workFile);
 
       if (uploadError) {
-        setWorkError(`Échec de l’envoi de l’image : ${uploadError.message}`);
+        setWorkError(
+          lang === "en"
+            ? `Image upload failed: ${uploadError.message}`
+            : lang === "es"
+              ? `Error al subir la imagen: ${uploadError.message}`
+              : `Échec de l’envoi de l’image : ${uploadError.message}`,
+        );
         return;
       }
 
@@ -1487,7 +3040,13 @@ export default function App() {
         .from("portfolio_works")
         .insert({
           photographer_id: myProfile.id,
-          title: workTitle || "Réalisation photo",
+          title:
+            workTitle ||
+            (lang === "en"
+              ? "Photo work"
+              : lang === "es"
+                ? "Trabajo fotográfico"
+                : "Réalisation photo"),
           category: workCategory,
           city_taken: myProfile.current_city,
           image_url: pubUrl.publicUrl,
@@ -1495,7 +3054,11 @@ export default function App() {
 
       if (insertError) {
         setWorkError(
-          `Image envoyée mais erreur d’enregistrement : ${insertError.message}`,
+          lang === "en"
+            ? `Image uploaded but save error: ${insertError.message}`
+            : lang === "es"
+              ? `Imagen subida pero error al guardar: ${insertError.message}`
+              : `Image envoyée mais erreur d’enregistrement : ${insertError.message}`,
         );
         return;
       }
@@ -1503,11 +3066,23 @@ export default function App() {
       setWorkTitle("");
       setWorkFile(null);
       e.target.reset();
-      setWorkMsg("Photo ajoutée au portfolio avec succès !");
+      setWorkMsg(
+        lang === "en"
+          ? "Photo added to portfolio successfully!"
+          : lang === "es"
+            ? "¡Foto añadida al portafolio con éxito!"
+            : "Photo ajoutée au portfolio avec succès !",
+      );
       await loadMyDashboard(myProfile.id);
       await fetchDirectory();
     } catch (err) {
-      setWorkError(`Erreur réseau ou timeout : ${err.message || err}`);
+      setWorkError(
+        lang === "en"
+          ? `Network or timeout error: ${err.message || err}`
+          : lang === "es"
+            ? `Error de red o tiempo de espera: ${err.message || err}`
+            : `Erreur réseau ou timeout : ${err.message || err}`,
+      );
     } finally {
       setSaving(false);
     }
@@ -1538,13 +3113,25 @@ export default function App() {
     const isImage = storyFile.type.startsWith("image/");
 
     if (!isImage && !isVideo) {
-      alert("Choisis uniquement une photo ou une vidéo.");
+      alert(
+        lang === "en"
+          ? "Choose only a photo or video."
+          : lang === "es"
+            ? "Elige únicamente una foto o un video."
+            : "Choisis uniquement une photo ou une vidéo.",
+      );
       return;
     }
 
     const maxBytes = 40 * 1024 * 1024;
     if (storyFile.size > maxBytes) {
-      alert("Le fichier est trop lourd (maximum 40 Mo).");
+      alert(
+        lang === "en"
+          ? "The file is too large (40 MB max)."
+          : lang === "es"
+            ? "El archivo es demasiado pesado (máximo 40 MB)."
+            : "Le fichier est trop lourd (maximum 40 Mo).",
+      );
       return;
     }
 
@@ -1589,7 +3176,13 @@ export default function App() {
       setStoryComposerOpen(false);
     } catch (err) {
       console.error("Erreur publication story:", err);
-      alert("Impossible de publier la story pour le moment.");
+      alert(
+        lang === "en"
+          ? "Unable to publish story right now."
+          : lang === "es"
+            ? "No se puede publicar la historia por el momento."
+            : "Impossible de publier la story pour le moment.",
+      );
     } finally {
       setUploadingStory(false);
     }
@@ -1617,19 +3210,35 @@ export default function App() {
 
     if (!session?.user || !myProfile) {
       setSaleError(
-        "Connectez-vous en tant que photographe pour mettre une image en vente.",
+        lang === "en"
+          ? "Sign in as a photographer to list an image for sale."
+          : lang === "es"
+            ? "Inicia sesión como fotógrafo para poner una imagen a la venta."
+            : "Connectez-vous en tant que photographe pour mettre une image en vente.",
       );
       return;
     }
 
     if (!saleFile) {
-      setSaleError("Sélectionnez l'image à mettre en vente.");
+      setSaleError(
+        lang === "en"
+          ? "Select the image to list for sale."
+          : lang === "es"
+            ? "Selecciona la imagen para poner a la venta."
+            : "Sélectionnez l'image à mettre en vente.",
+      );
       return;
     }
 
     const numericPrice = Number(salePrice);
     if (Number.isNaN(numericPrice) || numericPrice <= 0) {
-      setSaleError("Entrez un prix valide supérieur à 0 USD.");
+      setSaleError(
+        lang === "en"
+          ? "Enter a valid price greater than 0 USD."
+          : lang === "es"
+            ? "Ingresa un precio válido mayor a 0 USD."
+            : "Entrez un prix valide supérieur à 0 USD.",
+      );
       return;
     }
 
@@ -1644,7 +3253,13 @@ export default function App() {
         .upload(filePath, saleFile);
 
       if (uploadError) {
-        setSaleError(`Erreur upload image : ${uploadError.message}`);
+        setSaleError(
+          lang === "en"
+            ? `Image upload error: ${uploadError.message}`
+            : lang === "es"
+              ? `Error al subir imagen: ${uploadError.message}`
+              : `Erreur upload image : ${uploadError.message}`,
+        );
         return;
       }
 
@@ -1671,7 +3286,13 @@ export default function App() {
         .insert(payload);
 
       if (insertError) {
-        setSaleError(`Erreur enregistrement : ${insertError.message}`);
+        setSaleError(
+          lang === "en"
+            ? `Save error: ${insertError.message}`
+            : lang === "es"
+              ? `Error al guardar: ${insertError.message}`
+              : `Erreur enregistrement : ${insertError.message}`,
+        );
         return;
       }
 
@@ -1680,10 +3301,22 @@ export default function App() {
       setSaleDesc("");
       setSaleFile(null);
       e.target.reset();
-      setSaleMsg("Votre image est maintenant mise en vente sur le site !");
+      setSaleMsg(
+        lang === "en"
+          ? "Your image is now listed for sale on the site!"
+          : lang === "es"
+            ? "¡Tu imagen ya está a la venta en el sitio!"
+            : "Votre image est maintenant mise en vente sur le site !",
+      );
       await fetchDirectory();
     } catch (err) {
-      setSaleError(`Erreur inattendue : ${err.message || err}`);
+      setSaleError(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setPostingSale(false);
     }
@@ -1741,14 +3374,20 @@ export default function App() {
     setSubmittingReview(false);
 
     if (error) {
-      setReviewMsg(`Erreur : ${error.message}`);
+      setReviewMsg(
+        lang === "en"
+          ? `Error: ${error.message}`
+          : lang === "es"
+            ? `Error: ${error.message}`
+            : `Erreur : ${error.message}`,
+      );
       return;
     }
 
     setReviewName("");
     setReviewRating(5);
     setReviewComment("");
-    setReviewMsg("Merci ! Votre avis est maintenant visible.");
+    setReviewMsg(t.profile.reviewSuccess);
     await fetchDirectory();
   }
 
@@ -1773,7 +3412,11 @@ export default function App() {
 
         if (uploadError) {
           setPostError(
-            `Erreur upload image/flyer (${file.name}) : ${uploadError.message}`,
+            lang === "en"
+              ? `Image/flyer upload error (${file.name}): ${uploadError.message}`
+              : lang === "es"
+                ? `Error al subir imagen/flyer (${file.name}): ${uploadError.message}`
+                : `Erreur upload image/flyer (${file.name}) : ${uploadError.message}`,
           );
           return;
         }
@@ -1789,7 +3432,13 @@ export default function App() {
 
       setPostImageUrls((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
-      setPostError(`Erreur inattendue : ${err.message || err}`);
+      setPostError(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setUploadingMedia(false);
       e.target.value = "";
@@ -1808,6 +3457,7 @@ export default function App() {
       city: postCity,
       eventDate: eventPostDate,
       currentTitle: postTitle,
+      lang,
     });
     if (built.title) setPostTitle(built.title);
     if (built.content) setPostContent(built.content);
@@ -1821,6 +3471,7 @@ export default function App() {
       city: pubCity,
       eventDate: pubEventDate,
       currentTitle: pubTitle,
+      lang,
     });
     if (built.title) setPubTitle(built.title);
     if (built.content) setPubContent(built.content);
@@ -1833,7 +3484,11 @@ export default function App() {
 
     if (!session?.user) {
       setPostError(
-        "Connectez-vous pour enregistrer ou soumettre une nouvelle.",
+        lang === "en"
+          ? "Sign in to save or submit a news item."
+          : lang === "es"
+            ? "Inicia sesión para guardar o enviar una noticia."
+            : "Connectez-vous pour enregistrer ou soumettre une nouvelle.",
       );
       return;
     }
@@ -1863,7 +3518,13 @@ export default function App() {
       });
 
       if (error) {
-        setPostError(`Erreur : ${error.message}`);
+        setPostError(
+          lang === "en"
+            ? `Error: ${error.message}`
+            : lang === "es"
+              ? `Error: ${error.message}`
+              : `Erreur : ${error.message}`,
+        );
         return;
       }
 
@@ -1877,14 +3538,28 @@ export default function App() {
       setImageCredit("");
       setPostMsg(
         publishNow
-          ? "Nouvelle publiée dans l'espace Nouvelles !"
-          : "Brouillon enregistré en attente de publication admin.",
+          ? lang === "en"
+            ? "News item published in the News section!"
+            : lang === "es"
+              ? "¡Noticia publicada en la sección Noticias!"
+              : "Nouvelle publiée dans l'espace Nouvelles !"
+          : lang === "en"
+            ? "Draft saved awaiting admin publication."
+            : lang === "es"
+              ? "Borrador guardado pendiente de publicación por el administrador."
+              : "Brouillon enregistré en attente de publication admin.",
       );
 
       await loadMyDashboard(session.user.id, session.user.email);
       await fetchDirectory();
     } catch (err) {
-      setPostError(`Erreur inattendue : ${err.message || err}`);
+      setPostError(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setSavingPost(false);
     }
@@ -1905,7 +3580,12 @@ export default function App() {
         title: pubTitle.trim(),
         post_type: pubType,
         writer_name: pubWriter.trim(),
-        media_outlet: "Contribution communautaire",
+        media_outlet:
+          lang === "en"
+            ? "Community submission"
+            : lang === "es"
+              ? "Contribución comunitaria"
+              : "Contribution communautaire",
         city: pubCity || null,
         event_date: pubEventDate || null,
         summary,
@@ -1918,7 +3598,13 @@ export default function App() {
       });
 
       if (error) {
-        setPubError(`Erreur lors de l'envoi : ${error.message}`);
+        setPubError(
+          lang === "en"
+            ? `Submission error: ${error.message}`
+            : lang === "es"
+              ? `Error al enviar: ${error.message}`
+              : `Erreur lors de l'envoi : ${error.message}`,
+        );
         return;
       }
 
@@ -1928,11 +3614,15 @@ export default function App() {
       setPubRawNotes("");
       setPubContent("");
       setPubCredit("");
-      setPubMsg(
-        "Merci ! Votre proposition a bien été envoyée pour validation avant publication.",
-      );
+      setPubMsg(t.newsPage.proposalSuccess);
     } catch (err) {
-      setPubError(`Erreur inattendue : ${err.message || err}`);
+      setPubError(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setSubmittingPublicPost(false);
     }
@@ -1952,13 +3642,25 @@ export default function App() {
     setMarketError("");
 
     if (!session?.user) {
-      setMarketError("Connectez-vous pour publier un matériel.");
+      setMarketError(
+        lang === "en"
+          ? "Sign in to list gear."
+          : lang === "es"
+            ? "Inicia sesión para publicar equipo."
+            : "Connectez-vous pour publier un matériel.",
+      );
       return;
     }
 
     const numericPrice = Number(itemPrice);
     if (Number.isNaN(numericPrice) || numericPrice < 0) {
-      setMarketError("Entrez un prix valide en USD.");
+      setMarketError(
+        lang === "en"
+          ? "Enter a valid price in USD."
+          : lang === "es"
+            ? "Ingresa un precio válido en USD."
+            : "Entrez un prix valide en USD.",
+      );
       return;
     }
 
@@ -1975,7 +3677,13 @@ export default function App() {
           .upload(filePath, itemFile);
 
         if (uploadErr) {
-          setMarketError(`Erreur upload photo : ${uploadErr.message}`);
+          setMarketError(
+            lang === "en"
+              ? `Photo upload error: ${uploadErr.message}`
+              : lang === "es"
+                ? `Error al subir foto: ${uploadErr.message}`
+                : `Erreur upload photo : ${uploadErr.message}`,
+          );
           return;
         }
 
@@ -2001,7 +3709,13 @@ export default function App() {
         });
 
       if (insertErr) {
-        setMarketError(`Erreur publication : ${insertErr.message}`);
+        setMarketError(
+          lang === "en"
+            ? `Publish error: ${insertErr.message}`
+            : lang === "es"
+              ? `Error al publicar: ${insertErr.message}`
+              : `Erreur publication : ${insertErr.message}`,
+        );
         return;
       }
 
@@ -2011,10 +3725,22 @@ export default function App() {
       setItemDesc("");
       setItemFile(null);
       e.target.reset();
-      setMarketMsg("Votre matériel est maintenant en ligne !");
+      setMarketMsg(
+        lang === "en"
+          ? "Your gear is now live!"
+          : lang === "es"
+            ? "¡Tu equipo ya está en línea!"
+            : "Votre matériel est maintenant en ligne !",
+      );
       await fetchDirectory();
     } catch (err) {
-      setMarketError(`Erreur inattendue : ${err.message || err}`);
+      setMarketError(
+        lang === "en"
+          ? `Unexpected error: ${err.message || err}`
+          : lang === "es"
+            ? `Error inesperado: ${err.message || err}`
+            : `Erreur inattendue : ${err.message || err}`,
+      );
     } finally {
       setPostingItem(false);
     }
@@ -2231,7 +3957,7 @@ export default function App() {
           <button
             type="button"
             className="burger-btn"
-            aria-label="Ouvrir ou fermer le menu"
+            aria-label={t.nav.toggleMenu}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
           >
@@ -2242,32 +3968,34 @@ export default function App() {
 
           <div className={`nav-actions ${menuOpen ? "open" : ""}`}>
             <button className="btn" onClick={() => navigateTo("home")}>
-              Explorer les photographes
+              {t.nav.explore}
             </button>
             <button
               className="btn"
               onClick={() => navigateTo("works_by_category")}
             >
-              Travaux par catégorie
+              {t.nav.worksByCategory}
             </button>
             <button className="btn" onClick={() => navigateTo("photo_shop")}>
-              Boutique Photos
+              {t.nav.photoShop}
             </button>
             <button className="btn" onClick={() => navigateTo("news")}>
-              Nouvelles
+              {t.nav.news}
             </button>
             <button className="btn" onClick={() => navigateTo("updates")}>
-              Actus & Appareils
+              {t.nav.updates}
             </button>
             <button className="btn" onClick={() => navigateTo("marketplace")}>
-              Matériel à vendre
+              {t.nav.marketplace}
             </button>
+
+            <LanguageSwitcher lang={lang} onChangeLang={handleChangeLang} />
 
             <div style={{ position: "relative" }}>
               <button
                 type="button"
                 className="btn"
-                title="Notifications des photographes suivis"
+                title={t.notifications.title}
                 onClick={() => setNotifOpen((prev) => !prev)}
                 style={{ position: "relative" }}
               >
@@ -2322,7 +4050,7 @@ export default function App() {
                     }}
                   >
                     <strong style={{ fontSize: "0.9rem" }}>
-                      Notifications ({notifications.length})
+                      {t.notifications.title} ({notifications.length})
                     </strong>
                     {unreadNotifCount > 0 && (
                       <button
@@ -2331,7 +4059,7 @@ export default function App() {
                         style={{ padding: "3px 8px", fontSize: "0.75rem" }}
                         onClick={handleMarkAllNotificationsRead}
                       >
-                        Tout marquer lu
+                        {t.notifications.markAllRead}
                       </button>
                     )}
                   </div>
@@ -2344,8 +4072,7 @@ export default function App() {
                         margin: 0,
                       }}
                     >
-                      Aucune notification pour le moment. Cliquez sur « Suivre »
-                      sur un photographe pour recevoir ses nouveautés.
+                      {t.notifications.empty}
                     </p>
                   ) : (
                     <div
@@ -2418,11 +4145,11 @@ export default function App() {
                   className="btn btn-primary"
                   onClick={() => navigateTo("dashboard")}
                 >
-                  <Radio size={16} /> Mon Espace Live
+                  <Radio size={16} /> {t.nav.myLiveSpace}
                 </button>
                 <button
                   className="btn"
-                  title="Se déconnecter"
+                  title={t.nav.signOut}
                   onClick={async () => {
                     await supabase.auth.signOut();
                     navigateTo("home");
@@ -2436,7 +4163,7 @@ export default function App() {
                 className="btn btn-primary"
                 onClick={() => navigateTo("auth")}
               >
-                <Camera size={16} /> Espace Photographe
+                <Camera size={16} /> {t.nav.photographerSpace}
               </button>
             )}
           </div>
@@ -2470,15 +4197,13 @@ export default function App() {
               className="btn"
               onClick={() => navigateTo(previousView || "home")}
             >
-              <ArrowLeft size={16} /> Retour
+              <ArrowLeft size={16} /> {t.profile.back}
             </button>
           </div>
 
           {!profilePhotographer ? (
             <div className="dashboard-box">
-              <p style={{ color: "var(--muted)" }}>
-                Profil photographe introuvable.
-              </p>
+              <p style={{ color: "var(--muted)" }}>{t.profile.notFound}</p>
             </div>
           ) : (
             <>
@@ -2498,7 +4223,7 @@ export default function App() {
                 >
                   <img
                     src={profileBannerUrl}
-                    alt={`Couverture de ${profilePhotographer.studio_name || profilePhotographer.full_name}`}
+                    alt={`${t.profile.coverAltPrefix} ${profilePhotographer.studio_name || profilePhotographer.full_name}`}
                     style={{
                       width: "100%",
                       maxHeight: "300px",
@@ -2560,7 +4285,7 @@ export default function App() {
                           </h1>
                           {isBlueBadgeActive(profilePhotographer) && (
                             <span
-                              title="Photographe Vérifié • Badge Bleu"
+                              title={t.profile.blueBadgeVerified}
                               style={{
                                 display: "inline-flex",
                                 alignItems: "center",
@@ -2570,8 +4295,8 @@ export default function App() {
                                 fontSize: "0.85rem",
                               }}
                             >
-                              <BadgeCheck size={20} color="#3b82f6" /> Badge Bleu
-                              Vérifié
+                              <BadgeCheck size={20} color="#3b82f6" />{" "}
+                              {t.profile.blueBadgeVerified}
                             </span>
                           )}
                           {profilePhotographer.is_verified && (
@@ -2589,8 +4314,8 @@ export default function App() {
                               }`}
                             />
                             {profilePhotographer.is_available_now
-                              ? "En ligne / Disponible"
-                              : "Occupé"}
+                              ? t.home.onlineAvailable
+                              : t.home.busy}
                           </span>
                         </div>
 
@@ -2603,15 +4328,23 @@ export default function App() {
                         >
                           {profilePhotographer.full_name}
                           {profilePhotographer.gender
-                            ? ` • ${profilePhotographer.gender}`
+                            ? ` • ${translateGender(profilePhotographer.gender)}`
                             : ""}
                           {profilePhotographer.specialty
                             ? ` • ${profilePhotographer.specialty}`
                             : ""}
                           {profileAvgRating
-                            ? ` • ★ ${profileAvgRating} (${profileReviews.length} avis)`
+                            ? ` • ★ ${profileAvgRating} (${profileReviews.length} ${
+                                profileReviews.length > 1
+                                  ? t.profile.reviewPlural
+                                  : t.profile.reviewSingle
+                              })`
                             : ""}
-                          {` • ${getFollowersCount(profilePhotographer.id)} abonné(s)`}
+                          {` • ${getFollowersCount(profilePhotographer.id)} ${
+                            getFollowersCount(profilePhotographer.id) > 1
+                              ? t.home.subscriberPlural
+                              : t.home.subscriberSingle
+                          }`}
                         </p>
 
                         <div
@@ -2625,22 +4358,25 @@ export default function App() {
                         >
                           <span className="city-pill">
                             <MapPin size={14} />{" "}
-                            {profilePhotographer.current_city} (
-                            {getCountryFromCity(
-                              profilePhotographer.current_city,
+                            {translateCity(profilePhotographer.current_city)} (
+                            {translateCountry(
+                              getCountryFromCity(
+                                profilePhotographer.current_city,
+                              ),
                             )}
                             )
                           </span>
                           {profilePhotographer.address && (
                             <span className="meta-row">
-                              Adresse : {profilePhotographer.address}
+                              {t.profile.addressLabel}{" "}
+                              {profilePhotographer.address}
                             </span>
                           )}
                           {typeof profilePhotographer.starting_price ===
                             "number" && (
                             <span className="meta-row">
-                              À partir de ${profilePhotographer.starting_price}{" "}
-                              USD
+                              {t.profile.startingAt} $
+                              {profilePhotographer.starting_price} USD
                             </span>
                           )}
                         </div>
@@ -2681,12 +4417,12 @@ export default function App() {
                       >
                         {isFollowingPhotographer(profilePhotographer.id) ? (
                           <>
-                            <UserCheck size={16} /> Abonné (
+                            <UserCheck size={16} /> {t.profile.following} (
                             {getFollowersCount(profilePhotographer.id)})
                           </>
                         ) : (
                           <>
-                            <UserPlus size={16} /> Suivre (
+                            <UserPlus size={16} /> {t.profile.follow} (
                             {getFollowersCount(profilePhotographer.id)})
                           </>
                         )}
@@ -2699,12 +4435,12 @@ export default function App() {
                             /\D/g,
                             "",
                           )}?text=${encodeURIComponent(
-                            `Bonjour ${profilePhotographer.full_name}, j'ai visité votre page sur FotografAyiti et j'aimerais discuter avec vous.`,
+                            `${t.home.waGreetingPrefix} ${profilePhotographer.full_name}${t.home.waGreetingMiddle} ${translateCity(profilePhotographer.current_city)}${t.home.waGreetingSuffix}`,
                           )}`}
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <Phone size={16} /> WhatsApp direct
+                          <Phone size={16} /> {t.profile.whatsappDirect}
                         </a>
                       )}
 
@@ -2715,14 +4451,14 @@ export default function App() {
                           handleShareLink(
                             profilePhotographer.studio_name ||
                               profilePhotographer.full_name,
-                            `Page de ${
+                            `${t.home.shareProfileTextPrefix} ${
                               profilePhotographer.studio_name ||
                               profilePhotographer.full_name
-                            } (${profilePhotographer.current_city}) sur FotografAyiti`,
+                            } (${translateCity(profilePhotographer.current_city)}) ${t.home.shareProfileTextSuffix}`,
                           )
                         }
                       >
-                        <Share2 size={16} /> Partager
+                        <Share2 size={16} /> {t.profile.share}
                       </button>
                     </div>
                   </div>
@@ -2745,13 +4481,13 @@ export default function App() {
                     >
                       {profilePhotographer.bank_info && (
                         <div style={{ whiteSpace: "pre-line" }}>
-                          <strong>Banque / Virement :</strong>{" "}
+                          <strong>{t.profile.bankLabel}</strong>{" "}
                           {profilePhotographer.bank_info}
                         </div>
                       )}
                       {profilePhotographer.moncash_info && (
                         <div style={{ whiteSpace: "pre-line" }}>
-                          <strong>MonCash / Zelle / PayPal :</strong>{" "}
+                          <strong>{t.profile.mobilePayLabel}</strong>{" "}
                           {profilePhotographer.moncash_info}
                         </div>
                       )}
@@ -2775,7 +4511,7 @@ export default function App() {
                   }}
                 >
                   <h2 style={{ margin: 0 }}>
-                    Portfolio ({profileWorksFiltered.length})
+                    {t.profile.portfolioTitle} ({profileWorksFiltered.length})
                   </h2>
                   <div
                     style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}
@@ -2787,7 +4523,7 @@ export default function App() {
                         className={`btn ${profileWorkCategory === cat ? "btn-primary" : ""}`}
                         onClick={() => setProfileWorkCategory(cat)}
                       >
-                        {cat}
+                        {translateCategory(cat)}
                       </button>
                     ))}
                   </div>
@@ -2795,7 +4531,7 @@ export default function App() {
 
                 {profileWorksFiltered.length === 0 ? (
                   <p style={{ color: "var(--muted)" }}>
-                    Aucune photo dans cette catégorie pour ce photographe.
+                    {t.profile.noWorksCategory}
                   </p>
                 ) : (
                   <div className="grid">
@@ -2803,15 +4539,19 @@ export default function App() {
                       <article key={w.id} className="card">
                         <div className="card-cover">
                           <img src={w.image_url} alt={w.title} />
-                          <div className="live-badge">{w.category}</div>
+                          <div className="live-badge">
+                            {translateCategory(w.category)}
+                          </div>
                         </div>
                         <div className="card-body">
                           <h3>{w.title}</h3>
                           <span className="city-pill">
                             <MapPin size={14} />{" "}
-                            {w.city_taken ||
-                              profilePhotographer.current_city ||
-                              "Haïti"}
+                            {translateCity(
+                              w.city_taken ||
+                                profilePhotographer.current_city ||
+                                "Haïti",
+                            )}
                           </span>
                           {(() => {
                             const likesCount = getWorkLikesCount(w.id);
@@ -2843,8 +4583,10 @@ export default function App() {
                                     disabled={togglingWorkLikeId === w.id}
                                     onClick={(e) => handleToggleWorkLike(e, w)}
                                   >
-                                    <Heart size={15} /> {likesCount} Like
-                                    {likesCount > 1 ? "s" : ""}
+                                    <Heart size={15} /> {likesCount}{" "}
+                                    {likesCount > 1
+                                      ? t.profile.likePlural
+                                      : t.profile.likeSingle}
                                   </button>
 
                                   <button
@@ -2855,11 +4597,11 @@ export default function App() {
                                       handleRecordWorkView(w);
                                       handleShareLink(
                                         w.title,
-                                        `Découvrez la photo "${w.title}" (${w.category}) sur FotografAyiti`,
+                                        `${w.title} (${translateCategory(w.category)}) — FotografAyiti`,
                                       );
                                     }}
                                   >
-                                    <Share2 size={15} /> Partager
+                                    <Share2 size={15} /> {t.profile.share}
                                   </button>
                                 </div>
 
@@ -2872,8 +4614,10 @@ export default function App() {
                                       gap: "4px",
                                     }}
                                   >
-                                    <Eye size={15} /> {w.views_count || 0} vue
-                                    {(w.views_count || 0) > 1 ? "s" : ""}
+                                    <Eye size={15} /> {w.views_count || 0}{" "}
+                                    {(w.views_count || 0) > 1
+                                      ? t.profile.viewPlural
+                                      : t.profile.viewSingle}
                                   </span>
                                 )}
                               </div>
@@ -2890,10 +4634,12 @@ export default function App() {
                 className="dashboard-box"
                 style={{ marginBottom: "24px" }}
               >
-                <h2>Photos en vente ({profileShopPhotos.length})</h2>
+                <h2>
+                  {t.profile.photosForSaleTitle} ({profileShopPhotos.length})
+                </h2>
                 {profileShopPhotos.length === 0 ? (
                   <p style={{ color: "var(--muted)" }}>
-                    Aucune photo mise en vente pour le moment.
+                    {t.profile.noPhotosForSale}
                   </p>
                 ) : (
                   <div className="grid" style={{ marginTop: "14px" }}>
@@ -2903,7 +4649,7 @@ export default function App() {
                       ).replace(/\D/g, "");
                       const isSold = sale.status === "Vendu";
                       const waText = encodeURIComponent(
-                        `Bonjour ${profilePhotographer.full_name}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`,
+                        `${t.home.waGreetingPrefix} ${profilePhotographer.full_name}, "${sale.title}" (${translateFormat(sale.format_type)}) — $${sale.price} USD — FotografAyiti.`,
                       );
 
                       return (
@@ -2911,7 +4657,9 @@ export default function App() {
                           <div className="card-cover">
                             <img src={sale.image_url} alt={sale.title} />
                             <div className="live-badge">
-                              {isSold ? "Vendu" : `$${sale.price} USD`}
+                              {isSold
+                                ? t.profile.sold
+                                : `$${sale.price} USD`}
                             </div>
                           </div>
                           <div className="card-body">
@@ -2927,7 +4675,8 @@ export default function App() {
                               {!isSold && <strong>${sale.price} USD</strong>}
                             </div>
                             <span className="meta-row">
-                              {sale.category} • {sale.format_type}
+                              {translateCategory(sale.category)} •{" "}
+                              {translateFormat(sale.format_type)}
                             </span>
                             {sale.description && (
                               <p
@@ -2948,7 +4697,7 @@ export default function App() {
                                   target="_blank"
                                   rel="noreferrer"
                                 >
-                                  <Phone size={16} /> Acheter via WhatsApp
+                                  <Phone size={16} /> {t.profile.buyWhatsapp}
                                 </a>
                               </div>
                             )}
@@ -2964,10 +4713,12 @@ export default function App() {
                 className="dashboard-box"
                 style={{ marginBottom: "24px" }}
               >
-                <h2>Matériel en vente ({profileMarketItems.length})</h2>
+                <h2>
+                  {t.profile.gearForSaleTitle} ({profileMarketItems.length})
+                </h2>
                 {profileMarketItems.length === 0 ? (
                   <p style={{ color: "var(--muted)" }}>
-                    Aucun matériel en vente publié par ce photographe.
+                    {t.profile.noGearForSale}
                   </p>
                 ) : (
                   <div className="grid" style={{ marginTop: "14px" }}>
@@ -2979,7 +4730,7 @@ export default function App() {
                       ).replace(/\D/g, "");
                       const isSold = item.status === "Vendu";
                       const waMsg = encodeURIComponent(
-                        `Bonjour, je suis intéressé par votre matériel sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`,
+                        `${t.home.waGreetingPrefix} — FotografAyiti : ${item.title} ($${item.price} USD, ${translateCity(item.city)}).`,
                       );
 
                       return (
@@ -2990,7 +4741,7 @@ export default function App() {
                               alt={item.title}
                             />
                             <div className="live-badge">
-                              {item.status || "Disponible"}
+                              {isSold ? t.profile.sold : item.status || "OK"}
                             </div>
                           </div>
                           <div className="card-body">
@@ -3013,7 +4764,7 @@ export default function App() {
                               }}
                             >
                               <span className="city-pill">
-                                <MapPin size={14} /> {item.city}
+                                <MapPin size={14} /> {translateCity(item.city)}
                               </span>
                               <span className="meta-row">
                                 {item.category} • {item.condition}
@@ -3038,7 +4789,8 @@ export default function App() {
                                   target="_blank"
                                   rel="noreferrer"
                                 >
-                                  <Phone size={16} /> Contacter sur WhatsApp
+                                  <Phone size={16} />{" "}
+                                  {t.profile.contactWhatsapp}
                                 </a>
                               </div>
                             )}
@@ -3055,10 +4807,10 @@ export default function App() {
                 className="dashboard-box"
                 style={{ marginBottom: "24px" }}
               >
-                <h2>Réserver ce photographe</h2>
+                <h2>{t.profile.bookThisPhotographer}</h2>
                 {bookingSent ? (
                   <p style={{ color: "var(--green)", marginTop: "10px" }}>
-                    Votre demande a bien été envoyée au photographe !
+                    {t.profile.bookingSent}
                   </p>
                 ) : (
                   <form
@@ -3068,14 +4820,14 @@ export default function App() {
                   >
                     <input
                       type="text"
-                      placeholder="Votre nom"
+                      placeholder={t.profile.yourName}
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                       required
                     />
                     <input
                       type="text"
-                      placeholder="Votre numéro WhatsApp (avec indicatif pays)"
+                      placeholder={t.profile.yourWhatsapp}
                       value={clientWhatsapp}
                       onChange={(e) => setClientWhatsapp(e.target.value)}
                       required
@@ -3087,20 +4839,22 @@ export default function App() {
                     />
                     <input
                       type="text"
-                      placeholder="Détails (type de shooting, ville, lieu, heure...)"
+                      placeholder={t.profile.bookingDetails}
                       value={projectDetails}
                       onChange={(e) => setProjectDetails(e.target.value)}
                       required
                     />
                     <button type="submit" className="btn btn-primary">
-                      <Send size={16} /> Envoyer la demande
+                      <Send size={16} /> {t.profile.sendRequest}
                     </button>
                   </form>
                 )}
               </section>
 
               <section className="dashboard-box">
-                <h2>Avis des clients ({profileReviews.length})</h2>
+                <h2>
+                  {t.profile.clientReviewsTitle} ({profileReviews.length})
+                </h2>
                 <div
                   style={{
                     display: "flex",
@@ -3112,8 +4866,7 @@ export default function App() {
                 >
                   {profileReviews.length === 0 ? (
                     <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                      Aucun avis pour le moment. Soyez le premier à partager
-                      votre expérience.
+                      {t.profile.noReviews}
                     </p>
                   ) : (
                     profileReviews.map((rev) => (
@@ -3153,14 +4906,16 @@ export default function App() {
                   )}
                 </div>
 
-                <h3 style={{ marginBottom: "10px" }}>Laisser un avis</h3>
+                <h3 style={{ marginBottom: "10px" }}>
+                  {t.profile.leaveReviewTitle}
+                </h3>
                 <form
                   onSubmit={(e) => handleAddReview(e, profilePhotographer)}
                   className="form-grid"
                 >
                   <input
                     type="text"
-                    placeholder="Votre nom"
+                    placeholder={t.profile.yourName}
                     value={reviewName}
                     onChange={(e) => setReviewName(e.target.value)}
                     required
@@ -3169,15 +4924,15 @@ export default function App() {
                     value={reviewRating}
                     onChange={(e) => setReviewRating(Number(e.target.value))}
                   >
-                    <option value={5}>★★★★★ (5/5 - Excellent)</option>
-                    <option value={4}>★★★★☆ (4/5 - Très bien)</option>
-                    <option value={3}>★★★☆☆ (3/5 - Bien)</option>
-                    <option value={2}>★★☆☆☆ (2/5 - Moyen)</option>
-                    <option value={1}>★☆☆☆☆ (1/5 - Insuffisant)</option>
+                    <option value={5}>{t.profile.rating5}</option>
+                    <option value={4}>{t.profile.rating4}</option>
+                    <option value={3}>{t.profile.rating3}</option>
+                    <option value={2}>{t.profile.rating2}</option>
+                    <option value={1}>{t.profile.rating1}</option>
                   </select>
                   <input
                     type="text"
-                    placeholder="Votre avis sur la prestation..."
+                    placeholder={t.profile.reviewCommentPlaceholder}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     required
@@ -3188,7 +4943,9 @@ export default function App() {
                     className="btn btn-primary"
                     disabled={submittingReview}
                   >
-                    {submittingReview ? "Envoi..." : "Publier l'avis"}
+                    {submittingReview
+                      ? t.profile.sending
+                      : t.profile.publishReview}
                   </button>
                 </form>
                 {reviewMsg && (
@@ -3210,7 +4967,6 @@ export default function App() {
 
       {view === "home" && (
         <main className="container">
-          {/* Hero Section mondial : Haïti & Diaspora */}
           <section className="hero hero-editorial">
             <div
               className="hero-bg"
@@ -3222,24 +4978,19 @@ export default function App() {
             <div className="hero-overlay" />
             <div className="hero-content">
               <h1>
-                Le réseau mondial des photographes haïtiens{" "}
-                <span className="hero-accent">disponibles en temps réel</span>
+                {t.home.heroTitlePrefix}{" "}
+                <span className="hero-accent">{t.home.heroTitleAccent}</span>
               </h1>
-              <p>
-                En Haïti comme dans la diaspora (États-Unis, Canada, France,
-                Caraïbes) : explorez les portfolios par ville et réservez un
-                photographe sur place.
-              </p>
+              <p>{t.home.heroSubtitle}</p>
             </div>
           </section>
 
-          {/* Barre de recherche multi-critères (Pays + Ville + Événement) */}
           <div className="search-bar-enhanced">
             <div className="search-input-wrap">
               <Search size={16} className="search-icon" />
               <input
                 type="text"
-                placeholder="Nom, studio ou spécialité..."
+                placeholder={t.home.searchPlaceholder}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -3254,14 +5005,14 @@ export default function App() {
                   setCityFilter("");
                 }}
               >
-                <option value="">Tous les pays (Haïti & Monde)</option>
+                <option value="">{t.home.allCountries}</option>
                 {COUNTRY_LIST.map((country) => (
                   <option key={country} value={country}>
-                    {country}
+                    {translateCountry(country)}
                   </option>
                 ))}
                 <option value="Diaspora / International">
-                  Autres destinations
+                  {t.home.otherDestinations}
                 </option>
               </select>
             </div>
@@ -3274,12 +5025,12 @@ export default function App() {
               >
                 <option value="">
                   {countryFilter
-                    ? `Toutes les villes (${countryFilter})`
-                    : "Toutes les villes (Temps réel)"}
+                    ? `${t.home.allCitiesCountry} (${translateCountry(countryFilter)})`
+                    : t.home.allCitiesRealtime}
                 </option>
                 {availableFilterCities.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {translateCity(c)}
                   </option>
                 ))}
               </select>
@@ -3290,12 +5041,12 @@ export default function App() {
               <select
                 value={eventTypeFilter}
                 onChange={(e) => setEventTypeFilter(e.target.value)}
-                aria-label="Type d'événement"
+                aria-label={t.home.eventTypePlaceholder}
               >
-                <option value="">Type d'événement...</option>
+                <option value="">{t.home.eventTypePlaceholder}</option>
                 {WORK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {translateCategory(cat)}
                   </option>
                 ))}
               </select>
@@ -3310,7 +5061,7 @@ export default function App() {
                 onChange={(e) => setOnlyAvailable(e.target.checked)}
               />
               <span className="switch-slider" />
-              <span>Disponibles maintenant</span>
+              <span>{t.home.availableNow}</span>
             </label>
 
             <button
@@ -3321,15 +5072,14 @@ export default function App() {
                 if (gridEl) gridEl.scrollIntoView({ behavior: "smooth" });
               }}
             >
-              Rechercher
+              {t.home.searchBtn}
             </button>
           </div>
 
-          {/* Tendances & Réservations Rapides */}
           <section className="trending-section">
             <div className="section-heading-row">
               <Flame size={18} color="var(--accent)" />
-              <h2>Tendances & Réservations Rapides</h2>
+              <h2>{t.home.trendingTitle}</h2>
             </div>
             <div className="trending-pills">
               {eventTypeFilter && (
@@ -3338,7 +5088,7 @@ export default function App() {
                   className="trend-pill"
                   onClick={() => setEventTypeFilter("")}
                 >
-                  Tous ({photographers.length})
+                  {translateCategory("Tous")} ({photographers.length})
                 </button>
               )}
               {WORK_CATEGORIES.map((cat) => {
@@ -3353,18 +5103,17 @@ export default function App() {
                       setEventTypeFilter((prev) => (prev === cat ? "" : cat))
                     }
                   >
-                    {cat} ({count})
+                    {translateCategory(cat)} ({count})
                   </button>
                 );
               })}
             </div>
           </section>
 
-          {/* Stories en direct (Anneaux circulaires) */}
           <section className="stories-ring-section">
             <div className="section-heading-row">
               <Radio size={18} color="var(--accent)" />
-              <h2>Stories en direct (Haïti & Diaspora)</h2>
+              <h2>{t.home.storiesTitle}</h2>
             </div>
 
             <div className="stories-ring-track">
@@ -3382,9 +5131,9 @@ export default function App() {
                 <div className="story-circle story-circle-add">
                   <Plus size={22} color="var(--accent)" />
                 </div>
-                <span className="story-circle-name">Créer Story</span>
+                <span className="story-circle-name">{t.home.createStory}</span>
                 <span className="story-circle-city">
-                  {session?.user ? "Publier" : "Connexion"}
+                  {session?.user ? t.home.publish : t.home.login}
                 </span>
               </button>
 
@@ -3412,7 +5161,9 @@ export default function App() {
                     </div>
                     <span className="story-circle-name">{authorLabel}</span>
                     <span className="story-circle-city">
-                      {st.city || author?.current_city || "Haïti"}
+                      {translateCity(
+                        st.city || author?.current_city || "Haïti",
+                      )}
                     </span>
                   </button>
                 );
@@ -3439,13 +5190,13 @@ export default function App() {
                 />
                 <input
                   type="text"
-                  placeholder="Ville (ex: Port-au-Prince, Miami, Montréal...)"
+                  placeholder={t.dashboard.otherWorldCityPlaceholder}
                   value={storyCity}
                   onChange={(e) => setStoryCity(e.target.value)}
                 />
                 <input
                   type="text"
-                  placeholder="Légende de la story..."
+                  placeholder={t.home.createStory}
                   value={storyCaption}
                   onChange={(e) => setStoryCaption(e.target.value)}
                 />
@@ -3455,7 +5206,7 @@ export default function App() {
                   disabled={uploadingStory || !storyFile}
                 >
                   <PlusCircle size={16} />
-                  {uploadingStory ? "Publication..." : "Publier la story"}
+                  {uploadingStory ? t.dashboard.sendingWork : t.home.publish}
                 </button>
               </form>
             )}
@@ -3493,14 +5244,14 @@ export default function App() {
                         photographersById[activeStory.photographer_id]
                           ?.full_name ||
                         "Photographe"}{" "}
-                      • {activeStory.city || "Haïti"}
+                      • {translateCity(activeStory.city || "Haïti")}
                     </strong>
                     <button
                       type="button"
                       className="btn"
                       onClick={() => setActiveStory(null)}
                     >
-                      Fermer
+                      {t.profile.back}
                     </button>
                   </div>
 
@@ -3541,7 +5292,7 @@ export default function App() {
                         className="btn"
                         onClick={() => handleDeleteStory(activeStory)}
                       >
-                        <Trash2 size={15} /> Supprimer cette story
+                        <Trash2 size={15} /> {t.dashboard.delete}
                       </button>
                     </div>
                   )}
@@ -3550,11 +5301,10 @@ export default function App() {
             )}
           </section>
 
-          {/* En-tête de section Photographes à la une */}
           <div className="section-heading-row" style={{ marginBottom: "16px" }}>
             <Star size={18} color="var(--accent)" />
             <h2>
-              Photographes haïtiens à la une ({filteredPhotographers.length})
+              {t.home.featuredTitle} ({filteredPhotographers.length})
             </h2>
           </div>
 
@@ -3568,7 +5318,7 @@ export default function App() {
                 : [];
               const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
-                `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`,
+                `${t.home.waGreetingPrefix} ${p.full_name}${t.home.waGreetingMiddle} ${translateCity(p.current_city)}${t.home.waGreetingSuffix}`,
               );
               const photographerReviews = reviewsByPhotographer[p.id] || [];
               const avgRating = photographerReviews.length
@@ -3633,7 +5383,7 @@ export default function App() {
                               <BadgeCheck
                                 size={17}
                                 color="var(--accent)"
-                                title="Badge Bleu Vérifié"
+                                title={t.home.blueBadgeVerified}
                               />
                             )}
                           </div>
@@ -3648,7 +5398,11 @@ export default function App() {
                             >
                               ★ {avgRating}{" "}
                               <span style={{ color: "var(--muted)" }}>
-                                ({photographerReviews.length} avis)
+                                ({photographerReviews.length}{" "}
+                                {photographerReviews.length > 1
+                                  ? t.profile.reviewPlural
+                                  : t.profile.reviewSingle}
+                                )
                               </span>
                             </div>
                           ) : (
@@ -3659,9 +5413,10 @@ export default function App() {
                                 marginTop: "2px",
                               }}
                             >
+                              ●{" "}
                               {p.is_available_now
-                                ? "● En ligne / Disponible"
-                                : "● Occupé"}
+                                ? t.home.onlineDot
+                                : t.home.busyDot}
                             </div>
                           )}
                         </div>
@@ -3681,9 +5436,14 @@ export default function App() {
                       }}
                     >
                       <span className="city-pill">
-                        <MapPin size={14} /> {p.current_city} ({pCountry})
+                        <MapPin size={14} /> {translateCity(p.current_city)} (
+                        {translateCountry(pCountry)})
                       </span>
-                      {p.gender && <span className="meta-row">• {p.gender}</span>}
+                      {p.gender && (
+                        <span className="meta-row">
+                          • {translateGender(p.gender)}
+                        </span>
+                      )}
                     </div>
 
                     <div
@@ -3692,18 +5452,23 @@ export default function App() {
                         color: "var(--muted)",
                       }}
                     >
-                      À partir de ${p.starting_price ?? 70} USD •{" "}
-                      {followersCount} abonné(s)
+                      {t.home.startingAt} ${p.starting_price ?? 70} USD •{" "}
+                      {followersCount}{" "}
+                      {followersCount > 1
+                        ? t.home.subscriberPlural
+                        : t.home.subscriberSingle}
                     </div>
 
                     <p style={{ fontSize: "0.88rem", color: "var(--text)" }}>
-                      {p.specialty || "Portrait & Événementiel"} —{" "}
-                      {p.status_note || "Disponible pour shooting"}
+                      {p.specialty || t.home.defaultSpecialty} —{" "}
+                      {p.status_note || t.home.defaultStatusNote}
                     </p>
 
                     {p.address && (
                       <div className="meta-row">
-                        <span>Adresse / Zone : {p.address}</span>
+                        <span>
+                          {t.home.addressZone} {p.address}
+                        </span>
                       </div>
                     )}
 
@@ -3718,8 +5483,8 @@ export default function App() {
                           fontWeight: 600,
                         }}
                       >
-                        <BadgeCheck size={16} color="#3b82f6" /> Badge Bleu
-                        Vérifié
+                        <BadgeCheck size={16} color="#3b82f6" />{" "}
+                        {t.home.blueBadgeVerified}
                       </div>
                     )}
 
@@ -3744,7 +5509,7 @@ export default function App() {
                           <span
                             style={{ fontSize: "0.82rem", fontWeight: 600 }}
                           >
-                            Boutique active ({activeShopPhotos.length})
+                            {t.home.activeShop} ({activeShopPhotos.length})
                           </span>
                           <button
                             type="button"
@@ -3752,7 +5517,7 @@ export default function App() {
                             style={{ padding: "3px 8px", fontSize: "0.75rem" }}
                             onClick={() => navigateTo("photo_shop")}
                           >
-                            Boutique
+                            {t.home.shopBtn}
                           </button>
                         </div>
                         <div
@@ -3800,7 +5565,7 @@ export default function App() {
                         style={{ padding: "8px 11px", fontSize: "0.84rem" }}
                         onClick={() => openPhotographerPage(p, false)}
                       >
-                        Voir page ({works.length})
+                        {t.home.viewPage} ({works.length})
                       </button>
 
                       <button
@@ -3811,8 +5576,8 @@ export default function App() {
                         onClick={(e) => handleToggleFollow(e, p)}
                         title={
                           isFollowing
-                            ? "Ne plus suivre"
-                            : "Suivre ce photographe"
+                            ? t.home.unfollowTitle
+                            : t.home.followTitle
                         }
                       >
                         {isFollowing ? (
@@ -3820,7 +5585,7 @@ export default function App() {
                         ) : (
                           <UserPlus size={14} />
                         )}
-                        {isFollowing ? "Abonné" : "Suivre"}
+                        {isFollowing ? t.home.following : t.home.follow}
                       </button>
 
                       {cleanPhone && (
@@ -3830,7 +5595,7 @@ export default function App() {
                           href={`https://wa.me/${cleanPhone}?text=${waText}`}
                           target="_blank"
                           rel="noreferrer"
-                          title="Contacter sur WhatsApp"
+                          title={t.home.whatsappTitle}
                         >
                           <Phone size={15} />
                         </a>
@@ -3840,11 +5605,11 @@ export default function App() {
                         type="button"
                         className="btn"
                         style={{ padding: "8px 10px" }}
-                        title="Partager ce profil"
+                        title={t.home.shareTitle}
                         onClick={() =>
                           handleShareLink(
                             p.studio_name || p.full_name,
-                            `Découvrez ${p.studio_name || p.full_name} (photographe à ${p.current_city}) sur FotografAyiti`,
+                            `${t.home.shareProfileTextPrefix} ${p.studio_name || p.full_name} (${translateCity(p.current_city)}) ${t.home.shareProfileTextSuffix}`,
                           )
                         }
                       >
@@ -3861,7 +5626,7 @@ export default function App() {
                         }}
                         onClick={() => openPhotographerPage(p, true)}
                       >
-                        Réserver
+                        {t.home.bookBtn}
                       </button>
                     </div>
                   </div>
@@ -3885,10 +5650,9 @@ export default function App() {
               }}
             >
               <div>
-                <h2>Travaux des photographes par catégorie</h2>
+                <h2>{t.worksPage.title}</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Les œuvres des photographes avec Badge Bleu sont mises en
-                  avant en tête du fil.
+                  {t.worksPage.subtitle}
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -3898,7 +5662,7 @@ export default function App() {
                     className={`btn ${visitorWorkCategory === cat ? "btn-primary" : ""}`}
                     onClick={() => setVisitorWorkCategory(cat)}
                   >
-                    {cat}
+                    {translateCategory(cat)}
                   </button>
                 ))}
               </div>
@@ -3913,7 +5677,7 @@ export default function App() {
               const hasBlue = isBlueBadgeActive(owner);
               const cleanPhone = (owner?.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, j'ai aimé votre réalisation "${w.title}" (${w.category}) sur FotografAyiti.`,
+                `${t.home.waGreetingPrefix} ${owner?.full_name || ownerLabel}, "${w.title}" (${translateCategory(w.category)}) — FotografAyiti.`,
               );
 
               return (
@@ -3921,7 +5685,9 @@ export default function App() {
                   <div className="card-cover">
                     <img src={w.image_url} alt={w.title} />
                     <div className="live-badge">
-                      {hasBlue ? `À la une • ${w.category}` : w.category}
+                      {hasBlue
+                        ? `${t.worksPage.featuredPrefix} • ${translateCategory(w.category)}`
+                        : translateCategory(w.category)}
                     </div>
                   </div>
 
@@ -3938,7 +5704,9 @@ export default function App() {
                     >
                       <span className="city-pill">
                         <MapPin size={14} />{" "}
-                        {w.city_taken || owner?.current_city || "Haïti"}
+                        {translateCity(
+                          w.city_taken || owner?.current_city || "Haïti",
+                        )}
                       </span>
                       <span
                         className="meta-row"
@@ -3948,7 +5716,7 @@ export default function App() {
                           gap: "4px",
                         }}
                       >
-                        Par {ownerLabel}
+                        {t.worksPage.byPrefix} {ownerLabel}
                         {hasBlue && <BadgeCheck size={16} color="#3b82f6" />}
                       </span>
                     </div>
@@ -3960,7 +5728,7 @@ export default function App() {
                           style={{ flex: 1, justifyContent: "center" }}
                           onClick={() => openPhotographerPage(owner)}
                         >
-                          Voir page & Réserver
+                          {t.worksPage.viewAndBook}
                         </button>
                       )}
                       {cleanPhone && (
@@ -3995,11 +5763,9 @@ export default function App() {
               }}
             >
               <div>
-                <h2>Boutique Photos — Images en vente par nos photographes</h2>
+                <h2>{t.shopPage.title}</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Achetez des fichiers HD, tirages ou licences par paiement
-                  direct (MonCash, Zelle, PayPal ou virement) avec confirmation
-                  sur WhatsApp.
+                  {t.shopPage.subtitle}
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -4009,7 +5775,7 @@ export default function App() {
                     className={`btn ${saleFilterCategory === cat ? "btn-primary" : ""}`}
                     onClick={() => setSaleFilterCategory(cat)}
                   >
-                    {cat}
+                    {translateCategory(cat)}
                   </button>
                 ))}
               </div>
@@ -4021,10 +5787,10 @@ export default function App() {
               value={saleFilterFormat}
               onChange={(e) => setSaleFilterFormat(e.target.value)}
             >
-              <option value="Tous">Tous les formats</option>
+              <option value="Tous">{t.shopPage.allFormats}</option>
               {PHOTO_SALE_FORMATS.map((fmt) => (
                 <option key={fmt} value={fmt}>
-                  {fmt}
+                  {translateFormat(fmt)}
                 </option>
               ))}
             </select>
@@ -4033,12 +5799,12 @@ export default function App() {
               value={saleFilterCity}
               onChange={(e) => setSaleFilterCity(e.target.value)}
             >
-              <option value="">Toutes les villes (Haïti & Monde)</option>
+              <option value="">{t.shopPage.allCities}</option>
               {Object.entries(COUNTRIES_AND_CITIES).map(([country, cities]) => (
-                <optgroup key={country} label={country}>
+                <optgroup key={country} label={translateCountry(country)}>
                   {cities.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {translateCity(c)}
                     </option>
                   ))}
                 </optgroup>
@@ -4062,7 +5828,7 @@ export default function App() {
                   setOnlyActiveShopPhotographers(e.target.checked)
                 }
               />
-              <span>Photographes actifs uniquement</span>
+              <span>{t.shopPage.activeOnly}</span>
             </label>
           </div>
 
@@ -4077,7 +5843,7 @@ export default function App() {
               const isOwner = session?.user?.id === sale.photographer_id;
               const isSold = sale.status === "Vendu";
               const waText = encodeURIComponent(
-                `Bonjour ${owner?.full_name || ownerLabel}, je souhaite acheter votre photo "${sale.title}" (${sale.format_type}) à $${sale.price} USD sur FotografAyiti.`,
+                `${t.home.waGreetingPrefix} ${owner?.full_name || ownerLabel}, "${sale.title}" (${translateFormat(sale.format_type)}) — $${sale.price} USD — FotografAyiti.`,
               );
 
               return (
@@ -4086,9 +5852,9 @@ export default function App() {
                     <img src={sale.image_url} alt={sale.title} />
                     <div className="live-badge">
                       {isSold
-                        ? "Vendu"
+                        ? t.shopPage.sold
                         : hasBlue
-                          ? `À la une • $${sale.price} USD`
+                          ? `${t.shopPage.featuredPrefix} • $${sale.price} USD`
                           : `$${sale.price} USD`}
                     </div>
                   </div>
@@ -4116,10 +5882,13 @@ export default function App() {
                     >
                       <span className="city-pill">
                         <MapPin size={14} />{" "}
-                        {sale.city || owner?.current_city || "Haïti"}
+                        {translateCity(
+                          sale.city || owner?.current_city || "Haïti",
+                        )}
                       </span>
                       <span className="meta-row">
-                        {sale.category} • {sale.format_type}
+                        {translateCategory(sale.category)} •{" "}
+                        {translateFormat(sale.format_type)}
                       </span>
                     </div>
 
@@ -4148,12 +5917,13 @@ export default function App() {
                         }}
                         onClick={() => owner && openPhotographerPage(owner)}
                       >
-                        Par {ownerLabel}
+                        {t.shopPage.byPrefix} {ownerLabel}
                         {hasBlue && <BadgeCheck size={16} color="#3b82f6" />}
                       </span>
                       {isPhotographerActive && (
                         <span className="city-pill">
-                          <span className="dot dot-online" /> Photographe actif
+                          <span className="dot dot-online" />{" "}
+                          {t.shopPage.activePhotographer}
                         </span>
                       )}
                     </div>
@@ -4174,12 +5944,13 @@ export default function App() {
                       >
                         {owner.bank_info && (
                           <div style={{ whiteSpace: "pre-line" }}>
-                            <strong>Banque :</strong> {owner.bank_info}
+                            <strong>{t.shopPage.bankShort}</strong>{" "}
+                            {owner.bank_info}
                           </div>
                         )}
                         {owner.moncash_info && (
                           <div style={{ whiteSpace: "pre-line" }}>
-                            <strong>MonCash / Zelle / PayPal :</strong>{" "}
+                            <strong>{t.shopPage.mobileShort}</strong>{" "}
                             {owner.moncash_info}
                           </div>
                         )}
@@ -4195,17 +5966,17 @@ export default function App() {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <Phone size={16} /> Acheter via WhatsApp
+                          <Phone size={16} /> {t.shopPage.buyWhatsapp}
                         </a>
                       )}
                       <button
                         type="button"
                         className="btn"
-                        title="Partager cette photo"
+                        title={t.home.shareTitle}
                         onClick={() =>
                           handleShareLink(
                             sale.title,
-                            `Photo en vente par ${ownerLabel} : "${sale.title}" (${sale.price} USD) sur FotografAyiti`,
+                            `${sale.title} (${ownerLabel}) — $${sale.price} USD — FotografAyiti`,
                           )
                         }
                       >
@@ -4218,7 +5989,9 @@ export default function App() {
                             className="btn"
                             onClick={() => handleTogglePhotoSaleStatus(sale)}
                           >
-                            {isSold ? "Remettre dispo" : "Marquer vendu"}
+                            {isSold
+                              ? t.shopPage.relist
+                              : t.shopPage.markSold}
                           </button>
                           <button
                             type="button"
@@ -4251,10 +6024,9 @@ export default function App() {
               }}
             >
               <div>
-                <h2>Nouvelles & Médias — Photographie Haïtienne</h2>
+                <h2>{t.newsPage.title}</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Portraits de photographes haïtiens d’Haïti et de la diaspora,
-                  activités récentes et événements à venir.
+                  {t.newsPage.subtitle}
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -4269,21 +6041,27 @@ export default function App() {
                 >
                   <PlusCircle size={16} />{" "}
                   {showPublicSubmitForm
-                    ? "Fermer le formulaire"
-                    : "Proposer une nouvelle"}
+                    ? t.newsPage.closeForm
+                    : t.newsPage.proposeNews}
                 </button>
                 {[
-                  "Tous",
-                  "Photographes haïtiens",
-                  "Activités récentes",
-                  "À venir",
+                  { key: "Tous", label: t.newsPage.filterAll },
+                  {
+                    key: "Photographes haïtiens",
+                    label: t.newsPage.filterPhotographers,
+                  },
+                  {
+                    key: "Activités récentes",
+                    label: t.newsPage.filterRecent,
+                  },
+                  { key: "À venir", label: t.newsPage.filterUpcoming },
                 ].map((tab) => (
                   <button
-                    key={tab}
-                    className={`btn ${postFilter === tab ? "btn-primary" : ""}`}
-                    onClick={() => setPostFilter(tab)}
+                    key={tab.key}
+                    className={`btn ${postFilter === tab.key ? "btn-primary" : ""}`}
+                    onClick={() => setPostFilter(tab.key)}
                   >
-                    {tab}
+                    {tab.label}
                   </button>
                 ))}
               </div>
@@ -4308,12 +6086,11 @@ export default function App() {
                       marginBottom: "6px",
                     }}
                   >
-                    Assistant de rédaction rapide (notes brutes → mise en forme
-                    automatique)
+                    {t.newsPage.assistantLabel}
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Ex: expo photo jacmel ou miami samedi 15h, entrée gratuite, tirages disponibles..."
+                    placeholder={t.newsPage.assistantPlaceholder}
                     value={pubRawNotes}
                     onChange={(e) => setPubRawNotes(e.target.value)}
                   />
@@ -4323,13 +6100,13 @@ export default function App() {
                     style={{ marginTop: "8px" }}
                     onClick={handleApplyAssistantInPublicForm}
                   >
-                    Structurer mes notes en 1 clic
+                    {t.newsPage.structureBtn}
                   </button>
                 </div>
 
                 <input
                   type="text"
-                  placeholder="Titre de la nouvelle ou de l'activité"
+                  placeholder={t.newsPage.titlePlaceholder}
                   value={pubTitle}
                   onChange={(e) => setPubTitle(e.target.value)}
                   required
@@ -4339,16 +6116,18 @@ export default function App() {
                   value={pubType}
                   onChange={(e) => setPubType(e.target.value)}
                 >
-                  <option value="activite_recente">Activité récente</option>
-                  <option value="a_venir">À venir (Événement / Agenda)</option>
+                  <option value="activite_recente">
+                    {t.newsPage.recentActivityOpt}
+                  </option>
+                  <option value="a_venir">{t.newsPage.upcomingOpt}</option>
                   <option value="portrait_photographe">
-                    Photographe haïtien
+                    {t.newsPage.portraitOpt}
                   </option>
                 </select>
 
                 <input
                   type="text"
-                  placeholder="Votre nom (contributeur / rédacteur)"
+                  placeholder={t.newsPage.writerPlaceholder}
                   value={pubWriter}
                   onChange={(e) => setPubWriter(e.target.value)}
                   required
@@ -4360,17 +6139,17 @@ export default function App() {
                 >
                   {Object.entries(COUNTRIES_AND_CITIES).map(
                     ([country, cities]) => (
-                      <optgroup key={country} label={country}>
+                      <optgroup key={country} label={translateCountry(country)}>
                         {cities.map((c) => (
                           <option key={c} value={c}>
-                            {c}
+                            {translateCity(c)}
                           </option>
                         ))}
                       </optgroup>
                     ),
                   )}
                   <option value="Diaspora / International">
-                    Diaspora / International
+                    {translateCountry("Diaspora / International")}
                   </option>
                 </select>
 
@@ -4382,14 +6161,14 @@ export default function App() {
 
                 <input
                   type="text"
-                  placeholder="Crédit photo (optionnel)"
+                  placeholder={t.newsPage.creditPlaceholder}
                   value={pubCredit}
                   onChange={(e) => setPubCredit(e.target.value)}
                 />
 
                 <textarea
                   rows={4}
-                  placeholder="Texte complet de votre proposition..."
+                  placeholder={t.newsPage.contentPlaceholder}
                   value={pubContent}
                   onChange={(e) => setPubContent(e.target.value)}
                   required
@@ -4402,7 +6181,9 @@ export default function App() {
                   disabled={submittingPublicPost}
                   style={{ gridColumn: "1 / -1", justifyContent: "center" }}
                 >
-                  {submittingPublicPost ? "Envoi..." : "Envoyer la proposition"}
+                  {submittingPublicPost
+                    ? t.newsPage.sending
+                    : t.newsPage.submitProposal}
                 </button>
 
                 {pubError && (
@@ -4445,7 +6226,8 @@ export default function App() {
                   <div className="card-cover">
                     <img src={postImages[0]} alt={post.title} />
                     <div className="live-badge">
-                      {POST_TYPE_LABELS[post.post_type] || "Nouvelle"}
+                      {translatePostType(post.post_type) ||
+                        t.newsPage.defaultNewsBadge}
                     </div>
                   </div>
 
@@ -4486,12 +6268,12 @@ export default function App() {
                     >
                       {post.city && (
                         <span className="city-pill">
-                          <MapPin size={14} /> {post.city}
+                          <MapPin size={14} /> {translateCity(post.city)}
                         </span>
                       )}
                       {post.event_date && (
                         <span className="meta-row">
-                          Date : {post.event_date}
+                          {t.newsPage.dateLabel} {post.event_date}
                         </span>
                       )}
                     </div>
@@ -4508,14 +6290,17 @@ export default function App() {
 
                     <div className="meta-row" style={{ marginTop: "4px" }}>
                       <span>
-                        Rédaction : <strong>{post.writer_name}</strong>
+                        {t.newsPage.editorialBy}{" "}
+                        <strong>{post.writer_name}</strong>
                         {post.media_outlet ? ` (${post.media_outlet})` : ""}
                       </span>
                     </div>
 
                     {post.image_credit && (
                       <div className="meta-row">
-                        <span>Crédit : {post.image_credit}</span>
+                        <span>
+                          {t.newsPage.creditLabel} {post.image_credit}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -4539,20 +6324,23 @@ export default function App() {
               }}
             >
               <div>
-                <h2>Nouveaux Appareils & Mises à Jour</h2>
+                <h2>{t.updatesPage.title}</h2>
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  Veille automatique conservée pour les visiteurs et les
-                  photographes.
+                  {t.updatesPage.subtitle}
                 </p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                {["Tous", "Nouvel appareil", "Mise à jour"].map((cat) => (
+                {[
+                  { key: "Tous", label: t.updatesPage.all },
+                  { key: "Nouvel appareil", label: t.updatesPage.newDevice },
+                  { key: "Mise à jour", label: t.updatesPage.update },
+                ].map((tab) => (
                   <button
-                    key={cat}
-                    className={`btn ${updateCategory === cat ? "btn-primary" : ""}`}
-                    onClick={() => setUpdateCategory(cat)}
+                    key={tab.key}
+                    className={`btn ${updateCategory === tab.key ? "btn-primary" : ""}`}
+                    onClick={() => setUpdateCategory(tab.key)}
                   >
-                    {cat}
+                    {tab.label}
                   </button>
                 ))}
               </div>
@@ -4573,7 +6361,9 @@ export default function App() {
                       alt={u.title}
                     />
                     <div className="live-badge">
-                      {u.category || "Nouvel appareil"}
+                      {u.category === "Mise à jour"
+                        ? t.updatesPage.update
+                        : t.updatesPage.newDevice}
                     </div>
                   </div>
                   <div className="card-body">
@@ -4600,7 +6390,7 @@ export default function App() {
                           className="btn btn-primary"
                           style={{ width: "100%", justifyContent: "center" }}
                         >
-                          Lire l'annonce complète
+                          {t.updatesPage.readMore}
                         </a>
                       )}
                     </div>
@@ -4614,10 +6404,9 @@ export default function App() {
       {view === "marketplace" && (
         <main className="container" style={{ padding: "32px 20px" }}>
           <div className="dashboard-box" style={{ marginBottom: "24px" }}>
-            <h2>Marketplace Matériel Photo</h2>
+            <h2>{t.marketPage.title}</h2>
             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-              Achetez ou vendez du matériel photo entre photographes haïtiens en
-              Haïti et dans la diaspora.
+              {t.marketPage.subtitle}
             </p>
 
             {session?.user ? (
@@ -4628,7 +6417,7 @@ export default function App() {
               >
                 <input
                   type="text"
-                  placeholder="Nom du matériel (ex: Canon EOS R6, Godox V1...)"
+                  placeholder={t.marketPage.itemTitlePlaceholder}
                   value={itemTitle}
                   onChange={(e) => setItemTitle(e.target.value)}
                   required
@@ -4637,28 +6426,34 @@ export default function App() {
                   value={itemCategory}
                   onChange={(e) => setItemCategory(e.target.value)}
                 >
-                  <option value="Boîtier">Boîtier</option>
-                  <option value="Objectif">Objectif</option>
-                  <option value="Éclairage / Flash">Éclairage / Flash</option>
-                  <option value="Trépied / Stabilisateur">
-                    Trépied / Stabilisateur
+                  <option value="Boîtier">{t.marketPage.catBody}</option>
+                  <option value="Objectif">{t.marketPage.catLens}</option>
+                  <option value="Éclairage / Flash">
+                    {t.marketPage.catLighting}
                   </option>
-                  <option value="Accessoires">Accessoires</option>
+                  <option value="Trépied / Stabilisateur">
+                    {t.marketPage.catTripod}
+                  </option>
+                  <option value="Accessoires">
+                    {t.marketPage.catAccessories}
+                  </option>
                 </select>
                 <select
                   value={itemCondition}
                   onChange={(e) => setItemCondition(e.target.value)}
                 >
-                  <option value="Neuf">Neuf</option>
-                  <option value="Comme neuf">Comme neuf</option>
-                  <option value="Bon état">Bon état</option>
-                  <option value="Usage intensif">Usage intensif</option>
+                  <option value="Neuf">{t.marketPage.condNew}</option>
+                  <option value="Comme neuf">{t.marketPage.condLikeNew}</option>
+                  <option value="Bon état">{t.marketPage.condGood}</option>
+                  <option value="Usage intensif">
+                    {t.marketPage.condHeavy}
+                  </option>
                 </select>
                 <input
                   type="number"
                   min="0"
                   step="1"
-                  placeholder="Prix en USD (ex: 450)"
+                  placeholder={t.marketPage.pricePlaceholder}
                   value={itemPrice}
                   onChange={(e) => setItemPrice(e.target.value)}
                   required
@@ -4669,10 +6464,10 @@ export default function App() {
                 >
                   {Object.entries(COUNTRIES_AND_CITIES).map(
                     ([country, cities]) => (
-                      <optgroup key={country} label={country}>
+                      <optgroup key={country} label={translateCountry(country)}>
                         {cities.map((c) => (
                           <option key={c} value={c}>
-                            {c}
+                            {translateCity(c)}
                           </option>
                         ))}
                       </optgroup>
@@ -4681,14 +6476,14 @@ export default function App() {
                 </select>
                 <input
                   type="text"
-                  placeholder="Votre WhatsApp (ex: 50937000000 ou 1305...)"
+                  placeholder={t.marketPage.whatsappPlaceholder}
                   value={itemWhatsapp}
                   onChange={(e) => setItemWhatsapp(e.target.value)}
                   required
                 />
                 <input
                   type="text"
-                  placeholder="Description (état, accessoires inclus...)"
+                  placeholder={t.marketPage.descPlaceholder}
                   value={itemDesc}
                   onChange={(e) => setItemDesc(e.target.value)}
                 />
@@ -4703,7 +6498,9 @@ export default function App() {
                   disabled={postingItem}
                 >
                   <PlusCircle size={16} />{" "}
-                  {postingItem ? "Publication..." : "Publier l'annonce"}
+                  {postingItem
+                    ? t.marketPage.publishing
+                    : t.marketPage.publishAd}
                 </button>
               </form>
             ) : (
@@ -4712,7 +6509,7 @@ export default function App() {
                   className="btn btn-primary"
                   onClick={() => navigateTo("auth")}
                 >
-                  Se connecter pour vendre un matériel
+                  {t.marketPage.loginToSell}
                 </button>
               </div>
             )}
@@ -4746,26 +6543,30 @@ export default function App() {
               value={marketCategory}
               onChange={(e) => setMarketCategory(e.target.value)}
             >
-              <option value="Tous">Toutes les catégories</option>
-              <option value="Boîtier">Boîtier</option>
-              <option value="Objectif">Objectif</option>
-              <option value="Éclairage / Flash">Éclairage / Flash</option>
-              <option value="Trépied / Stabilisateur">
-                Trépied / Stabilisateur
+              <option value="Tous">{t.marketPage.allCategories}</option>
+              <option value="Boîtier">{t.marketPage.catBody}</option>
+              <option value="Objectif">{t.marketPage.catLens}</option>
+              <option value="Éclairage / Flash">
+                {t.marketPage.catLighting}
               </option>
-              <option value="Accessoires">Accessoires</option>
+              <option value="Trépied / Stabilisateur">
+                {t.marketPage.catTripod}
+              </option>
+              <option value="Accessoires">
+                {t.marketPage.catAccessories}
+              </option>
             </select>
 
             <select
               value={marketCity}
               onChange={(e) => setMarketCity(e.target.value)}
             >
-              <option value="">Toutes les villes (Haïti & Monde)</option>
+              <option value="">{t.marketPage.allCities}</option>
               {Object.entries(COUNTRIES_AND_CITIES).map(([country, cities]) => (
-                <optgroup key={country} label={country}>
+                <optgroup key={country} label={translateCountry(country)}>
                   {cities.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {translateCity(c)}
                     </option>
                   ))}
                 </optgroup>
@@ -4786,7 +6587,7 @@ export default function App() {
                 const isOwner = session?.user?.id === item.seller_id;
                 const seller = photographersById[item.seller_id];
                 const waMsg = encodeURIComponent(
-                  `Bonjour, je suis intéressé par votre annonce sur FotografAyiti : ${item.title} à ${item.price} USD (${item.city}).`,
+                  `${t.home.waGreetingPrefix} — FotografAyiti : ${item.title} ($${item.price} USD, ${translateCity(item.city)}).`,
                 );
 
                 return (
@@ -4797,7 +6598,9 @@ export default function App() {
                         alt={item.title}
                       />
                       <div className="live-badge">
-                        {item.status || "Disponible"}
+                        {item.status === "Vendu"
+                          ? t.marketPage.markSold
+                          : item.status || "OK"}
                       </div>
                     </div>
 
@@ -4822,7 +6625,7 @@ export default function App() {
                         }}
                       >
                         <span className="city-pill">
-                          <MapPin size={14} /> {item.city}
+                          <MapPin size={14} /> {translateCity(item.city)}
                         </span>
                         <span className="meta-row">
                           {item.category} • {item.condition}
@@ -4838,7 +6641,8 @@ export default function App() {
                             }}
                             onClick={() => openPhotographerPage(seller)}
                           >
-                            Vendeur : {seller.studio_name || seller.full_name}
+                            {t.marketPage.sellerLabel}{" "}
+                            {seller.studio_name || seller.full_name}
                           </span>
                         </div>
                       )}
@@ -4860,7 +6664,8 @@ export default function App() {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            <Phone size={16} /> Contacter sur WhatsApp
+                            <Phone size={16} />{" "}
+                            {t.marketPage.contactWhatsapp}
                           </a>
                         )}
 
@@ -4871,8 +6676,8 @@ export default function App() {
                               onClick={() => handleToggleSold(item)}
                             >
                               {item.status === "Vendu"
-                                ? "Remettre dispo"
-                                : "Marquer vendu"}
+                                ? t.marketPage.relist
+                                : t.marketPage.markSold}
                             </button>
                             <button
                               className="btn"
@@ -4898,9 +6703,7 @@ export default function App() {
         >
           <div className="dashboard-box">
             <h2 style={{ marginBottom: "8px" }}>
-              {isSignUp
-                ? "Créer un compte Photographe"
-                : "Connexion Photographe"}
+              {isSignUp ? t.authPage.signUpTitle : t.authPage.signInTitle}
             </h2>
             <p
               style={{
@@ -4910,8 +6713,8 @@ export default function App() {
               }}
             >
               {isSignUp
-                ? "Rejoignez le réseau mondial des photographes haïtiens (en Haïti ou dans la diaspora) et vérifiez votre identité par selfie."
-                : "Partagez vos réalisations et indiquez votre ville en temps réel aux clients."}
+                ? t.authPage.signUpSubtitle
+                : t.authPage.signInSubtitle}
             </p>
 
             <form
@@ -4922,7 +6725,7 @@ export default function App() {
                 <>
                   <input
                     type="text"
-                    placeholder="Votre nom complet ou nom de studio"
+                    placeholder={t.authPage.fullNamePlaceholder}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
@@ -4933,13 +6736,13 @@ export default function App() {
                   >
                     {GENDER_OPTIONS.map((g) => (
                       <option key={g} value={g}>
-                        Sexe : {g}
+                        {t.authPage.genderPrefix} {translateGender(g)}
                       </option>
                     ))}
                   </select>
                   <input
                     type="text"
-                    placeholder="WhatsApp avec indicatif pays (ex: 50937000000 ou 1305...)"
+                    placeholder={t.authPage.whatsappPlaceholder}
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
                     required
@@ -4956,7 +6759,7 @@ export default function App() {
                   >
                     {COUNTRY_LIST.map((country) => (
                       <option key={country} value={country}>
-                        Pays : {country}
+                        {t.authPage.countryPrefix} {translateCountry(country)}
                       </option>
                     ))}
                   </select>
@@ -4966,15 +6769,17 @@ export default function App() {
                   >
                     {(COUNTRIES_AND_CITIES[signUpCountry] || []).map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {translateCity(c)}
                       </option>
                     ))}
-                    <option value="__custom__">Autre ville (Préciser)</option>
+                    <option value="__custom__">
+                      {t.authPage.otherCityOpt}
+                    </option>
                   </select>
                   {city === "__custom__" && (
                     <input
                       type="text"
-                      placeholder="Nom de votre ville actuelle"
+                      placeholder={t.authPage.customCityPlaceholder}
                       value={customSignUpCity}
                       onChange={(e) => setCustomSignUpCity(e.target.value)}
                       required
@@ -4989,8 +6794,7 @@ export default function App() {
                         marginBottom: "6px",
                       }}
                     >
-                      Scan / Selfie caméra anti-usurpation d'identité
-                      (obligatoire)
+                      {t.authPage.selfieLabel}
                     </label>
                     <input
                       type="file"
@@ -5007,14 +6811,14 @@ export default function App() {
 
               <input
                 type="email"
-                placeholder="Adresse email"
+                placeholder={t.authPage.emailPlaceholder}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
               <input
                 type="password"
-                placeholder="Mot de passe"
+                placeholder={t.authPage.passwordPlaceholder}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -5038,10 +6842,10 @@ export default function App() {
                 style={{ justifyContent: "center" }}
               >
                 {authLoading
-                  ? "Traitement..."
+                  ? t.authPage.processing
                   : isSignUp
-                    ? "Créer mon profil & vérifier mon selfie"
-                    : "Se connecter"}
+                    ? t.authPage.createAndVerify
+                    : t.authPage.signInBtn}
               </button>
             </form>
 
@@ -5058,9 +6862,7 @@ export default function App() {
                 setIsSignUp(!isSignUp);
               }}
             >
-              {isSignUp
-                ? "Déjà inscrit ? Se connecter"
-                : "Pas encore de compte ? Créer un profil"}
+              {isSignUp ? t.authPage.alreadyRegistered : t.authPage.noAccount}
             </p>
           </div>
         </main>
@@ -5069,9 +6871,7 @@ export default function App() {
       {view === "dashboard" && !myProfile && (
         <main className="container" style={{ padding: "48px 20px" }}>
           <div className="dashboard-box">
-            <p style={{ color: "var(--muted)" }}>
-              Chargement de votre espace photographe...
-            </p>
+            <p style={{ color: "var(--muted)" }}>{t.dashboard.loading}</p>
           </div>
         </main>
       )}
@@ -5088,8 +6888,7 @@ export default function App() {
                   size={18}
                   style={{ verticalAlign: "middle", marginRight: "6px" }}
                 />
-                Vérification d'identité (Selfie) & Abonnements Badge Bleu (
-                {badgeCandidates.length})
+                {t.dashboard.modBadgeTitle} ({badgeCandidates.length})
               </h3>
               <p
                 style={{
@@ -5098,13 +6897,12 @@ export default function App() {
                   marginBottom: "14px",
                 }}
               >
-                Vérifiez le selfie de chaque photographe avant d'activer son
-                Badge Bleu (1 an) ou de le retirer.
+                {t.dashboard.modBadgeSubtitle}
               </p>
 
               {badgeCandidates.length === 0 ? (
                 <p style={{ color: "var(--muted)", fontSize: "0.88rem" }}>
-                  Aucune demande ou selfie à vérifier pour le moment.
+                  {t.dashboard.noBadgeCandidates}
                 </p>
               ) : (
                 <div
@@ -5162,8 +6960,11 @@ export default function App() {
                                 color: "var(--muted)",
                               }}
                             >
-                              ({cand.gender || "Sexe non précisé"} •{" "}
-                              {cand.current_city})
+                              (
+                              {cand.gender
+                                ? translateGender(cand.gender)
+                                : t.dashboard.genderUnspecified}{" "}
+                              • {translateCity(cand.current_city)})
                             </span>
                             <div
                               style={{
@@ -5172,17 +6973,17 @@ export default function App() {
                                 marginTop: "2px",
                               }}
                             >
-                              Statut Badge Bleu :{" "}
+                              {t.dashboard.blueBadgeStatusLabel}{" "}
                               <strong>
                                 {activeBlue
-                                  ? "Actif"
+                                  ? t.dashboard.statusActive
                                   : cand.blue_badge_status === "pending"
-                                    ? "En attente de validation"
-                                    : "Inactif"}
+                                    ? t.dashboard.statusPending
+                                    : t.dashboard.statusInactive}
                               </strong>
                               {cand.verification_selfie_url
-                                ? " • Selfie fourni"
-                                : " • Pas de selfie"}
+                                ? ` • ${t.dashboard.selfieProvided}`
+                                : ` • ${t.dashboard.noSelfie}`}
                             </div>
                           </div>
                         </div>
@@ -5201,7 +7002,8 @@ export default function App() {
                               handleModerationBadgeDecision(cand.id, true)
                             }
                           >
-                            <BadgeCheck size={15} /> Activer Badge Bleu (1 an)
+                            <BadgeCheck size={15} />{" "}
+                            {t.dashboard.activateBadge1y}
                           </button>
                           {activeBlue && (
                             <button
@@ -5211,7 +7013,7 @@ export default function App() {
                                 handleModerationBadgeDecision(cand.id, false)
                               }
                             >
-                              Retirer Badge
+                              {t.dashboard.removeBadge}
                             </button>
                           )}
                         </div>
@@ -5229,8 +7031,7 @@ export default function App() {
               style={{ borderColor: "var(--accent)" }}
             >
               <h3>
-                Propositions de nouvelles en attente de validation (
-                {pendingPosts.length})
+                {t.dashboard.pendingPostsTitle} ({pendingPosts.length})
               </h3>
               <p
                 style={{
@@ -5239,8 +7040,7 @@ export default function App() {
                   marginBottom: "14px",
                 }}
               >
-                Relisez les propositions envoyées par les visiteurs et
-                publiez-les en 1 clic.
+                {t.dashboard.pendingPostsSubtitle}
               </p>
 
               <div
@@ -5277,8 +7077,9 @@ export default function App() {
                         <span
                           style={{ fontSize: "0.85rem", color: "var(--muted)" }}
                         >
-                          {POST_TYPE_LABELS[post.post_type] || post.post_type} •
-                          Par {post.writer_name} ({post.city || "Haïti"})
+                          {translatePostType(post.post_type) || post.post_type}{" "}
+                          • {post.writer_name} (
+                          {translateCity(post.city || "Haïti")})
                         </span>
                       </div>
 
@@ -5288,7 +7089,8 @@ export default function App() {
                           className="btn btn-primary"
                           onClick={() => handleApprovePendingPost(post.id)}
                         >
-                          <CheckCircle size={15} /> Publier
+                          <CheckCircle size={15} />{" "}
+                          {t.dashboard.approvePublish}
                         </button>
                         {canModerate && (
                           <button
@@ -5296,7 +7098,7 @@ export default function App() {
                             className="btn"
                             onClick={() => handleDeleteEditorialPost(post.id)}
                           >
-                            <Trash2 size={14} /> Supprimer
+                            <Trash2 size={14} /> {t.dashboard.delete}
                           </button>
                         )}
                       </div>
@@ -5324,7 +7126,7 @@ export default function App() {
                 color="#3b82f6"
                 style={{ verticalAlign: "middle", marginRight: "6px" }}
               />
-              Badge Bleu Vérifié & Mise en Avant Prioritaire
+              {t.dashboard.badgeSectionTitle}
             </h3>
             <p
               style={{
@@ -5333,9 +7135,7 @@ export default function App() {
                 marginBottom: "12px",
               }}
             >
-              {BLUE_BADGE_OFFER_TEXT}. Avec le Badge Bleu, votre profil et vos
-              œuvres passent en tête du fil et de la boutique (Haïti &
-              Diaspora).
+              {t.blueBadgeOffer}. {t.dashboard.badgeSectionDescPrefix}
             </p>
             <p
               style={{
@@ -5344,13 +7144,13 @@ export default function App() {
                 marginBottom: "14px",
               }}
             >
-              <strong>Paiement :</strong> {ADMIN_MONCASH_INFO} •{" "}
-              <strong>Statut actuel :</strong>{" "}
+              <strong>{t.dashboard.paymentLabel}</strong> {t.moncashInfo} •{" "}
+              <strong>{t.dashboard.currentStatusLabel}</strong>{" "}
               {isBlueBadgeActive(myProfile)
-                ? "Badge Bleu ACTIF (Mis en avant dans le fil)"
+                ? t.dashboard.statusBadgeActive
                 : myProfile.blue_badge_status === "pending"
-                  ? "Demande envoyée (en attente de confirmation paiement)"
-                  : "Compte standard"}
+                  ? t.dashboard.statusBadgePending
+                  : t.dashboard.statusBadgeStandard}
             </p>
 
             <div
@@ -5369,21 +7169,21 @@ export default function App() {
                 onClick={handleRequestBlueBadge}
               >
                 {isBlueBadgeActive(myProfile)
-                  ? "Badge Bleu Actif"
+                  ? t.dashboard.badgeActiveBtn
                   : myProfile.blue_badge_status === "pending"
-                    ? "Demande déjà envoyée"
-                    : "Demander mon Badge Bleu (50 $ / an)"}
+                    ? t.dashboard.requestAlreadySentBtn
+                    : t.dashboard.requestBadgeBtn}
               </button>
 
               <a
                 className="btn btn-whatsapp"
                 href={`https://wa.me/${ADMIN_PAYMENT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Bonjour, je suis ${myProfile.full_name} (${myProfile.current_city}) et je souhaite activer mon abonnement Badge Bleu (50 $ USD / an) sur FotografAyiti.`,
+                  `${t.home.waGreetingPrefix} ${myProfile.full_name} (${translateCity(myProfile.current_city)}) — ${t.blueBadgeOffer} — FotografAyiti.`,
                 )}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                <Phone size={16} /> Confirmer le paiement sur WhatsApp
+                <Phone size={16} /> {t.dashboard.confirmWhatsappBtn}
               </a>
             </div>
 
@@ -5401,7 +7201,7 @@ export default function App() {
                   marginBottom: "6px",
                 }}
               >
-                Selfie de vérification d'identité (anti-usurpation d'identité)
+                {t.dashboard.selfieVerifyLabel}
               </label>
               <div
                 style={{
@@ -5414,7 +7214,7 @@ export default function App() {
                 {myProfile.verification_selfie_url && (
                   <img
                     src={myProfile.verification_selfie_url}
-                    alt="Mon selfie de vérification"
+                    alt={myProfile.full_name}
                     style={{
                       width: "56px",
                       height: "56px",
@@ -5439,8 +7239,8 @@ export default function App() {
                   onClick={handleUploadSelfie}
                 >
                   {uploadingSelfie
-                    ? "Envoi selfie..."
-                    : "Mettre à jour mon selfie"}
+                    ? t.dashboard.uploadingSelfie
+                    : t.dashboard.updateSelfieBtn}
                 </button>
               </div>
             </div>
@@ -5459,10 +7259,7 @@ export default function App() {
           </div>
 
           <div className="dashboard-box">
-            <h2>
-              Informations Personnelles, Sexe & Paiements (MonCash / Zelle /
-              PayPal / Banque)
-            </h2>
+            <h2>{t.dashboard.personalInfoTitle}</h2>
             <p
               style={{
                 color: "var(--muted)",
@@ -5470,39 +7267,38 @@ export default function App() {
                 marginBottom: "16px",
               }}
             >
-              Renseignez vos informations et vos moyens de paiement locaux ou
-              internationaux pour vos clients en Haïti et dans la diaspora.
+              {t.dashboard.personalInfoSubtitle}
             </p>
 
             <form onSubmit={handleSavePersonalInfo} className="form-grid">
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Nom complet
+                  {t.dashboard.fullNameLabel}
                 </label>
                 <input
                   type="text"
                   value={profileFullName}
                   onChange={(e) => setProfileFullName(e.target.value)}
-                  placeholder="Votre nom complet"
+                  placeholder={t.dashboard.fullNameLabel}
                   required
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Nom du studio
+                  {t.dashboard.studioNameLabel}
                 </label>
                 <input
                   type="text"
                   value={profileStudioName}
                   onChange={(e) => setProfileStudioName(e.target.value)}
-                  placeholder="Ex: MP Studio"
+                  placeholder="MP Studio"
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Sexe
+                  {t.dashboard.genderLabel}
                 </label>
                 <select
                   value={profileGender}
@@ -5510,7 +7306,7 @@ export default function App() {
                 >
                   {GENDER_OPTIONS.map((g) => (
                     <option key={g} value={g}>
-                      {g}
+                      {translateGender(g)}
                     </option>
                   ))}
                 </select>
@@ -5518,50 +7314,49 @@ export default function App() {
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  WhatsApp (avec indicatif pays)
+                  {t.dashboard.whatsappLabel}
                 </label>
                 <input
                   type="text"
                   value={profileWhatsapp}
                   onChange={(e) => setProfileWhatsapp(e.target.value)}
-                  placeholder="Ex: 50937000000 ou 1305..."
+                  placeholder="50937000000"
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Spécialité
+                  {t.dashboard.specialtyLabel}
                 </label>
                 <input
                   type="text"
                   value={profileSpecialty}
                   onChange={(e) => setProfileSpecialty(e.target.value)}
-                  placeholder="Ex: Portrait, Studio, Événementiel, Mariage"
+                  placeholder={t.home.defaultSpecialty}
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Banque / Virement (Haïti ou International)
+                  {t.dashboard.bankLabel}
                 </label>
                 <textarea
                   rows={2}
                   value={profileBankInfo}
                   onChange={(e) => setProfileBankInfo(e.target.value)}
-                  placeholder="Ex: Unibank / Sogebank / Bank of America / IBAN..."
+                  placeholder="Unibank / Sogebank / Bank of America / IBAN..."
                 />
               </div>
 
               <div style={{ gridColumn: "1 / -1" }}>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Paiement mobile / Diaspora (MonCash, Zelle, PayPal, CashApp,
-                  Interac)
+                  {t.dashboard.mobilePayLabel}
                 </label>
                 <textarea
                   rows={2}
                   value={profileMoncashInfo}
                   onChange={(e) => setProfileMoncashInfo(e.target.value)}
-                  placeholder="Ex: MonCash 509 37XX XXXX | Zelle / PayPal : email@exemple.com"
+                  placeholder="MonCash 509 37XX XXXX | Zelle / PayPal..."
                 />
               </div>
 
@@ -5571,7 +7366,9 @@ export default function App() {
                 disabled={saving}
                 style={{ gridColumn: "1 / -1", justifyContent: "center" }}
               >
-                {saving ? "Enregistrement..." : "Enregistrer mes informations"}
+                {saving
+                  ? t.dashboard.saving
+                  : t.dashboard.savePersonalInfoBtn}
               </button>
             </form>
 
@@ -5589,7 +7386,7 @@ export default function App() {
           </div>
 
           <div className="dashboard-box">
-            <h2>Statut & Localisation en Temps Réel (Haïti & Monde)</h2>
+            <h2>{t.dashboard.liveStatusTitle}</h2>
             <p
               style={{
                 color: "var(--muted)",
@@ -5597,14 +7394,14 @@ export default function App() {
                 marginBottom: "16px",
               }}
             >
-              Mettez à jour votre ville actuelle (que vous soyez en Haïti ou en
-              déplacement dans la diaspora) pour apparaître en temps réel.
+              {t.dashboard.liveStatusSubtitle}
             </p>
 
             <div className="form-grid">
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Ville actuelle ({getCountryFromCity(myProfile.current_city)})
+                  {t.dashboard.currentCityLabel} (
+                  {translateCountry(getCountryFromCity(myProfile.current_city))})
                 </label>
                 <select
                   value={
@@ -5620,10 +7417,10 @@ export default function App() {
                 >
                   {Object.entries(COUNTRIES_AND_CITIES).map(
                     ([country, cities]) => (
-                      <optgroup key={country} label={country}>
+                      <optgroup key={country} label={translateCountry(country)}>
                         {cities.map((c) => (
                           <option key={c} value={c}>
-                            {c}
+                            {translateCity(c)}
                           </option>
                         ))}
                       </optgroup>
@@ -5631,7 +7428,7 @@ export default function App() {
                   )}
                   {!ALL_WORLD_CITIES.includes(myProfile.current_city) && (
                     <option value="__custom_current__">
-                      {myProfile.current_city}
+                      {translateCity(myProfile.current_city)}
                     </option>
                   )}
                 </select>
@@ -5639,12 +7436,12 @@ export default function App() {
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Ou saisir une autre ville du monde
+                  {t.dashboard.otherWorldCityLabel}
                 </label>
                 <div style={{ display: "flex", gap: "8px" }}>
                   <input
                     type="text"
-                    placeholder="Ex: Tampa, Lyon, Santiago..."
+                    placeholder={t.dashboard.otherWorldCityPlaceholder}
                     value={customDashboardCity}
                     onChange={(e) => setCustomDashboardCity(e.target.value)}
                   />
@@ -5666,7 +7463,7 @@ export default function App() {
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Disponibilité
+                  {t.dashboard.availabilityLabel}
                 </label>
                 <select
                   value={myProfile.is_available_now ? "true" : "false"}
@@ -5677,15 +7474,15 @@ export default function App() {
                   }
                 >
                   <option value="true">
-                    Disponible maintenant (En direct)
+                    {t.dashboard.availableNowOpt}
                   </option>
-                  <option value="false">Occupé / Indisponible</option>
+                  <option value="false">{t.dashboard.busyOpt}</option>
                 </select>
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Message rapide
+                  {t.dashboard.quickNoteLabel}
                 </label>
                 <input
                   type="text"
@@ -5693,25 +7490,25 @@ export default function App() {
                   onBlur={(e) =>
                     updateLiveStatus({ status_note: e.target.value })
                   }
-                  placeholder="Ex: Disponible ce week-end à Miami / Pétion-Ville"
+                  placeholder={t.home.defaultStatusNote}
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Adresse / Quartier
+                  {t.dashboard.addressLabel}
                 </label>
                 <input
                   type="text"
                   defaultValue={myProfile.address || ""}
                   onBlur={(e) => updateLiveStatus({ address: e.target.value })}
-                  placeholder="Ex: Pétion-Ville / North Miami / Plateau Mont-Royal"
+                  placeholder="Pétion-Ville / Miami / Montréal"
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                  Tarif de départ (USD)
+                  {t.dashboard.startingPriceLabel}
                 </label>
                 <input
                   type="number"
@@ -5724,7 +7521,7 @@ export default function App() {
                       updateLiveStatus({ starting_price: val });
                     }
                   }}
-                  placeholder="Ex: 70"
+                  placeholder="70"
                 />
               </div>
 
@@ -5737,7 +7534,7 @@ export default function App() {
                     marginBottom: "6px",
                   }}
                 >
-                  Photo de profil
+                  {t.dashboard.avatarLabel}
                 </label>
                 <div
                   style={{
@@ -5748,11 +7545,11 @@ export default function App() {
                   }}
                 >
                   <img
-                    src={myProfile?.avatar_url || DEFAULT_AVATAR_IMAGE}
-                    alt={myProfile?.full_name || "Photographe"}
+                    src={myProfile.avatar_url || DEFAULT_AVATAR_IMAGE}
+                    alt={myProfile.full_name}
                     style={{
-                      width: "52px",
-                      height: "52px",
+                      width: "56px",
+                      height: "56px",
                       borderRadius: "50%",
                       objectFit: "cover",
                       objectPosition: "top center",
@@ -5768,17 +7565,17 @@ export default function App() {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={handleUploadAvatar}
                     disabled={!avatarFile || uploadingAvatar}
+                    onClick={handleUploadAvatar}
                   >
                     {uploadingAvatar
-                      ? "Enregistrement..."
-                      : "Enregistrer la photo de profil"}
+                      ? t.dashboard.sendingWork
+                      : t.dashboard.saveAvatarBtn}
                   </button>
                 </div>
               </div>
 
-              <div style={{ gridColumn: "1 / -1" }}>
+              <div>
                 <label
                   style={{
                     fontSize: "0.85rem",
@@ -5787,7 +7584,7 @@ export default function App() {
                     marginBottom: "6px",
                   }}
                 >
-                  Photo de couverture du profil
+                  {t.dashboard.coverLabel}
                 </label>
                 <div
                   style={{
@@ -5798,11 +7595,11 @@ export default function App() {
                   }}
                 >
                   <img
-                    src={myProfile?.cover_url || DEFAULT_COVER_IMAGE}
-                    alt={`Couverture ${myProfile?.full_name || "Photographe"}`}
+                    src={myProfile.cover_url || DEFAULT_COVER_IMAGE}
+                    alt={`${t.profile.coverAltPrefix} ${myProfile.full_name}`}
                     style={{
-                      width: "140px",
-                      height: "66px",
+                      width: "96px",
+                      height: "56px",
                       borderRadius: "8px",
                       objectFit: "cover",
                       border: "1px solid var(--border)",
@@ -5817,12 +7614,12 @@ export default function App() {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={handleUploadCover}
                     disabled={!coverFile || uploadingCover}
+                    onClick={handleUploadCover}
                   >
                     {uploadingCover
-                      ? "Enregistrement..."
-                      : "Enregistrer la photo de couverture"}
+                      ? t.dashboard.sendingWork
+                      : t.dashboard.saveCoverBtn}
                   </button>
                 </div>
               </div>
@@ -5830,14 +7627,17 @@ export default function App() {
           </div>
 
           <div className="dashboard-box">
-            <h3>Publier une photo dans mon portfolio</h3>
-            <form onSubmit={handleUploadWork} className="form-grid">
+            <h3>{t.dashboard.uploadWorkTitle}</h3>
+            <form
+              onSubmit={handleUploadWork}
+              className="form-grid"
+              style={{ marginTop: "14px" }}
+            >
               <input
                 type="text"
-                placeholder="Titre ou style de la photo (ex: Studio lumière douce)"
+                placeholder={t.dashboard.workTitlePlaceholder}
                 value={workTitle}
                 onChange={(e) => setWorkTitle(e.target.value)}
-                required
               />
               <select
                 value={workCategory}
@@ -5845,7 +7645,7 @@ export default function App() {
               >
                 {WORK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {translateCategory(cat)}
                   </option>
                 ))}
               </select>
@@ -5855,13 +7655,11 @@ export default function App() {
                 onChange={(e) => setWorkFile(e.target.files?.[0] || null)}
                 required
               />
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={saving}
-              >
+              <button type="submit" className="btn btn-primary" disabled={saving}>
                 <PlusCircle size={16} />{" "}
-                {saving ? "Envoi..." : "Ajouter au portfolio"}
+                {saving
+                  ? t.dashboard.sendingWork
+                  : t.dashboard.addToPortfolioBtn}
               </button>
             </form>
 
@@ -5893,7 +7691,7 @@ export default function App() {
                 display: "flex",
                 gap: "8px",
                 flexWrap: "wrap",
-                marginTop: "16px",
+                marginTop: "18px",
               }}
             >
               {["Tous", ...WORK_CATEGORIES].map((cat) => (
@@ -5903,63 +7701,58 @@ export default function App() {
                   className={`btn ${myWorkFilterCategory === cat ? "btn-primary" : ""}`}
                   onClick={() => setMyWorkFilterCategory(cat)}
                 >
-                  {cat}
+                  {translateCategory(cat)}
                 </button>
               ))}
             </div>
 
-            <div className="portfolio-mini-grid">
+            <div className="grid" style={{ marginTop: "14px" }}>
               {visibleMyWorks.map((w) => (
-                <div key={w.id} style={{ position: "relative" }}>
-                  <img src={w.image_url} alt={w.title} />
-                  <p
-                    style={{
-                      fontSize: "0.8rem",
-                      color: "var(--muted)",
-                      marginTop: "4px",
-                    }}
-                  >
-                    {w.title} • <strong>{w.category}</strong>
-                  </p>
-                  <button
-                    onClick={() => handleDeleteWork(w.id)}
-                    style={{
-                      position: "absolute",
-                      top: "6px",
-                      right: "6px",
-                      background: "rgba(0,0,0,0.75)",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "4px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                <article key={w.id} className="card">
+                  <div className="card-cover">
+                    <img src={w.image_url} alt={w.title} />
+                  </div>
+                  <div className="card-body">
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <strong>{w.title}</strong>
+                      <button
+                        className="btn"
+                        onClick={() => handleDeleteWork(w.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <span className="meta-row">
+                      {translateCategory(w.category)}
+                    </span>
+                  </div>
+                </article>
               ))}
             </div>
           </div>
 
           <div className="dashboard-box">
-            <h3>Mettre une image en vente (Boutique Photos)</h3>
+            <h3>{t.dashboard.sellPhotoTitle}</h3>
             <p
               style={{
                 color: "var(--muted)",
                 fontSize: "0.9rem",
-                marginBottom: "16px",
+                marginBottom: "14px",
               }}
             >
-              Proposez vos photos à l'achat (fichier numérique HD, tirage ou
-              licence) avec paiement local ou international et confirmation sur
-              WhatsApp.
+              {t.dashboard.sellPhotoSubtitle}
             </p>
 
             <form onSubmit={handleCreatePhotoSale} className="form-grid">
               <input
                 type="text"
-                placeholder="Titre de l'image (ex: Coucher de soleil à Jacmel)"
+                placeholder={t.dashboard.saleTitlePlaceholder}
                 value={saleTitle}
                 onChange={(e) => setSaleTitle(e.target.value)}
                 required
@@ -5970,7 +7763,7 @@ export default function App() {
               >
                 {WORK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {translateCategory(cat)}
                   </option>
                 ))}
               </select>
@@ -5980,7 +7773,7 @@ export default function App() {
               >
                 {PHOTO_SALE_FORMATS.map((fmt) => (
                   <option key={fmt} value={fmt}>
-                    {fmt}
+                    {translateFormat(fmt)}
                   </option>
                 ))}
               </select>
@@ -5988,14 +7781,14 @@ export default function App() {
                 type="number"
                 min="1"
                 step="1"
-                placeholder="Prix en USD (ex: 25)"
+                placeholder={t.dashboard.salePricePlaceholder}
                 value={salePrice}
                 onChange={(e) => setSalePrice(e.target.value)}
                 required
               />
               <input
                 type="text"
-                placeholder="Détails (résolution, dimensions, usage...)"
+                placeholder={t.dashboard.saleDescPlaceholder}
                 value={saleDesc}
                 onChange={(e) => setSaleDesc(e.target.value)}
               />
@@ -6009,10 +7802,11 @@ export default function App() {
                 type="submit"
                 className="btn btn-primary"
                 disabled={postingSale}
-                style={{ gridColumn: "1 / -1", justifyContent: "center" }}
               >
                 <PlusCircle size={16} />{" "}
-                {postingSale ? "Publication..." : "Mettre l'image en vente"}
+                {postingSale
+                  ? t.dashboard.sendingWork
+                  : t.dashboard.putPhotoOnSaleBtn}
               </button>
             </form>
 
@@ -6041,19 +7835,119 @@ export default function App() {
           </div>
 
           <div className="dashboard-box">
-            <h3>Rédaction & Publication — Nouvelles / Activités / Flyers</h3>
+            <h3>{t.dashboard.editorialTitle}</h3>
             <p
               style={{
                 color: "var(--muted)",
                 fontSize: "0.9rem",
-                marginBottom: "16px",
+                marginBottom: "14px",
               }}
             >
-              Utilisez l'assistant en 1 clic à partir de vos notes brutes, puis
-              ajoutez vos photos ou flyers et publiez.
+              {t.dashboard.editorialSubtitle}
             </p>
 
+            <div
+              style={{
+                marginBottom: "16px",
+                padding: "12px",
+                borderRadius: "10px",
+                background: "var(--surface-2)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <label
+                style={{
+                  fontSize: "0.85rem",
+                  color: "var(--muted)",
+                  display: "block",
+                  marginBottom: "6px",
+                }}
+              >
+                {t.dashboard.editorialAssistantLabel}
+              </label>
+              <textarea
+                rows={2}
+                placeholder={t.dashboard.editorialNotesPlaceholder}
+                value={rawDraftNotes}
+                onChange={(e) => setRawDraftNotes(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn"
+                style={{ marginTop: "8px" }}
+                onClick={handleApplyAssistantInDashboard}
+              >
+                {t.dashboard.transformNotesBtn}
+              </button>
+            </div>
+
             <form onSubmit={handleCreateEditorialPost} className="form-grid">
+              <input
+                type="text"
+                placeholder={t.dashboard.editorialTitlePlaceholder}
+                value={postTitle}
+                onChange={(e) => setPostTitle(e.target.value)}
+                required
+              />
+              <select
+                value={postType}
+                onChange={(e) => setPostType(e.target.value)}
+              >
+                <option value="portrait_photographe">
+                  {t.dashboard.portraitOptLong}
+                </option>
+                <option value="activite_recente">
+                  {t.dashboard.recentOpt}
+                </option>
+                <option value="a_venir">{t.dashboard.upcomingOptLong}</option>
+              </select>
+              <input
+                type="text"
+                placeholder={t.dashboard.writerNamePlaceholder}
+                value={writerName}
+                onChange={(e) => setWriterName(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                placeholder={t.dashboard.outletPlaceholder}
+                value={mediaOutlet}
+                onChange={(e) => setMediaOutlet(e.target.value)}
+              />
+              <select
+                value={postCity}
+                onChange={(e) => setPostCity(e.target.value)}
+              >
+                {Object.entries(COUNTRIES_AND_CITIES).map(
+                  ([country, cities]) => (
+                    <optgroup key={country} label={translateCountry(country)}>
+                      {cities.map((c) => (
+                        <option key={c} value={c}>
+                          {translateCity(c)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
+                <option value="Diaspora / International">
+                  {translateCountry("Diaspora / International")}
+                </option>
+              </select>
+              <input
+                type="date"
+                value={eventPostDate}
+                onChange={(e) => setEventPostDate(e.target.value)}
+              />
+
+              <textarea
+                rows={4}
+                placeholder={t.dashboard.editorialContentPlaceholder}
+                value={postContent}
+                onChange={(e) => setPostContent(e.target.value)}
+                required
+                style={{ gridColumn: "1 / -1" }}
+              />
+
               <div style={{ gridColumn: "1 / -1" }}>
                 <label
                   style={{
@@ -6063,105 +7957,7 @@ export default function App() {
                     marginBottom: "6px",
                   }}
                 >
-                  Assistant de rédaction rapide (notes brutes → article
-                  structuré en 1 clic)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Collez vos idées ou notes brutes ici..."
-                  value={rawDraftNotes}
-                  onChange={(e) => setRawDraftNotes(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ marginTop: "8px" }}
-                  onClick={handleApplyAssistantInDashboard}
-                >
-                  Transformer mes notes en 1 clic
-                </button>
-              </div>
-
-              <input
-                type="text"
-                placeholder="Titre de la nouvelle, du portrait ou de l'événement"
-                value={postTitle}
-                onChange={(e) => setPostTitle(e.target.value)}
-                required
-              />
-
-              <select
-                value={postType}
-                onChange={(e) => setPostType(e.target.value)}
-              >
-                <option value="portrait_photographe">
-                  Photographe haïtien (Haïti ou Diaspora)
-                </option>
-                <option value="activite_recente">Activité récente</option>
-                <option value="a_venir">À venir (Événement / Agenda)</option>
-              </select>
-
-              <input
-                type="text"
-                placeholder="Nom du rédacteur"
-                value={writerName}
-                onChange={(e) => setWriterName(e.target.value)}
-                required
-              />
-
-              <input
-                type="text"
-                placeholder="Média / Rubrique (optionnel)"
-                value={mediaOutlet}
-                onChange={(e) => setMediaOutlet(e.target.value)}
-              />
-
-              <select
-                value={postCity}
-                onChange={(e) => setPostCity(e.target.value)}
-              >
-                {Object.entries(COUNTRIES_AND_CITIES).map(
-                  ([country, cities]) => (
-                    <optgroup key={country} label={country}>
-                      {cities.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ),
-                )}
-                <option value="Diaspora / International">
-                  Diaspora / International
-                </option>
-              </select>
-
-              <input
-                type="date"
-                value={eventPostDate}
-                onChange={(e) => setEventPostDate(e.target.value)}
-              />
-
-              <textarea
-                rows={4}
-                placeholder="Texte complet de la nouvelle, informations sur le photographe ou détails de l'activité..."
-                value={postContent}
-                onChange={(e) => setPostContent(e.target.value)}
-                required
-                style={{ gridColumn: "1 / -1" }}
-              />
-
-              <div>
-                <label
-                  style={{
-                    fontSize: "0.85rem",
-                    color: "var(--muted)",
-                    display: "block",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Photo(s) de l'activité ou flyer (1 photo ou sélection
-                  multiple)
+                  {t.dashboard.editorialMediaLabel}
                 </label>
                 <input
                   type="file"
@@ -6170,72 +7966,71 @@ export default function App() {
                   onChange={handleEditorialMediaUpload}
                   disabled={uploadingMedia}
                 />
+                {uploadingMedia && (
+                  <p
+                    style={{
+                      fontSize: "0.85rem",
+                      color: "var(--muted)",
+                      marginTop: "6px",
+                    }}
+                  >
+                    {t.dashboard.uploadingMedia}
+                  </p>
+                )}
+
+                {postImageUrls.length > 0 && (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "repeat(auto-fill, minmax(110px, 1fr))",
+                      gap: "10px",
+                      marginTop: "12px",
+                    }}
+                  >
+                    {postImageUrls.map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        style={{ position: "relative" }}
+                      >
+                        <img
+                          src={url}
+                          alt={`Aperçu ${idx + 1}`}
+                          style={{
+                            width: "100%",
+                            height: "84px",
+                            objectFit: "cover",
+                            borderRadius: "8px",
+                            border: "1px solid var(--border)",
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{
+                            position: "absolute",
+                            top: "4px",
+                            right: "4px",
+                            padding: "2px 6px",
+                            fontSize: "0.75rem",
+                          }}
+                          onClick={() => handleRemoveSelectedPostImage(url)}
+                          title={t.dashboard.removeImageTitle}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <input
                 type="text"
-                placeholder="Crédit photo / flyer (ex: Photo : ... / Flyer : ...)"
+                placeholder={t.dashboard.creditPlaceholder}
                 value={imageCredit}
                 onChange={(e) => setImageCredit(e.target.value)}
               />
-
-              {uploadingMedia && (
-                <p
-                  style={{
-                    fontSize: "0.85rem",
-                    color: "var(--muted)",
-                    gridColumn: "1 / -1",
-                  }}
-                >
-                  Envoi des images/flyers en cours...
-                </p>
-              )}
-
-              {postImageUrls.length > 0 && (
-                <div
-                  style={{
-                    gridColumn: "1 / -1",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "10px",
-                    alignItems: "center",
-                  }}
-                >
-                  {postImageUrls.map((url, idx) => (
-                    <div key={`${url}-${idx}`} style={{ position: "relative" }}>
-                      <img
-                        src={url}
-                        alt={`Aperçu ${idx + 1}`}
-                        style={{
-                          width: "120px",
-                          height: "90px",
-                          borderRadius: "8px",
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSelectedPostImage(url)}
-                        title="Retirer cette image"
-                        style={{
-                          position: "absolute",
-                          top: "4px",
-                          right: "4px",
-                          background: "rgba(0,0,0,0.75)",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: "6px",
-                          padding: "3px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
 
               <label
                 style={{
@@ -6243,7 +8038,6 @@ export default function App() {
                   alignItems: "center",
                   gap: "8px",
                   cursor: "pointer",
-                  gridColumn: "1 / -1",
                 }}
               >
                 <input
@@ -6252,7 +8046,7 @@ export default function App() {
                   checked={publishNow}
                   onChange={(e) => setPublishNow(e.target.checked)}
                 />
-                <span>Publier immédiatement (Admin)</span>
+                <span>{t.dashboard.publishImmediately}</span>
               </label>
 
               <button
@@ -6261,12 +8055,11 @@ export default function App() {
                 disabled={savingPost || uploadingMedia}
                 style={{ gridColumn: "1 / -1", justifyContent: "center" }}
               >
-                <PlusCircle size={16} />{" "}
                 {savingPost
-                  ? "Enregistrement..."
+                  ? t.dashboard.saving
                   : publishNow
-                    ? "Publier la nouvelle"
-                    : "Enregistrer en brouillon"}
+                    ? t.dashboard.publishNewsBtn
+                    : t.dashboard.saveDraftBtn}
               </button>
             </form>
 
@@ -6303,12 +8096,11 @@ export default function App() {
                 }}
               >
                 {myEditorialPosts.map((p) => {
-                  const countPhotos =
-                    Array.isArray(p.image_urls) && p.image_urls.length > 0
-                      ? p.image_urls.length
-                      : p.image_url
-                        ? 1
-                        : 0;
+                  const countImgs = Array.isArray(p.image_urls)
+                    ? p.image_urls.length
+                    : p.image_url
+                      ? 1
+                      : 0;
 
                   return (
                     <div
@@ -6321,25 +8113,36 @@ export default function App() {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        gap: "12px",
+                        gap: "10px",
+                        flexWrap: "wrap",
                       }}
                     >
                       <div>
-                        <strong>{p.title}</strong> —{" "}
-                        <span
-                          style={{ fontSize: "0.85rem", color: "var(--muted)" }}
+                        <strong>{p.title}</strong>
+                        <div
+                          style={{ fontSize: "0.82rem", color: "var(--muted)" }}
                         >
-                          {POST_TYPE_LABELS[p.post_type] || p.post_type} •
-                          Rédacteur : {p.writer_name} • {countPhotos}{" "}
-                          {countPhotos > 1 ? "photos" : "photo"} •{" "}
-                          {p.is_published ? "Publié" : "Brouillon"}
-                        </span>
+                          {translatePostType(p.post_type) || p.post_type} •{" "}
+                          {t.dashboard.writerPrefix} {p.writer_name}
+                          {countImgs > 0
+                            ? ` • ${countImgs} ${
+                                countImgs > 1
+                                  ? t.dashboard.photoPlural
+                                  : t.dashboard.photoSingle
+                              }`
+                            : ""}{" "}
+                          •{" "}
+                          {p.is_published
+                            ? t.dashboard.publishedLabel
+                            : t.dashboard.draftLabel}
+                        </div>
                       </div>
                       <button
+                        type="button"
                         className="btn"
                         onClick={() => handleDeleteEditorialPost(p.id)}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} /> {t.dashboard.delete}
                       </button>
                     </div>
                   );
@@ -6349,40 +8152,55 @@ export default function App() {
           </div>
 
           <div className="dashboard-box">
-            <h3>Demandes de prestations reçues ({myInquiries.length})</h3>
+            <h3>
+              {t.dashboard.inquiriesTitle} ({myInquiries.length})
+            </h3>
             {myInquiries.length === 0 ? (
-              <p style={{ color: "var(--muted)", marginTop: "8px" }}>
-                Aucune demande pour le moment.
+              <p
+                style={{
+                  color: "var(--muted)",
+                  marginTop: "10px",
+                  fontSize: "0.9rem",
+                }}
+              >
+                {t.dashboard.noInquiries}
               </p>
             ) : (
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "10px",
-                  marginTop: "12px",
+                  gap: "12px",
+                  marginTop: "14px",
                 }}
               >
                 {myInquiries.map((inq) => (
                   <div
                     key={inq.id}
                     style={{
-                      padding: "12px",
+                      padding: "14px",
                       borderRadius: "10px",
                       background: "var(--surface-2)",
                       border: "1px solid var(--border)",
                     }}
                   >
-                    <strong>{inq.client_name}</strong> — WhatsApp :{" "}
-                    {inq.client_whatsapp} — Ville : {inq.event_city}
-                    {inq.event_date && <span> | Date : {inq.event_date}</span>}
-                    <p
+                    <strong>{inq.client_name}</strong> —{" "}
+                    <span style={{ color: "var(--muted)" }}>
+                      {t.dashboard.whatsappShort} {inq.client_whatsapp}
+                    </span>
+                    <div
                       style={{
+                        fontSize: "0.85rem",
                         color: "var(--muted)",
-                        fontSize: "0.9rem",
                         marginTop: "4px",
                       }}
                     >
+                      {t.dashboard.cityShort} {translateCity(inq.event_city)}{" "}
+                      {inq.event_date
+                        ? `| ${t.dashboard.dateShort} ${inq.event_date}`
+                        : ""}
+                    </div>
+                    <p style={{ marginTop: "6px", fontSize: "0.9rem" }}>
                       {inq.project_details}
                     </p>
                   </div>
@@ -6393,7 +8211,7 @@ export default function App() {
         </main>
       )}
 
-      <SiteFooter onNavigate={navigateTo} />
+      <SiteFooter onNavigate={navigateTo} t={t} />
     </div>
   );
 }
