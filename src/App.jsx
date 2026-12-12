@@ -19,6 +19,11 @@ import {
   Heart,
   Eye,
   Globe,
+  Search,
+  Calendar,
+  Flame,
+  Star,
+  Plus,
 } from "lucide-react";
 import { supabase } from "./supabase";
 import "./styles.css";
@@ -64,7 +69,7 @@ const POST_TYPE_LABELS = {
 };
 
 const BLUE_BADGE_OFFER_TEXT = "Abonnement Badge Bleu — 50 $ USD / an";
-const ADMIN_PAYMENT_WHATSAPP = "50937000000"; // Remplace par ton numéro WhatsApp de confirmation
+const ADMIN_PAYMENT_WHATSAPP = "50937000000";
 const ADMIN_MONCASH_INFO =
   "MonCash — Confirmez votre référence de paiement sur WhatsApp";
 
@@ -73,6 +78,9 @@ const DEFAULT_COVER_IMAGE =
 
 const DEFAULT_AVATAR_IMAGE =
   "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=200&q=80";
+
+const HERO_PHOTOGRAPHER_IMAGE =
+  "https://images.unsplash.com/photo-1554048612-b6a482bc67e5?auto=format&fit=crop&w=1600&q=85";
 
 function getOrCreateVisitorToken() {
   const key = "fotografayiti_visitor_token";
@@ -142,309 +150,7 @@ function formatNotesToArticle({
     content: `${intro}\n\n${bodyParagraphs}${signature}`,
   };
 }
-function StorySection({ onSelectStoryAction }) {
 
-
-  const [stories, setStories] = useState([]);
-  const [loadingStories, setLoadingStories] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(null);
-  const [progress, setProgress] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [viewedIds, setViewedIds] = useState(() => {
-    try {
-      const saved = localStorage.getItem("mp_viewed_stories");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  // Charger les stories depuis Supabase si la table existe et contient des lignes
-  useEffect(() => {
-    let isMounted = true;
-
-    async function fetchStories() {
-      if (!supabase) return;
-      setLoadingStories(true);
-      try {
-        const nowIso = new Date().toISOString();
-        const { data, error } = await supabase
-          .from("stories")
-          .select("*")
-          .eq("is_active", true)
-          .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
-          .order("created_at", { ascending: false });
-
-        if (!error && Array.isArray(data) && data.length > 0 && isMounted) {
-          setStories(data);
-        }
-      } catch {
-        // Garde fallbackStories si la table n'est pas encore créée
-      } finally {
-        if (isMounted) setLoadingStories(false);
-      }
-    }
-
-    fetchStories();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Sauvegarder les stories déjà vues dans localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem("mp_viewed_stories", JSON.stringify(viewedIds));
-    } catch {
-      // Ignorer les erreurs de stockage privé
-    }
-  }, [viewedIds]);
-
-  const currentStory = activeIndex !== null ? stories[activeIndex] : null;
-
-  const openStory = (index) => {
-    setActiveIndex(index);
-    setProgress(0);
-    setIsPaused(false);
-    const story = stories[index];
-    if (story && !viewedIds.includes(story.id)) {
-      setViewedIds((prev) => [...prev, story.id]);
-    }
-  };
-
-  const closeStory = () => {
-    setActiveIndex(null);
-    setProgress(0);
-    setIsPaused(false);
-  };
-
-  const handleNext = () => {
-    if (activeIndex === null) return;
-    if (activeIndex < stories.length - 1) {
-      openStory(activeIndex + 1);
-    } else {
-      closeStory();
-    }
-  };
-
-  const handlePrev = () => {
-    if (activeIndex === null) return;
-    if (activeIndex > 0) {
-      openStory(activeIndex - 1);
-    } else {
-      setProgress(0);
-    }
-  };
-
-  // Progression automatique de la story active
-  useEffect(() => {
-    if (activeIndex === null || !currentStory || isPaused) return;
-
-    const duration = Number(currentStory.duration_ms) || 5000;
-    const stepMs = 50;
-    const increment = (stepMs / duration) * 100;
-
-    const timer = setInterval(() => {
-      setProgress((prev) => {
-        if (prev + increment >= 100) {
-          clearInterval(timer);
-          if (activeIndex < stories.length - 1) {
-            const nextIdx = activeIndex + 1;
-            setActiveIndex(nextIdx);
-            const nextStory = stories[nextIdx];
-            if (nextStory) {
-              setViewedIds((v) => (v.includes(nextStory.id) ? v : [...v, nextStory.id]));
-            }
-            return 0;
-          } else {
-            setActiveIndex(null);
-            return 0;
-          }
-        }
-        return prev + increment;
-      });
-    }, stepMs);
-
-    return () => clearInterval(timer);
-  }, [activeIndex, currentStory, isPaused, stories.length]);
-
-  // Navigation clavier (Échap, Flèche gauche/droite)
-  useEffect(() => {
-    if (activeIndex === null) return;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") closeStory();
-      if (e.key === "ArrowRight") handleNext();
-      if (e.key === "ArrowLeft") handlePrev();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  });
-
-  if (!stories.length) return null;
-
-  return (
-    <section className="story-bar-section" aria-label="Stories">
-      <div className="story-bar-header">
-        <span className="story-bar-title">Stories</span>
-        {loadingStories && <span className="story-bar-status">Chargement...</span>}
-      </div>
-
-      <div className="story-ring-list">
-        {stories.map((story, index) => {
-          const isViewed = viewedIds.includes(story.id);
-          return (
-            <button
-              key={story.id}
-              type="button"
-              className={`story-item ${isViewed ? "is-viewed" : "is-unseen"}`}
-              onClick={() => openStory(index)}
-            >
-              <div className="story-avatar-ring">
-                <div className="story-avatar-inner">
-                  {story.media_type === "video" ? (
-                    <video
-                      src={story.media_url}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="story-avatar-media"
-                    />
-                  ) : (
-                    <img
-                      src={story.media_url}
-                      alt={story.title}
-                      className="story-avatar-media"
-                      loading="lazy"
-                    />
-                  )}
-                </div>
-              </div>
-              <span className="story-item-label">{story.title}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {currentStory && (
-        <div
-          className="story-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={currentStory.title}
-          onClick={closeStory}
-        >
-          <div className="story-modal-card" onClick={(e) => e.stopPropagation()}>
-            {/* Barres de progression */}
-            <div className="story-progress-row">
-              {stories.map((s, idx) => {
-                let widthPct = "0%";
-                if (idx < activeIndex) widthPct = "100%";
-                else if (idx === activeIndex) widthPct = `${Math.min(100, progress)}%`;
-
-                return (
-                  <div key={s.id} className="story-progress-track">
-                    <div className="story-progress-fill" style={{ width: widthPct }} />
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* En-tête de la story */}
-            <div className="story-modal-header">
-              <div className="story-modal-meta">
-                <strong>{currentStory.title}</strong>
-                <span>
-                  {[currentStory.category, currentStory.city].filter(Boolean).join(" • ")}
-                </span>
-              </div>
-              <div className="story-modal-controls">
-                <button
-                  type="button"
-                  className="story-control-btn"
-                  onClick={() => setIsPaused((p) => !p)}
-                  aria-label={isPaused ? "Reprendre" : "Pause"}
-                >
-                  {isPaused ? "▶" : "❚❚"}
-                </button>
-                <button
-                  type="button"
-                  className="story-control-btn"
-                  onClick={closeStory}
-                  aria-label="Fermer"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            {/* Média principal + zones cliquables gauche / droite */}
-            <div
-              className="story-media-stage"
-              onMouseDown={() => setIsPaused(true)}
-              onMouseUp={() => setIsPaused(false)}
-              onTouchStart={() => setIsPaused(true)}
-              onTouchEnd={() => setIsPaused(false)}
-            >
-              {currentStory.media_type === "video" ? (
-                <video
-                  src={currentStory.media_url}
-                  autoPlay
-                  playsInline
-                  muted={false}
-                  onEnded={handleNext}
-                  className="story-stage-media"
-                />
-              ) : (
-                <img
-                  src={currentStory.media_url}
-                  alt={currentStory.title}
-                  className="story-stage-media"
-                />
-              )}
-
-              <button
-                type="button"
-                className="story-tap-zone story-tap-left"
-                onClick={handlePrev}
-                aria-label="Story précédente"
-              />
-              <button
-                type="button"
-                className="story-tap-zone story-tap-right"
-                onClick={handleNext}
-                aria-label="Story suivante"
-              />
-            </div>
-
-            {/* Pied de story + bouton d'action */}
-            <div className="story-modal-footer">
-              {currentStory.subtitle && (
-                <p className="story-caption">{currentStory.subtitle}</p>
-              )}
-              {currentStory.cta_label && (
-                <button
-                  type="button"
-                  className="story-cta-btn"
-                  onClick={() => {
-                    const selected = currentStory;
-                    closeStory();
-                    if (typeof onSelectStoryAction === "function") {
-                      onSelectStoryAction(selected);
-                    } else if (selected.cta_url) {
-                      window.location.hash = selected.cta_url.replace(/^#/, "");
-                    }
-                  }}
-                >
-                  {currentStory.cta_label}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
 function SiteFooter({ onNavigate }) {
   const currentYear = new Date().getFullYear();
 
@@ -485,10 +191,23 @@ function SiteFooter({ onNavigate }) {
           </div>
 
           <div>
-            <h4 style={{ margin: "0 0 10px", color: "var(--text, #fff)", fontSize: "0.95rem" }}>
+            <h4
+              style={{
+                margin: "0 0 10px",
+                color: "var(--text, #fff)",
+                fontSize: "0.95rem",
+              }}
+            >
               Navigation rapide
             </h4>
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "0.88rem" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "6px",
+                fontSize: "0.88rem",
+              }}
+            >
               <button
                 type="button"
                 className="btn"
@@ -525,10 +244,23 @@ function SiteFooter({ onNavigate }) {
           </div>
 
           <div>
-            <h4 style={{ margin: "0 0 10px", color: "var(--text, #fff)", fontSize: "0.95rem" }}>
+            <h4
+              style={{
+                margin: "0 0 10px",
+                color: "var(--text, #fff)",
+                fontSize: "0.95rem",
+              }}
+            >
               Réseaux officiels
             </h4>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "0.88rem" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+                fontSize: "0.88rem",
+              }}
+            >
               <a
                 href="https://www.instagram.com/fotografayiti/"
                 target="_blank"
@@ -593,6 +325,7 @@ function SiteFooter({ onNavigate }) {
     </footer>
   );
 }
+
 export default function App() {
   const [workLikesList, setWorkLikesList] = useState([]);
   const [togglingWorkLikeId, setTogglingWorkLikeId] = useState(null);
@@ -685,8 +418,11 @@ export default function App() {
   const [pubMsg, setPubMsg] = useState("");
   const [pubError, setPubError] = useState("");
 
+  // Filtres d'accueil (Hero + Tendances)
   const [searchTerm, setSearchTerm] = useState("");
   const [cityFilter, setCityFilter] = useState("");
+  const [eventTypeFilter, setEventTypeFilter] = useState("");
+  const [searchDateFilter, setSearchDateFilter] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
   const [isSignUp, setIsSignUp] = useState(false);
@@ -742,7 +478,9 @@ export default function App() {
   const [reviewMsg, setReviewMsg] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  // Stories
   const [storiesList, setStoriesList] = useState([]);
+  const [storyComposerOpen, setStoryComposerOpen] = useState(false);
   const [storyFile, setStoryFile] = useState(null);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyCity, setStoryCity] = useState("");
@@ -994,269 +732,6 @@ export default function App() {
     return followsList.filter((f) => f.photographer_id === photographerId)
       .length;
   }
-  function AdminStoryForm({ onStoryCreated, categories = [], cities = [] }) {
-  const defaultCategories = categories.length
-    ? categories
-    : ["Portrait", "Mariage", "Événementiel", "Mode / Studio", "Produit / Business"];
-
-  const defaultCities = cities.length
-    ? cities
-    : ["Port-au-Prince", "Pétion-Ville", "Léogâne", "Jacmel", "Cap-Haïtien"];
-
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [category, setCategory] = useState(defaultCategories[0]);
-  const [city, setCity] = useState(defaultCities[0]);
-  const [mediaType, setMediaType] = useState("image");
-  const [mediaUrl, setMediaUrl] = useState("");
-  const [mediaFile, setMediaFile] = useState(null);
-  const [ctaLabel, setCtaLabel] = useState("Réserver");
-  const [ctaUrl, setCtaUrl] = useState("#booking");
-  const [durationSec, setDurationSec] = useState(5);
-  const [expiresHours, setExpiresHours] = useState(24);
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0] || null;
-    setMediaFile(file);
-    if (!file) return;
-
-    if (file.type.startsWith("video/")) {
-      setMediaType("video");
-    } else if (file.type.startsWith("image/")) {
-      setMediaType("image");
-    }
-  };
-
-  const uploadMediaToStorage = async (file) => {
-    const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
-    const filePath = `items/${safeName}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("stories")
-      .upload(filePath, file, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    if (uploadError) {
-      throw new Error(`Upload Storage impossible : ${uploadError.message}`);
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from("stories")
-      .getPublicUrl(filePath);
-
-    if (!publicUrlData?.publicUrl) {
-      throw new Error("Impossible de récupérer l'URL publique du fichier.");
-    }
-
-    return publicUrlData.publicUrl;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setFeedback(null);
-
-    if (!title.trim()) {
-      setFeedback({ type: "error", text: "Veuillez renseigner un titre pour la story." });
-      return;
-    }
-
-    if (!mediaFile && !mediaUrl.trim()) {
-      setFeedback({
-        type: "error",
-        text: "Ajoutez un fichier image/vidéo ou collez une URL média.",
-      });
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      let finalMediaUrl = mediaUrl.trim();
-
-      if (mediaFile) {
-        finalMediaUrl = await uploadMediaToStorage(mediaFile);
-      }
-
-      const hours = Number(expiresHours);
-      const expiresAt =
-        hours > 0 ? new Date(Date.now() + hours * 3600 * 1000).toISOString() : null;
-
-      const payload = {
-        title: title.trim(),
-        subtitle: subtitle.trim() || null,
-        category,
-        city,
-        media_url: finalMediaUrl,
-        media_type: mediaType,
-        cta_label: ctaLabel.trim() || "Réserver",
-        cta_url: ctaUrl.trim() || "#booking",
-        duration_ms: Math.max(2, Number(durationSec) || 5) * 1000,
-        is_active: true,
-        expires_at: expiresAt,
-      };
-
-      const { data, error } = await supabase
-        .from("stories")
-        .insert([payload])
-        .select()
-        .single();
-
-      if (error) {
-        throw new Error(`Enregistrement impossible : ${error.message}`);
-      }
-
-      setTitle("");
-      setSubtitle("");
-      setMediaUrl("");
-      setMediaFile(null);
-      setFeedback({ type: "success", text: "Story publiée avec succès !" });
-
-      if (typeof onStoryCreated === "function") {
-        onStoryCreated(data);
-      }
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err?.message || "Une erreur est survenue lors de la publication.",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="dashboard-box" style={{ marginTop: "16px" }}>
-      <h3>Publier une Story</h3>
-      <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: "4px" }}>
-        Ajoutez une story active sans passer par l'éditeur SQL.
-      </p>
-<AdminStoryForm
-  categories={typeof WORK_CATEGORIES !== "undefined" ? WORK_CATEGORIES : []}
-  cities={typeof HAITI_CITIES !== "undefined" ? HAITI_CITIES : []}
-  onStoryCreated={(newStory) => {
-    setStories((prev) => [newStory, ...prev]);
-  }}
-/>
-      <form
-        onSubmit={handleSubmit}
-        style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "12px" }}
-      >
-        <input
-          type="text"
-          placeholder="Titre de la story (ex: Séance Studio)"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-        />
-
-        <input
-          type="text"
-          placeholder="Sous-titre / légende (optionnel)"
-          value={subtitle}
-          onChange={(e) => setSubtitle(e.target.value)}
-        />
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {defaultCategories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-
-          <select value={city} onChange={(e) => setCity(e.target.value)}>
-            {defaultCities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-          <select value={mediaType} onChange={(e) => setMediaType(e.target.value)}>
-            <option value="image">Image</option>
-            <option value="video">Vidéo</option>
-          </select>
-
-          <input
-            type="number"
-            min="2"
-            max="30"
-            value={durationSec}
-            onChange={(e) => setDurationSec(e.target.value)}
-            placeholder="Durée (sec)"
-            title="Durée d'affichage en secondes"
-          />
-        </div>
-
-        <label style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-          Fichier image ou vidéo (bucket <code>stories</code>) :
-          <input
-            type="file"
-            accept="image/*,video/*"
-            onChange={handleFileChange}
-            style={{ display: "block", marginTop: "4px" }}
-          />
-        </label>
-
-        <input
-          type="url"
-          placeholder="Ou collez directement une URL média (https://...)"
-          value={mediaUrl}
-          onChange={(e) => setMediaUrl(e.target.value)}
-        />
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-          <input
-            type="text"
-            placeholder="Texte du bouton (ex: Réserver)"
-            value={ctaLabel}
-            onChange={(e) => setCtaLabel(e.target.value)}
-          />
-
-          <input
-            type="number"
-            min="0"
-            max="720"
-            value={expiresHours}
-            onChange={(e) => setExpiresHours(e.target.value)}
-            placeholder="Expiration (heures, 0 = sans limite)"
-            title="Durée de vie en heures (0 pour ne jamais expirer)"
-          />
-        </div>
-
-        <input
-          type="text"
-          placeholder="Lien ou ancre du bouton (ex: #booking)"
-          value={ctaUrl}
-          onChange={(e) => setCtaUrl(e.target.value)}
-        />
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Publication en cours..." : "Publier la Story"}
-        </button>
-
-        {feedback && (
-          <p
-            style={{
-              margin: "4px 0 0",
-              fontSize: "0.9rem",
-              color: feedback.type === "error" ? "#ef4444" : "#22c55e",
-            }}
-          >
-            {feedback.text}
-          </p>
-        )}
-      </form>
-    </div>
-  );
-}
 
   async function handleToggleFollow(e, photographer) {
     if (e) e.stopPropagation();
@@ -1359,7 +834,7 @@ export default function App() {
     await fetchNotifications();
   }
 
-  function openPhotographerPage(photographer) {
+  function openPhotographerPage(photographer, scrollToBooking = false) {
     if (!photographer) return;
     if (view !== "photographer_profile") {
       setPreviousView(view);
@@ -1368,10 +843,22 @@ export default function App() {
     setProfileWorkCategory("Tous");
     setBookingSent(false);
     setReviewMsg("");
+    if (searchDateFilter) {
+      setEventDate(searchDateFilter);
+    }
     setView("photographer_profile");
     setMenuOpen(false);
     setNotifOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => {
+      if (scrollToBooking) {
+        const bookingSection = document.getElementById("booking-section");
+        if (bookingSection) {
+          bookingSection.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 80);
   }
 
   async function fetchDirectory() {
@@ -1558,6 +1045,7 @@ export default function App() {
           email,
           password,
           options: {
+            emailRedirectTo: window.location.origin,
             data: {
               full_name: fullName,
               gender: gender,
@@ -1566,7 +1054,6 @@ export default function App() {
             },
           },
         });
-
         if (error) {
           setAuthMsg(error.message);
           return;
@@ -2022,6 +1509,7 @@ export default function App() {
       setStoryFile(null);
       setStoryCaption("");
       setStoryCity("");
+      setStoryComposerOpen(false);
     } catch (err) {
       console.error("Erreur publication story:", err);
       alert("Impossible de publier la story pour le moment.");
@@ -2487,6 +1975,25 @@ export default function App() {
       (myProfile?.id === activePhotographerId ? myProfile : null)
     : null;
 
+  // Compteurs dynamiques par catégorie pour "Tendances & Réservations Rapides"
+  const categoryCounts = {};
+  WORK_CATEGORIES.forEach((cat) => {
+    const matchingPhotographerIds = new Set(
+      photographers
+        .filter((p) => {
+          const specMatch = p.specialty
+            ?.toLowerCase()
+            .includes(cat.split(" ")[0].toLowerCase());
+          const workMatch = (worksByPhotographer[p.id] || []).some(
+            (w) => w.category === cat,
+          );
+          return specMatch || workMatch;
+        })
+        .map((p) => p.id),
+    );
+    categoryCounts[cat] = matchingPhotographerIds.size;
+  });
+
   const filteredPhotographers = photographers
     .filter((p) => {
       const matchesSearch =
@@ -2495,7 +2002,15 @@ export default function App() {
         p.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCity = cityFilter ? p.current_city === cityFilter : true;
       const matchesLive = onlyAvailable ? p.is_available_now : true;
-      return matchesSearch && matchesCity && matchesLive;
+      const matchesEventType = eventTypeFilter
+        ? p.specialty
+            ?.toLowerCase()
+            .includes(eventTypeFilter.split(" ")[0].toLowerCase()) ||
+          (worksByPhotographer[p.id] || []).some(
+            (w) => w.category === eventTypeFilter,
+          )
+        : true;
+      return matchesSearch && matchesCity && matchesLive && matchesEventType;
     })
     .sort((a, b) => {
       const aBlue = isBlueBadgeActive(a);
@@ -2842,15 +2357,7 @@ export default function App() {
           {shareToast}
         </div>
       )}
-<StorySection
-  onSelectStoryAction={(story) => {
-    // Exemple : faire défiler vers la section réservation ou pré-remplir la catégorie
-    const bookingEl = document.getElementById("booking") || document.querySelector(".dashboard-box");
-    if (bookingEl) {
-      bookingEl.scrollIntoView({ behavior: "smooth" });
-    }
-  }}
-/>
+
       {view === "photographer_profile" && (
         <main className="container" style={{ padding: "32px 20px" }}>
           <div style={{ marginBottom: "18px" }}>
@@ -2959,7 +2466,8 @@ export default function App() {
                                 fontSize: "0.85rem",
                               }}
                             >
-                              <BadgeCheck size={20} color="#3b82f6" /> Vérifié
+                              <BadgeCheck size={20} color="#3b82f6" /> Badge Bleu
+                              Vérifié
                             </span>
                           )}
                           {profilePhotographer.is_verified && (
@@ -3435,6 +2943,7 @@ export default function App() {
               </section>
 
               <section
+                id="booking-section"
                 className="dashboard-box"
                 style={{ marginBottom: "24px" }}
               >
@@ -3593,101 +3102,200 @@ export default function App() {
 
       {view === "home" && (
         <main className="container">
-          <section className="hero">
+          {/* Hero Section inspirée de la maquette */}
+          <section className="hero hero-editorial">
             <div
               className="hero-bg"
               style={{
-                backgroundImage:
-                  "url('https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1600&q=85')",
+                backgroundImage: `url('${HERO_PHOTOGRAPHER_IMAGE}')`,
+                backgroundPosition: "right center",
               }}
             />
             <div className="hero-overlay" />
             <div className="hero-content">
-              <div className="hero-badge">
-                <Radio size={14} /> Studio & Terrain • Haïti en Temps Réel
-              </div>
-              <h1>Trouvez un photographe disponible en temps réel en Haïti</h1>
+              <h1>
+                Trouvez un photographe{" "}
+                <span className="hero-accent">disponible en temps réel</span> en
+                Haïti
+              </h1>
               <p>
-                Découvrez les portfolios des photographes par ville, vérifiez
-                qui est sur place en ce moment et contactez-les directement pour
-                vos shootings et événements.
+                Découvrez les portfolios par ville, vérifiez qui est sur place
+                en ce moment et réservez pour vos shootings et événements.
               </p>
             </div>
           </section>
 
-          <div className="filters-bar">
-            <input
-              type="text"
-              placeholder="Nom, studio ou spécialité..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          {/* Barre de recherche multi-critères */}
+          <div className="search-bar-enhanced">
+            <div className="search-input-wrap">
+              <Search size={16} className="search-icon" />
+              <input
+                type="text"
+                placeholder="Nom, studio ou spécialité..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
 
-            <select
-              value={cityFilter}
-              onChange={(e) => setCityFilter(e.target.value)}
-            >
-              <option value="">Toutes les villes (Temps réel)</option>
-              {HAITI_CITIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="search-input-wrap">
+              <MapPin size={16} className="search-icon" />
+              <select
+                value={cityFilter}
+                onChange={(e) => setCityFilter(e.target.value)}
+              >
+                <option value="">Toutes les villes (Temps réel)</option>
+                {HAITI_CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                cursor: "pointer",
-                padding: "0 8px",
-              }}
-            >
+            <div className="search-input-wrap search-date-event-wrap">
+              <Calendar size={16} className="search-icon" />
+              <select
+                value={eventTypeFilter}
+                onChange={(e) => setEventTypeFilter(e.target.value)}
+                aria-label="Date & Type d'événement"
+              >
+                <option value="">Date & Type d'événement...</option>
+                {WORK_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <span className="badge-new">NEW</span>
+            </div>
+
+            <label className="switch-label">
               <input
                 type="checkbox"
-                style={{ width: "auto" }}
+                className="switch-input"
                 checked={onlyAvailable}
                 onChange={(e) => setOnlyAvailable(e.target.checked)}
               />
-              <span>Disponibles maintenant uniquement</span>
+              <span className="switch-slider" />
+              <span>Disponibles maintenant</span>
             </label>
-          </div>
 
-          {/* Bandeau Stories */}
-          <section className="dashboard-box" style={{ marginBottom: "24px" }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "12px",
-                flexWrap: "wrap",
-                marginBottom: "14px",
+            <button
+              type="button"
+              className="btn btn-primary search-submit-btn"
+              onClick={() => {
+                const gridEl = document.getElementById("photographers-grid");
+                if (gridEl) gridEl.scrollIntoView({ behavior: "smooth" });
               }}
             >
-              <div>
-                <h2 style={{ margin: 0 }}>Stories en direct</h2>
-                <p
-                  style={{
-                    color: "var(--muted)",
-                    fontSize: "0.9rem",
-                    margin: "4px 0 0",
-                  }}
+              Rechercher
+            </button>
+          </div>
+
+          {/* Tendances & Réservations Rapides */}
+          <section className="trending-section">
+            <div className="section-heading-row">
+              <Flame size={18} color="var(--accent)" />
+              <h2>Tendances & Réservations Rapides</h2>
+            </div>
+            <div className="trending-pills">
+              {eventTypeFilter && (
+                <button
+                  type="button"
+                  className="trend-pill"
+                  onClick={() => setEventTypeFilter("")}
                 >
-                  Photos et vidéos rapides partagées par les photographes.
-                </p>
-              </div>
+                  Tous ({photographers.length})
+                </button>
+              )}
+              {WORK_CATEGORIES.map((cat) => {
+                const count = categoryCounts[cat] ?? 0;
+                const active = eventTypeFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`trend-pill ${active ? "active" : ""}`}
+                    onClick={() =>
+                      setEventTypeFilter((prev) => (prev === cat ? "" : cat))
+                    }
+                  >
+                    {cat} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Stories en direct (Anneaux circulaires style maquette) */}
+          <section className="stories-ring-section">
+            <div className="section-heading-row">
+              <Radio size={18} color="var(--accent)" />
+              <h2>Stories en direct</h2>
             </div>
 
-            {session?.user && (
+            <div className="stories-ring-track">
+              <button
+                type="button"
+                className="story-ring-card create-story-btn"
+                onClick={() => {
+                  if (!session?.user) {
+                    navigateTo("auth");
+                  } else {
+                    setStoryComposerOpen((prev) => !prev);
+                  }
+                }}
+              >
+                <div className="story-circle story-circle-add">
+                  <Plus size={22} color="var(--accent)" />
+                </div>
+                <span className="story-circle-name">Créer Story</span>
+                <span className="story-circle-city">
+                  {session?.user ? "Publier" : "Connexion"}
+                </span>
+              </button>
+
+              {storiesList.map((st) => {
+                const author = photographersById[st.photographer_id];
+                const authorLabel =
+                  author?.studio_name || author?.full_name || "Photographe";
+                const thumbUrl =
+                  st.media_type === "image"
+                    ? st.media_url
+                    : author?.avatar_url || DEFAULT_AVATAR_IMAGE;
+
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className="story-ring-card"
+                    onClick={() => setActiveStory(st)}
+                  >
+                    <div className="story-circle">
+                      <img src={thumbUrl} alt={authorLabel} />
+                      <span className="story-mini-badge">
+                        <Camera size={10} />
+                      </span>
+                    </div>
+                    <span className="story-circle-name">{authorLabel}</span>
+                    <span className="story-circle-city">
+                      {st.city || author?.current_city || "Haïti"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {session?.user && storyComposerOpen && (
               <form
                 onSubmit={handlePublishStory}
                 className="form-grid"
                 style={{
-                  marginBottom: "18px",
-                  paddingBottom: "16px",
-                  borderBottom: "1px solid var(--border)",
+                  marginTop: "16px",
+                  padding: "16px",
+                  borderRadius: "14px",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
                 }}
               >
                 <input
@@ -3717,77 +3325,6 @@ export default function App() {
                   {uploadingStory ? "Publication..." : "Publier la story"}
                 </button>
               </form>
-            )}
-
-            {storiesList.length === 0 ? (
-              <p style={{ color: "var(--muted)", fontSize: "0.9rem", margin: 0 }}>
-                Aucune story publiée pour le moment.
-              </p>
-            ) : (
-              <div
-                style={{
-                  display: "flex",
-                  gap: "12px",
-                  overflowX: "auto",
-                  paddingBottom: "6px",
-                }}
-              >
-                {storiesList.map((st) => {
-                  const author = photographersById[st.photographer_id];
-                  const authorLabel =
-                    author?.studio_name || author?.full_name || "Photographe";
-
-                  return (
-                    <div
-                      key={st.id}
-                      onClick={() => setActiveStory(st)}
-                      style={{
-                        minWidth: "150px",
-                        maxWidth: "150px",
-                        cursor: "pointer",
-                        borderRadius: "12px",
-                        overflow: "hidden",
-                        border: "2px solid var(--accent)",
-                        background: "var(--surface-2)",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <div style={{ height: "190px", background: "#0d0f14" }}>
-                        {st.media_type === "video" ? (
-                          <video
-                            src={st.media_url}
-                            muted
-                            playsInline
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                            }}
-                          />
-                        ) : (
-                          <img
-                            src={st.media_url}
-                            alt={st.caption || authorLabel}
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                            }}
-                          />
-                        )}
-                      </div>
-                      <div style={{ padding: "8px" }}>
-                        <div style={{ fontWeight: 600, fontSize: "0.82rem" }}>
-                          {authorLabel}
-                        </div>
-                        <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
-                          {st.city || "Haïti"}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             )}
 
             {activeStory && (
@@ -3880,7 +3417,13 @@ export default function App() {
             )}
           </section>
 
-          <div className="grid">
+          {/* En-tête de section Photographes à la une */}
+          <div className="section-heading-row" style={{ marginBottom: "16px" }}>
+            <Star size={18} color="var(--accent)" />
+            <h2>Photographes à la une (Vérifiés • Badge Bleu)</h2>
+          </div>
+
+          <div id="photographers-grid" className="grid">
             {filteredPhotographers.map((p) => {
               const works = worksByPhotographer[p.id] || [];
               const activeShopPhotos = p.is_available_now
@@ -3888,11 +3431,6 @@ export default function App() {
                     (s) => s.photographer_id === p.id && s.status !== "Vendu",
                   )
                 : [];
-              const cover =
-                p.cover_url ||
-                works[0]?.image_url ||
-                activeShopPhotos[0]?.image_url ||
-                DEFAULT_COVER_IMAGE;
               const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
               const waText = encodeURIComponent(
                 `Bonjour ${p.full_name}, j'ai vu votre profil sur FotografAyiti (présent à ${p.current_city}) et j'aimerais réserver une prestation photo.`,
@@ -3911,86 +3449,91 @@ export default function App() {
               const hasBlue = isBlueBadgeActive(p);
 
               return (
-                <article key={p.id} className="card">
-                  <div
-                    className="card-cover"
-                    style={{ cursor: "pointer" }}
-                    onClick={() => openPhotographerPage(p)}
-                  >
-                    <img src={cover} alt={p.full_name} />
-                    <div className="live-badge">
-                      <span
-                        className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`}
-                      />
-                      {hasBlue
-                        ? "À la une • Badge Bleu"
-                        : p.is_available_now
-                          ? "En ligne / Disponible"
-                          : "Occupé"}
-                    </div>
-                  </div>
-
+                <article key={p.id} className="card featured-photographer-card">
                   <div className="card-body">
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "center",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
                         gap: "10px",
                       }}
                     >
-                      <img
-                        src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
-                        alt={p.full_name}
-                        style={{
-                          width: "40px",
-                          height: "40px",
-                          borderRadius: "50%",
-                          objectFit: "cover",
-                          objectPosition: "top center",
-                          flexShrink: 0,
-                          cursor: "pointer",
-                        }}
-                        onClick={() => openPhotographerPage(p)}
-                      />
                       <div
                         style={{
                           display: "flex",
-                          justifyContent: "space-between",
                           alignItems: "center",
-                          flex: 1,
-                          gap: "8px",
+                          gap: "12px",
+                          cursor: "pointer",
                         }}
+                        onClick={() => openPhotographerPage(p)}
                       >
-                        <h3
-                          style={{ cursor: "pointer" }}
-                          onClick={() => openPhotographerPage(p)}
-                        >
-                          {p.studio_name || p.full_name}
-                        </h3>
-                        <div
+                        <img
+                          src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
+                          alt={p.full_name}
                           style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "6px",
+                            width: "46px",
+                            height: "46px",
+                            borderRadius: "50%",
+                            objectFit: "cover",
+                            objectPosition: "top center",
+                            border: "2px solid var(--accent)",
+                            flexShrink: 0,
                           }}
-                        >
-                          {avgRating && (
-                            <span className="meta-row">
-                              ★ {avgRating} ({photographerReviews.length})
-                            </span>
-                          )}
-                          {hasBlue && (
-                            <BadgeCheck
-                              size={19}
-                              color="#3b82f6"
-                              title="Badge Bleu Vérifié"
-                            />
-                          )}
-                          {p.is_verified && (
-                            <CheckCircle size={18} color="#f59e0b" />
+                        />
+                        <div>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
+                              {p.studio_name || p.full_name}
+                            </h3>
+                            {hasBlue && (
+                              <BadgeCheck
+                                size={17}
+                                color="var(--accent)"
+                                title="Badge Bleu Vérifié"
+                              />
+                            )}
+                          </div>
+                          {avgRating ? (
+                            <div
+                              style={{
+                                fontSize: "0.82rem",
+                                color: "var(--accent)",
+                                fontWeight: 600,
+                                marginTop: "2px",
+                              }}
+                            >
+                              ★ {avgRating}{" "}
+                              <span style={{ color: "var(--muted)" }}>
+                                ({photographerReviews.length} avis)
+                              </span>
+                            </div>
+                          ) : (
+                            <div
+                              style={{
+                                fontSize: "0.8rem",
+                                color: "var(--muted)",
+                                marginTop: "2px",
+                              }}
+                            >
+                              {p.is_available_now
+                                ? "● En ligne / Disponible"
+                                : "● Occupé"}
+                            </div>
                           )}
                         </div>
                       </div>
+
+                      {p.is_verified && (
+                        <CheckCircle size={18} color="var(--accent)" />
+                      )}
                     </div>
 
                     <div
@@ -4004,26 +3547,43 @@ export default function App() {
                       <span className="city-pill">
                         <MapPin size={14} /> Actuellement à : {p.current_city}
                       </span>
-                      {p.gender && <span className="meta-row">{p.gender}</span>}
-                      <span
-                        style={{ fontSize: "0.85rem", color: "var(--muted)" }}
-                      >
-                        À partir de ${p.starting_price} USD
-                      </span>
-                      <span
-                        style={{ fontSize: "0.82rem", color: "var(--muted)" }}
-                      >
-                        • {followersCount} abonné(s)
-                      </span>
+                      {p.gender && <span className="meta-row">• {p.gender}</span>}
                     </div>
 
-                    <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
-                      {p.specialty} — {p.status_note}
+                    <div
+                      style={{
+                        fontSize: "0.84rem",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      À partir de ${p.starting_price ?? 70} USD •{" "}
+                      {followersCount} abonné(s)
+                    </div>
+
+                    <p style={{ fontSize: "0.88rem", color: "var(--text)" }}>
+                      {p.specialty || "Portrait & Événementiel"} —{" "}
+                      {p.status_note || "Disponible pour shooting"}
                     </p>
 
                     {p.address && (
                       <div className="meta-row">
                         <span>Adresse / Zone : {p.address}</span>
+                      </div>
+                    )}
+
+                    {hasBlue && (
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          color: "#3b82f6",
+                          fontSize: "0.84rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        <BadgeCheck size={16} color="#3b82f6" /> Badge Bleu
+                        Vérifié
                       </div>
                     )}
 
@@ -4098,11 +3658,11 @@ export default function App() {
                       </div>
                     )}
 
-                    <div className="card-actions">
+                    <div className="card-actions" style={{ flexWrap: "wrap" }}>
                       <button
                         className="btn"
-                        style={{ flex: 1, justifyContent: "center" }}
-                        onClick={() => openPhotographerPage(p)}
+                        style={{ padding: "8px 11px", fontSize: "0.84rem" }}
+                        onClick={() => openPhotographerPage(p, false)}
                       >
                         Voir page ({works.length})
                       </button>
@@ -4110,6 +3670,7 @@ export default function App() {
                       <button
                         type="button"
                         className={`btn ${isFollowing ? "btn-primary" : ""}`}
+                        style={{ padding: "8px 11px", fontSize: "0.84rem" }}
                         disabled={togglingFollowId === p.id}
                         onClick={(e) => handleToggleFollow(e, p)}
                         title={
@@ -4119,9 +3680,9 @@ export default function App() {
                         }
                       >
                         {isFollowing ? (
-                          <UserCheck size={15} />
+                          <UserCheck size={14} />
                         ) : (
-                          <UserPlus size={15} />
+                          <UserPlus size={14} />
                         )}
                         {isFollowing ? "Abonné" : "Suivre"}
                       </button>
@@ -4129,17 +3690,20 @@ export default function App() {
                       {cleanPhone && (
                         <a
                           className="btn btn-whatsapp"
+                          style={{ padding: "8px 10px" }}
                           href={`https://wa.me/${cleanPhone}?text=${waText}`}
                           target="_blank"
                           rel="noreferrer"
+                          title="Contacter sur WhatsApp"
                         >
-                          <Phone size={16} />
+                          <Phone size={15} />
                         </a>
                       )}
 
                       <button
                         type="button"
                         className="btn"
+                        style={{ padding: "8px 10px" }}
                         title="Partager ce profil"
                         onClick={() =>
                           handleShareLink(
@@ -4148,7 +3712,20 @@ export default function App() {
                           )
                         }
                       >
-                        <Share2 size={15} />
+                        <Share2 size={14} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{
+                          padding: "8px 12px",
+                          fontSize: "0.84rem",
+                          marginLeft: "auto",
+                        }}
+                        onClick={() => openPhotographerPage(p, true)}
+                      >
+                        Réserver
                       </button>
                     </div>
                   </div>
