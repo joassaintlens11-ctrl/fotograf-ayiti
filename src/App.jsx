@@ -5309,331 +5309,358 @@ export default function App() {
           </div>
 
           <div id="photographers-grid" className="grid">
-            {filteredPhotographers.map((p) => {
-              const works = worksByPhotographer[p.id] || [];
-              const activeShopPhotos = p.is_available_now
-                ? photoSales.filter(
-                    (s) => s.photographer_id === p.id && s.status !== "Vendu",
-                  )
-                : [];
-              const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
-              const waText = encodeURIComponent(
-                `${t.home.waGreetingPrefix} ${p.full_name}${t.home.waGreetingMiddle} ${translateCity(p.current_city)}${t.home.waGreetingSuffix}`,
-              );
-              const photographerReviews = reviewsByPhotographer[p.id] || [];
-              const avgRating = photographerReviews.length
-                ? (
-                    photographerReviews.reduce(
-                      (acc, r) => acc + Number(r.rating || 0),
-                      0,
-                    ) / photographerReviews.length
-                  ).toFixed(1)
-                : null;
-              const isFollowing = isFollowingPhotographer(p.id);
-              const followersCount = getFollowersCount(p.id);
-              const hasBlue = isBlueBadgeActive(p);
-              const pCountry = getCountryFromCity(p.current_city);
+  {filteredPhotographers.map((p) => {
+    const works = worksByPhotographer[p.id] || [];
+    const activeShopPhotos = p.is_available_now
+      ? photoSales.filter(
+          (s) => s.photographer_id === p.id && s.status !== "Vendu",
+        )
+      : [];
+    const cleanPhone = (p.whatsapp || "").replace(/\D/g, "");
+    const waText = encodeURIComponent(
+      `${t.home.waGreetingPrefix} ${p.full_name}${t.home.waGreetingMiddle} ${translateCity(p.current_city)}${t.home.waGreetingSuffix}`,
+    );
+    const photographerReviews = reviewsByPhotographer[p.id] || [];
+    const avgRating = photographerReviews.length
+      ? (
+          photographerReviews.reduce(
+            (acc, r) => acc + Number(r.rating || 0),
+            0,
+          ) / photographerReviews.length
+        ).toFixed(1)
+      : null;
+    const isFollowing = isFollowingPhotographer(p.id);
+    const followersCount = getFollowersCount(p.id);
+    const hasBlue = isBlueBadgeActive(p);
+    const pCountry = getCountryFromCity(p.current_city);
 
-              return (
-                <article key={p.id} className="card featured-photographer-card">
-                  <div className="card-body">
+    // Image de fond : couverture du profil, sinon 1re photo du portfolio, sinon image par défaut
+    const cardCoverUrl =
+      p.cover_url || works[0]?.image_url || DEFAULT_COVER_IMAGE;
+
+    return (
+      <article
+        key={p.id}
+        className="card featured-photographer-card"
+        style={{ cursor: "pointer", overflow: "hidden" }}
+        onClick={() => openPhotographerPage(p, false)}
+      >
+        {/* Background / Couverture + Photo de profil */}
+        <div
+          className="card-cover"
+          style={{
+            position: "relative",
+            height: "145px",
+            overflow: "visible",
+            marginBottom: "28px",
+          }}
+        >
+          <img
+            src={cardCoverUrl}
+            alt={`Couverture ${p.studio_name || p.full_name}`}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+            }}
+          />
+
+          {/* Photo de profil superposée en bas à gauche */}
+          <img
+            src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
+            alt={p.full_name}
+            style={{
+              position: "absolute",
+              left: "16px",
+              bottom: "-24px",
+              width: "56px",
+              height: "56px",
+              borderRadius: "50%",
+              objectFit: "cover",
+              objectPosition: "top center",
+              border: "3px solid var(--surface, #16181d)",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.45)",
+              background: "var(--surface-2)",
+            }}
+          />
+
+          {/* Badge statut en haut à droite */}
+          <div className="live-badge">
+            <span
+              className={`dot ${p.is_available_now ? "dot-online" : "dot-busy"}`}
+            />
+            {p.is_available_now ? t.home.onlineDot : t.home.busyDot}
+          </div>
+        </div>
+
+        <div className="card-body">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "space-between",
+              gap: "10px",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
+                  {p.studio_name || p.full_name}
+                </h3>
+                {hasBlue && (
+                  <BadgeCheck
+                    size={17}
+                    color="var(--accent)"
+                    title={t.home.blueBadgeVerified}
+                  />
+                )}
+              </div>
+              {avgRating ? (
+                <div
+                  style={{
+                    fontSize: "0.82rem",
+                    color: "var(--accent)",
+                    fontWeight: 600,
+                    marginTop: "2px",
+                  }}
+                >
+                  ★ {avgRating}{" "}
+                  <span style={{ color: "var(--muted)" }}>
+                    ({photographerReviews.length}{" "}
+                    {photographerReviews.length > 1
+                      ? t.profile.reviewPlural
+                      : t.profile.reviewSingle}
+                    )
+                  </span>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    fontSize: "0.8rem",
+                    color: "var(--muted)",
+                    marginTop: "2px",
+                  }}
+                >
+                  {works.length}{" "}
+                  {works.length > 1 ? "photos" : "photo"} au portfolio
+                </div>
+              )}
+            </div>
+
+            {p.is_verified && (
+              <CheckCircle size={18} color="var(--accent)" />
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px",
+              alignItems: "center",
+            }}
+          >
+            <span className="city-pill">
+              <MapPin size={14} /> {translateCity(p.current_city)} (
+              {translateCountry(pCountry)})
+            </span>
+            {p.gender && (
+              <span className="meta-row">
+                • {translateGender(p.gender)}
+              </span>
+            )}
+          </div>
+
+          <div
+            style={{
+              fontSize: "0.84rem",
+              color: "var(--muted)",
+            }}
+          >
+            {t.home.startingAt} ${p.starting_price ?? 70} USD •{" "}
+            {followersCount}{" "}
+            {followersCount > 1
+              ? t.home.subscriberPlural
+              : t.home.subscriberSingle}
+          </div>
+
+          <p style={{ fontSize: "0.88rem", color: "var(--text)" }}>
+            {p.specialty || t.home.defaultSpecialty} —{" "}
+            {p.status_note || t.home.defaultStatusNote}
+          </p>
+
+          {p.address && (
+            <div className="meta-row">
+              <span>
+                {t.home.addressZone} {p.address}
+              </span>
+            </div>
+          )}
+
+          {hasBlue && (
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                color: "#3b82f6",
+                fontSize: "0.84rem",
+                fontWeight: 600,
+              }}
+            >
+              <BadgeCheck size={16} color="#3b82f6" />{" "}
+              {t.home.blueBadgeVerified}
+            </div>
+          )}
+
+          {activeShopPhotos.length > 0 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                padding: "10px",
+                borderRadius: "10px",
+                background: "var(--surface-2)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "8px",
+                  marginBottom: "8px",
+                }}
+              >
+                <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                  {t.home.activeShop} ({activeShopPhotos.length})
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: "3px 8px", fontSize: "0.75rem" }}
+                  onClick={() => navigateTo("photo_shop")}
+                >
+                  {t.home.shopBtn}
+                </button>
+              </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, 1fr)",
+                  gap: "8px",
+                }}
+              >
+                {activeShopPhotos.slice(0, 2).map((sale) => (
+                  <div
+                    key={sale.id}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => openPhotographerPage(p)}
+                  >
+                    <img
+                      src={sale.image_url}
+                      alt={sale.title}
+                      style={{
+                        width: "100%",
+                        height: "66px",
+                        objectFit: "cover",
+                        borderRadius: "6px",
+                        display: "block",
+                      }}
+                    />
                     <div
                       style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        justifyContent: "space-between",
-                        gap: "10px",
+                        fontSize: "0.75rem",
+                        marginTop: "4px",
+                        fontWeight: 600,
                       }}
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "12px",
-                          cursor: "pointer",
-                        }}
-                        onClick={() => openPhotographerPage(p)}
-                      >
-                        <img
-                          src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
-                          alt={p.full_name}
-                          style={{
-                            width: "46px",
-                            height: "46px",
-                            borderRadius: "50%",
-                            objectFit: "cover",
-                            objectPosition: "top center",
-                            border: "2px solid var(--accent)",
-                            flexShrink: 0,
-                          }}
-                        />
-                        <div>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "6px",
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
-                              {p.studio_name || p.full_name}
-                            </h3>
-                            {hasBlue && (
-                              <BadgeCheck
-                                size={17}
-                                color="var(--accent)"
-                                title={t.home.blueBadgeVerified}
-                              />
-                            )}
-                          </div>
-                          {avgRating ? (
-                            <div
-                              style={{
-                                fontSize: "0.82rem",
-                                color: "var(--accent)",
-                                fontWeight: 600,
-                                marginTop: "2px",
-                              }}
-                            >
-                              ★ {avgRating}{" "}
-                              <span style={{ color: "var(--muted)" }}>
-                                ({photographerReviews.length}{" "}
-                                {photographerReviews.length > 1
-                                  ? t.profile.reviewPlural
-                                  : t.profile.reviewSingle}
-                                )
-                              </span>
-                            </div>
-                          ) : (
-                            <div
-                              style={{
-                                fontSize: "0.8rem",
-                                color: "var(--muted)",
-                                marginTop: "2px",
-                              }}
-                            >
-                              ●{" "}
-                              {p.is_available_now
-                                ? t.home.onlineDot
-                                : t.home.busyDot}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {p.is_verified && (
-                        <CheckCircle size={18} color="var(--accent)" />
-                      )}
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "8px",
-                        alignItems: "center",
-                      }}
-                    >
-                      <span className="city-pill">
-                        <MapPin size={14} /> {translateCity(p.current_city)} (
-                        {translateCountry(pCountry)})
-                      </span>
-                      {p.gender && (
-                        <span className="meta-row">
-                          • {translateGender(p.gender)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div
-                      style={{
-                        fontSize: "0.84rem",
-                        color: "var(--muted)",
-                      }}
-                    >
-                      {t.home.startingAt} ${p.starting_price ?? 70} USD •{" "}
-                      {followersCount}{" "}
-                      {followersCount > 1
-                        ? t.home.subscriberPlural
-                        : t.home.subscriberSingle}
-                    </div>
-
-                    <p style={{ fontSize: "0.88rem", color: "var(--text)" }}>
-                      {p.specialty || t.home.defaultSpecialty} —{" "}
-                      {p.status_note || t.home.defaultStatusNote}
-                    </p>
-
-                    {p.address && (
-                      <div className="meta-row">
-                        <span>
-                          {t.home.addressZone} {p.address}
-                        </span>
-                      </div>
-                    )}
-
-                    {hasBlue && (
-                      <div
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          color: "#3b82f6",
-                          fontSize: "0.84rem",
-                          fontWeight: 600,
-                        }}
-                      >
-                        <BadgeCheck size={16} color="#3b82f6" />{" "}
-                        {t.home.blueBadgeVerified}
-                      </div>
-                    )}
-
-                    {activeShopPhotos.length > 0 && (
-                      <div
-                        style={{
-                          padding: "10px",
-                          borderRadius: "10px",
-                          background: "var(--surface-2)",
-                          border: "1px solid var(--border)",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <span
-                            style={{ fontSize: "0.82rem", fontWeight: 600 }}
-                          >
-                            {t.home.activeShop} ({activeShopPhotos.length})
-                          </span>
-                          <button
-                            type="button"
-                            className="btn"
-                            style={{ padding: "3px 8px", fontSize: "0.75rem" }}
-                            onClick={() => navigateTo("photo_shop")}
-                          >
-                            {t.home.shopBtn}
-                          </button>
-                        </div>
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(2, 1fr)",
-                            gap: "8px",
-                          }}
-                        >
-                          {activeShopPhotos.slice(0, 2).map((sale) => (
-                            <div
-                              key={sale.id}
-                              style={{ cursor: "pointer" }}
-                              onClick={() => openPhotographerPage(p)}
-                            >
-                              <img
-                                src={sale.image_url}
-                                alt={sale.title}
-                                style={{
-                                  width: "100%",
-                                  height: "66px",
-                                  objectFit: "cover",
-                                  borderRadius: "6px",
-                                  display: "block",
-                                }}
-                              />
-                              <div
-                                style={{
-                                  fontSize: "0.75rem",
-                                  marginTop: "4px",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {sale.title} • ${sale.price}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="card-actions" style={{ flexWrap: "wrap" }}>
-                      <button
-                        className="btn"
-                        style={{ padding: "8px 11px", fontSize: "0.84rem" }}
-                        onClick={() => openPhotographerPage(p, false)}
-                      >
-                        {t.home.viewPage} ({works.length})
-                      </button>
-
-                      <button
-                        type="button"
-                        className={`btn ${isFollowing ? "btn-primary" : ""}`}
-                        style={{ padding: "8px 11px", fontSize: "0.84rem" }}
-                        disabled={togglingFollowId === p.id}
-                        onClick={(e) => handleToggleFollow(e, p)}
-                        title={
-                          isFollowing
-                            ? t.home.unfollowTitle
-                            : t.home.followTitle
-                        }
-                      >
-                        {isFollowing ? (
-                          <UserCheck size={14} />
-                        ) : (
-                          <UserPlus size={14} />
-                        )}
-                        {isFollowing ? t.home.following : t.home.follow}
-                      </button>
-
-                      {cleanPhone && (
-                        <a
-                          className="btn btn-whatsapp"
-                          style={{ padding: "8px 10px" }}
-                          href={`https://wa.me/${cleanPhone}?text=${waText}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={t.home.whatsappTitle}
-                        >
-                          <Phone size={15} />
-                        </a>
-                      )}
-
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{ padding: "8px 10px" }}
-                        title={t.home.shareTitle}
-                        onClick={() =>
-                          handleShareLink(
-                            p.studio_name || p.full_name,
-                            `${t.home.shareProfileTextPrefix} ${p.studio_name || p.full_name} (${translateCity(p.current_city)}) ${t.home.shareProfileTextSuffix}`,
-                          )
-                        }
-                      >
-                        <Share2 size={14} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{
-                          padding: "8px 12px",
-                          fontSize: "0.84rem",
-                          marginLeft: "auto",
-                        }}
-                        onClick={() => openPhotographerPage(p, true)}
-                      >
-                        {t.home.bookBtn}
-                      </button>
+                      {sale.title} • ${sale.price}
                     </div>
                   </div>
-                </article>
-              );
-            })}
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Boutons d'action (sans "Voir page") */}
+          <div
+            className="card-actions"
+            style={{ flexWrap: "wrap" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={`btn ${isFollowing ? "btn-primary" : ""}`}
+              style={{ padding: "8px 11px", fontSize: "0.84rem" }}
+              disabled={togglingFollowId === p.id}
+              onClick={(e) => handleToggleFollow(e, p)}
+              title={
+                isFollowing ? t.home.unfollowTitle : t.home.followTitle
+              }
+            >
+              {isFollowing ? (
+                <UserCheck size={14} />
+              ) : (
+                <UserPlus size={14} />
+              )}
+              {isFollowing ? t.home.following : t.home.follow}
+            </button>
+
+            {cleanPhone && (
+              <a
+                className="btn btn-whatsapp"
+                style={{ padding: "8px 10px" }}
+                href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                target="_blank"
+                rel="noreferrer"
+                title={t.home.whatsappTitle}
+              >
+                <Phone size={15} />
+              </a>
+            )}
+
+            <button
+              type="button"
+              className="btn"
+              style={{ padding: "8px 10px" }}
+              title={t.home.shareTitle}
+              onClick={() =>
+                handleShareLink(
+                  p.studio_name || p.full_name,
+                  `${t.home.shareProfileTextPrefix} ${p.studio_name || p.full_name} (${translateCity(p.current_city)}) ${t.home.shareProfileTextSuffix}`,
+                )
+              }
+            >
+              <Share2 size={14} />
+            </button>
+
+            <button
+              type="button"
+              className="btn"
+              style={{
+                padding: "8px 12px",
+                fontSize: "0.84rem",
+                marginLeft: "auto",
+              }}
+              onClick={() => openPhotographerPage(p, true)}
+            >
+              {t.home.bookBtn}
+            </button>
           </div>
+        </div>
+      </article>
+    );
+  })}
+</div>
         </main>
       )}
 
