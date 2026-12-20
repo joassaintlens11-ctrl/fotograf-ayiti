@@ -1788,6 +1788,147 @@ function SiteFooter({ onNavigate, t }) {
   );
 }
 
+const FREE_LIMIT = 20;
+const PRO_LIMIT = 80; // pour les comptes vérifiés
+const MAX_WIDTH = 1800; // px
+const WEBP_QUALITY = 0.8;
+function PaymentActionBar({ bankInfo, mobileInfo, recipientName, lang = "fr" }) {
+  const [copiedKey, setCopiedKey] = useState("");
+  const [showZelleGuide, setShowZelleGuide] = useState(false);
+
+  const rawMobile = (mobileInfo || "").trim();
+  const rawBank = (bankInfo || "").trim();
+  if (!rawMobile && !rawBank) return null;
+
+  const urlMatch = rawMobile.match(/https?:\/\/[^\s|]+/i);
+  const paypalMeMatch = rawMobile.match(/(?:paypal\.me\/[^\s|]+)/i);
+  const paypalUrl = urlMatch
+    ? urlMatch[0]
+    : paypalMeMatch
+      ? `https://${paypalMeMatch[0]}`
+      : "";
+
+  const phoneMatch = rawMobile.match(/(\+?\d[\d\s\-().]{6,}\d)/);
+  const copyValue = phoneMatch ? phoneMatch[1].replace(/\s+/g, "") : rawMobile;
+
+  const labels = {
+    fr: {
+      paypal: "Payer avec PayPal",
+      zelle: "Zelle (copier & voir)",
+      copiedZelle: "Zelle copié ✓",
+      moncash: "Copier MonCash",
+      copiedMoncash: "MonCash copié ✓",
+      bank: "Copier Banque",
+      copiedBank: "Banque copiée ✓",
+      zelleGuide: `Envoyez via Zelle depuis votre banque vers ${copyValue || rawMobile} (${recipientName || ""}) et envoyez la capture sur WhatsApp.`,
+      disclaimer: "Paiement direct : vérifiez le nom du bénéficiaire avant envoi.",
+    },
+    en: {
+      paypal: "Pay with PayPal",
+      zelle: "Zelle (copy & info)",
+      copiedZelle: "Zelle copied ✓",
+      moncash: "Copy MonCash",
+      copiedMoncash: "MonCash copied ✓",
+      bank: "Copy Bank",
+      copiedBank: "Bank copied ✓",
+      zelleGuide: `Send via Zelle in your banking app to ${copyValue || rawMobile} (${recipientName || ""}) and share the receipt on WhatsApp.`,
+      disclaimer: "Direct payment: verify the recipient name before sending.",
+    },
+    es: {
+      paypal: "Pagar con PayPal",
+      zelle: "Zelle (copiar y ver)",
+      copiedZelle: "Zelle copiado ✓",
+      moncash: "Copiar MonCash",
+      copiedMoncash: "MonCash copiado ✓",
+      bank: "Copiar Banco",
+      copiedBank: "Banco copiado ✓",
+      zelleGuide: `Envía por Zelle desde tu banco a ${copyValue || rawMobile} (${recipientName || ""}) y envía el comprobante por WhatsApp.`,
+      disclaimer: "Pago directo: verifica el nombre del titular antes de enviar.",
+    },
+  }[lang] || {};
+
+  const copyToClipboard = async (key, text) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(""), 2200);
+    } catch {
+      setCopiedKey("");
+    }
+  };
+
+  return (
+    <div style={{ marginTop: "10px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        {paypalUrl && (
+          <a
+            href={paypalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary"
+            style={{ textDecoration: "none", fontSize: "0.84rem" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {labels.paypal}
+          </a>
+        )}
+
+        {rawMobile && (
+          <button
+            type="button"
+            className="btn"
+            style={{ fontSize: "0.84rem" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              copyToClipboard("zelle", copyValue || rawMobile);
+              setShowZelleGuide((prev) => !prev);
+            }}
+          >
+            {copiedKey === "zelle" ? labels.copiedZelle : labels.zelle}
+          </button>
+        )}
+
+        {rawMobile && (
+          <button
+            type="button"
+            className="btn"
+            style={{ fontSize: "0.84rem" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              copyToClipboard("moncash", copyValue || rawMobile);
+            }}
+          >
+            {copiedKey === "moncash" ? labels.copiedMoncash : labels.moncash}
+          </button>
+        )}
+
+        {rawBank && (
+          <button
+            type="button"
+            className="btn"
+            style={{ fontSize: "0.84rem" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              copyToClipboard("bank", rawBank);
+            }}
+          >
+            {copiedKey === "bank" ? labels.copiedBank : labels.bank}
+          </button>
+        )}
+      </div>
+
+      {showZelleGuide && (
+        <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "8px" }}>
+          {labels.zelleGuide}
+        </p>
+      )}
+      <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "6px" }}>
+        {labels.disclaimer}
+      </p>
+    </div>
+  );
+}
 export default function App() {
   const [lang, setLang] = useState(() => getInitialLanguage());
   const t = UI_COPY[lang] || UI_COPY.fr;
@@ -1917,6 +2058,9 @@ export default function App() {
   const [authMsg, setAuthMsg] = useState("");
   const [authSuccess, setAuthSuccess] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+const [rememberMe, setRememberMe] = useState(true);
+const [resetSentMsg, setResetSentMsg] = useState("");
 
   const [myProfile, setMyProfile] = useState(null);
   const [customDashboardCity, setCustomDashboardCity] = useState("");
@@ -3000,16 +3144,32 @@ export default function App() {
     setWorkMsg("");
     setWorkError("");
 
-    if (!workFile || !myProfile) {
-      setWorkError(
-        lang === "en"
-          ? "Select an image before publishing."
-          : lang === "es"
-            ? "Selecciona una imagen antes de publicar."
-            : "Sélectionnez une image avant de publier.",
-      );
-      return;
-    }
+ if (!workFile || !myProfile) {
+  setWorkError(
+    lang === "en"
+      ? "Select an image before publishing."
+      : lang === "es"
+        ? "Selecciona una imagen antes de publicar."
+        : "Sélectionnez une image avant de publier."
+  );
+  return;
+}
+
+const isVerified = Boolean(
+  myProfile?.is_verified || myProfile?.verified || myProfile?.badge_verified
+);
+const maxWorks = isVerified ? PRO_LIMIT : FREE_LIMIT;
+
+if (myWorks.length >= maxWorks) {
+  setWorkError(
+    lang === "en"
+      ? `Portfolio limit reached (${maxWorks} photos).`
+      : lang === "es"
+        ? `Límite de portafolio alcanzado (${maxWorks} fotos).`
+        : `Limite du portfolio atteinte (${maxWorks} photos).`
+  );
+  return;
+}
 
     setSaving(true);
 
@@ -4188,19 +4348,17 @@ export default function App() {
           {shareToast}
         </div>
       )}
-
-      {view === "photographer_profile" && (
-        <main className="container" style={{ padding: "32px 20px" }}>
-          <div style={{ marginBottom: "18px" }}>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => navigateTo(previousView || "home")}
-            >
-              <ArrowLeft size={16} /> {t.profile.back}
-            </button>
-          </div>
-
+{view === "photographer_profile" && (
+        <main className="container" style={{ padding: "28px 20px" }}>
+          <button
+            type="button"
+            className="btn"
+            style={{ marginBottom: "16px" }}
+            onClick={() => navigateTo(previousView || "home")}
+          >
+            <ArrowLeft size={16} /> {t.profile.back}
+          </button>
+          
           {!profilePhotographer ? (
             <div className="dashboard-box">
               <p style={{ color: "var(--muted)" }}>{t.profile.notFound}</p>
@@ -6723,177 +6881,269 @@ export default function App() {
         </main>
       )}
 
-      {view === "auth" && (
-        <main
-          className="container"
-          style={{ maxWidth: "480px", padding: "48px 20px" }}
-        >
-          <div className="dashboard-box">
-            <h2 style={{ marginBottom: "8px" }}>
-              {isSignUp ? t.authPage.signUpTitle : t.authPage.signInTitle}
-            </h2>
-            <p
-              style={{
-                color: "var(--muted)",
-                marginBottom: "20px",
-                fontSize: "0.9rem",
-              }}
-            >
-              {isSignUp
-                ? t.authPage.signUpSubtitle
-                : t.authPage.signInSubtitle}
-            </p>
-
-            <form
-              onSubmit={handleAuth}
-              style={{ display: "flex", flexDirection: "column", gap: "12px" }}
-            >
-              {isSignUp && (
-                <>
-                  <input
-                    type="text"
-                    placeholder={t.authPage.fullNamePlaceholder}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                  <select
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                  >
-                    {GENDER_OPTIONS.map((g) => (
-                      <option key={g} value={g}>
-                        {t.authPage.genderPrefix} {translateGender(g)}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder={t.authPage.whatsappPlaceholder}
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    required
-                  />
-                  <select
-                    value={signUpCountry}
-                    onChange={(e) => {
-                      const nextCountry = e.target.value;
-                      setSignUpCountry(nextCountry);
-                      const firstCity =
-                        COUNTRIES_AND_CITIES[nextCountry]?.[0] || "";
-                      setCity(firstCity);
-                    }}
-                  >
-                    {COUNTRY_LIST.map((country) => (
-                      <option key={country} value={country}>
-                        {t.authPage.countryPrefix} {translateCountry(country)}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                  >
-                    {(COUNTRIES_AND_CITIES[signUpCountry] || []).map((c) => (
-                      <option key={c} value={c}>
-                        {translateCity(c)}
-                      </option>
-                    ))}
-                    <option value="__custom__">
-                      {t.authPage.otherCityOpt}
-                    </option>
-                  </select>
-                  {city === "__custom__" && (
-                    <input
-                      type="text"
-                      placeholder={t.authPage.customCityPlaceholder}
-                      value={customSignUpCity}
-                      onChange={(e) => setCustomSignUpCity(e.target.value)}
-                      required
-                    />
-                  )}
-                  <div>
-                    <label
-                      style={{
-                        fontSize: "0.85rem",
-                        color: "var(--muted)",
-                        display: "block",
-                        marginBottom: "6px",
-                      }}
-                    >
-                      {t.authPage.selfieLabel}
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="user"
-                      onChange={(e) =>
-                        setSignUpSelfieFile(e.target.files?.[0] || null)
-                      }
-                      required
-                    />
-                  </div>
-                </>
-              )}
-
-              <input
-                type="email"
-                placeholder={t.authPage.emailPlaceholder}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <input
-                type="password"
-                placeholder={t.authPage.passwordPlaceholder}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-
-              {authMsg && (
-                <p style={{ color: "var(--red)", fontSize: "0.9rem" }}>
-                  {authMsg}
-                </p>
-              )}
-              {authSuccess && (
-                <p style={{ color: "var(--green)", fontSize: "0.9rem" }}>
-                  {authSuccess}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={authLoading}
-                style={{ justifyContent: "center" }}
-              >
-                {authLoading
-                  ? t.authPage.processing
-                  : isSignUp
-                    ? t.authPage.createAndVerify
-                    : t.authPage.signInBtn}
-              </button>
-            </form>
-
-            <p
-              style={{
-                marginTop: "16px",
-                textAlign: "center",
-                cursor: "pointer",
-                color: "var(--accent)",
-              }}
-              onClick={() => {
-                setAuthMsg("");
-                setAuthSuccess("");
-                setIsSignUp(!isSignUp);
-              }}
-            >
-              {isSignUp ? t.authPage.alreadyRegistered : t.authPage.noAccount}
-            </p>
+     {view === "auth" && (
+  <main className="container auth-split-shell">
+    <div className="auth-split-card">
+      <div
+        className="auth-visual-panel"
+        style={{ backgroundImage: `url('${HERO_PHOTOGRAPHER_IMAGE}')` }}
+      >
+        <div className="auth-visual-overlay" />
+        <div className="auth-visual-top">
+          <div className="auth-brand-pill">
+            <Camera size={16} color="var(--accent)" />
+            Fotograf<span>Ayiti</span>
           </div>
-        </main>
-      )}
+        </div>
+        <div className="auth-visual-bottom">
+          <h2>
+            {isSignUp
+              ? "Capturez l'instant."
+              : "Explorez de nouveaux horizons."}
+          </h2>
+          <p>
+            Réseau mondial des photographes haïtiens — portfolios, boutique
+            photos et réservations en temps réel en Haïti et dans la diaspora.
+          </p>
+        </div>
+      </div>
+
+      <div className="auth-form-panel">
+        <div className="auth-eyebrow">
+          <BadgeCheck size={14} /> Espace Vérifié
+        </div>
+        <h1>
+          {isSignUp ? t.authPage.signUpTitle : t.authPage.signInTitle}
+        </h1>
+        <p className="auth-subtitle">
+          {isSignUp
+            ? t.authPage.signUpSubtitle
+            : t.authPage.signInSubtitle}
+        </p>
+
+        <form
+          onSubmit={handleAuth}
+          style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+        >
+          {isSignUp && (
+            <>
+              <input
+                type="text"
+                placeholder={t.authPage.fullNamePlaceholder}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+              >
+                {GENDER_OPTIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {t.authPage.genderPrefix} {translateGender(g)}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder={t.authPage.whatsappPlaceholder}
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                required
+              />
+              <select
+                value={signUpCountry}
+                onChange={(e) => {
+                  const nextCountry = e.target.value;
+                  setSignUpCountry(nextCountry);
+                  const firstCity =
+                    COUNTRIES_AND_CITIES[nextCountry]?.[0] || "";
+                  setCity(firstCity);
+                }}
+              >
+                {COUNTRY_LIST.map((country) => (
+                  <option key={country} value={country}>
+                    {t.authPage.countryPrefix} {translateCountry(country)}
+                  </option>
+                ))}
+              </select>
+              <select value={city} onChange={(e) => setCity(e.target.value)}>
+                {(COUNTRIES_AND_CITIES[signUpCountry] || []).map((c) => (
+                  <option key={c} value={c}>
+                    {translateCity(c)}
+                  </option>
+                ))}
+                <option value="__custom__">{t.authPage.otherCityOpt}</option>
+              </select>
+              {city === "__custom__" && (
+                <input
+                  type="text"
+                  placeholder={t.authPage.customCityPlaceholder}
+                  value={customSignUpCity}
+                  onChange={(e) => setCustomSignUpCity(e.target.value)}
+                  required
+                />
+              )}
+              <div>
+                <label
+                  style={{
+                    fontSize: "0.82rem",
+                    color: "#5c564f",
+                    display: "block",
+                    marginBottom: "6px",
+                    fontWeight: 600,
+                  }}
+                >
+                  {t.authPage.selfieLabel}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  onChange={(e) =>
+                    setSignUpSelfieFile(e.target.files?.[0] || null)
+                  }
+                  required
+                />
+              </div>
+            </>
+          )}
+
+          <input
+            type="email"
+            placeholder={t.authPage.emailPlaceholder}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <div className="auth-password-wrap">
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder={t.authPage.passwordPlaceholder}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="auth-eye-btn"
+              aria-label="Afficher ou masquer le mot de passe"
+              onClick={() => setShowPassword((prev) => !prev)}
+            >
+              {showPassword ? "Masquer" : "Voir"}
+            </button>
+          </div>
+
+          {!isSignUp && (
+            <div className="auth-meta-row">
+              <label className="auth-remember">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
+                <span>Se souvenir de moi</span>
+              </label>
+              <button
+                type="button"
+                className="auth-link-btn"
+                onClick={async () => {
+                  setResetSentMsg("");
+                  setAuthMsg("");
+                  if (!email.trim()) {
+                    setAuthMsg("Entrez votre adresse email d'abord.");
+                    return;
+                  }
+                  const { error } =
+                    await supabase.auth.resetPasswordForEmail(email.trim(), {
+                      redirectTo: window.location.origin,
+                    });
+                  if (error) setAuthMsg(error.message);
+                  else
+                    setResetSentMsg(
+                      "Lien de réinitialisation envoyé par email.",
+                    );
+                }}
+              >
+                Mot de passe oublié ?
+              </button>
+            </div>
+          )}
+
+          {authMsg && (
+            <p style={{ color: "var(--red)", fontSize: "0.88rem" }}>
+              {authMsg}
+            </p>
+          )}
+          {resetSentMsg && (
+            <p style={{ color: "#15803d", fontSize: "0.88rem" }}>
+              {resetSentMsg}
+            </p>
+          )}
+          {authSuccess && (
+            <p style={{ color: "#15803d", fontSize: "0.88rem" }}>
+              {authSuccess}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn auth-submit-btn"
+            disabled={authLoading}
+          >
+            {authLoading
+              ? t.authPage.processing
+              : isSignUp
+                ? t.authPage.createAndVerify
+                : t.authPage.signInBtn}
+          </button>
+        </form>
+
+        <div className="auth-divider">Ou continuer avec</div>
+
+        <div className="auth-oauth-grid">
+          {["google", "apple"].map((provider) => (
+            <button
+              key={provider}
+              type="button"
+              className="btn auth-oauth-btn"
+              onClick={async () => {
+                setAuthMsg("");
+                const { error } = await supabase.auth.signInWithOAuth({
+                  provider,
+                  options: { redirectTo: window.location.origin },
+                });
+                if (error) {
+                  setAuthMsg(
+                    `Connexion ${provider} non activée dans Supabase : ${error.message}`,
+                  );
+                }
+              }}
+            >
+              {provider === "google" ? "Google" : "Apple"}
+            </button>
+          ))}
+        </div>
+
+        <div className="auth-switch-footer">
+          <button
+            type="button"
+            className="auth-link-btn"
+            onClick={() => {
+              setAuthMsg("");
+              setAuthSuccess("");
+              setResetSentMsg("");
+              setIsSignUp(!isSignUp);
+            }}
+          >
+            {isSignUp ? t.authPage.alreadyRegistered : t.authPage.noAccount}
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+)}
 
       {view === "dashboard" && !myProfile && (
         <main className="container" style={{ padding: "48px 20px" }}>
@@ -8237,8 +8487,7 @@ export default function App() {
           </div>
         </main>
       )}
-
-      <SiteFooter onNavigate={navigateTo} t={t} />
+<SiteFooter onNavigate={navigateTo} t={t} />
     </div>
   );
 }
