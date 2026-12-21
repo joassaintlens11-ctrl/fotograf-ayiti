@@ -3003,7 +3003,7 @@ export default function App() {
       ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("photographers")
       .update({
         has_blue_badge: approve,
@@ -3011,13 +3011,23 @@ export default function App() {
         blue_badge_expires_at: expiresAt,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", targetId);
+      .eq("id", targetId)
+      .select("id");
 
-    if (!error) {
-      await fetchDirectory();
-      if (session?.user) {
-        await loadMyDashboard(session.user.id, session.user.email);
-      }
+    if (error || !data || data.length === 0) {
+      alert(
+        lang === "en"
+          ? "Unable to update this badge. Only moderators can do this."
+          : lang === "es"
+            ? "No se pudo actualizar esta insignia. Solo los moderadores pueden hacerlo."
+            : "Impossible de modifier ce badge. Seuls les modérateurs peuvent le faire.",
+      );
+      return;
+    }
+
+    await fetchDirectory();
+    if (session?.user) {
+      await loadMyDashboard(session.user.id, session.user.email);
     }
   }
 
@@ -7094,7 +7104,7 @@ if (myWorks.length >= maxWorks) {
 
       {view === "dashboard" && myProfile && (
         <main className="container" style={{ padding: "32px 20px" }}>
-          {canModerate && (
+          {myProfile?.can_moderate_posts && (
             <div
               className="dashboard-box"
               style={{ borderColor: "#3b82f6", marginBottom: "24px" }}

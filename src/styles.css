@@ -1,16 +1,15 @@
 :root {
-  --bg: #090b0f;
-  --surface: #11151c;
-  --surface-2: #171c26;
-  --border: rgba(255, 255, 255, 0.09);
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --accent: #e5a93c;
-  --accent-hover: #f0b94d;
+  --bg: #0c0c0e;
+  --surface: #141417;
+  --surface-2: #1e1e23;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --accent: #f97316;
+  --accent-hover: #ea580c;
   --green: #22c55e;
   --red: #ef4444;
 }
-
 *,
 *::before,
 *::after {
