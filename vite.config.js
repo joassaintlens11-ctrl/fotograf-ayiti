@@ -16,8 +16,8 @@ export default defineConfig({
         description:
           "Répertoire des photographes haïtiens en Haïti et dans la diaspora.",
         lang: "fr",
-        theme_color: "#090b0f",
-        background_color: "#090b0f",
+        theme_color: "#f7f1ec",
+        background_color: "#f7f1ec",
         display: "standalone",
         start_url: "/",
         icons: [

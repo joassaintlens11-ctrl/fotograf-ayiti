@@ -4338,7 +4338,7 @@ if (myWorks.length >= maxWorks) {
                     border: "1px solid var(--border)",
                     borderRadius: "12px",
                     padding: "12px",
-                    boxShadow: "0 14px 36px rgba(0,0,0,0.45)",
+                    boxShadow: "0 14px 36px rgba(95,48,21,0.2)",
                     zIndex: 1000,
                   }}
                 >
@@ -4395,7 +4395,7 @@ if (myWorks.length >= maxWorks) {
                             borderRadius: "8px",
                             background: n.is_read
                               ? "var(--surface-2)"
-                              : "rgba(245, 158, 11, 0.12)",
+                              : "rgba(138, 75, 40, 0.1)",
                             border: n.is_read
                               ? "1px solid var(--border)"
                               : "1px solid var(--accent)",
@@ -4481,7 +4481,7 @@ if (myWorks.length >= maxWorks) {
             bottom: "20px",
             right: "20px",
             background: "var(--accent)",
-            color: "#111",
+            color: "#fff",
             padding: "10px 16px",
             borderRadius: "10px",
             fontWeight: 600,
@@ -4519,7 +4519,7 @@ if (myWorks.length >= maxWorks) {
                   style={{
                     width: "100%",
                     maxHeight: "300px",
-                    background: "#0d0f14",
+                    background: "#2a1a12",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
