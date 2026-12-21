@@ -26,6 +26,7 @@ import {
   Plus,
 } from "lucide-react";
 import { supabase } from "./supabase";
+import AuthPage from "./AuthPage";
 import "./styles.css";
 
 const UI_COPY = {
@@ -1335,7 +1336,7 @@ const UI_COPY = {
       photoSingle: "foto",
       photoPlural: "fotos",
       publishedLabel: "Publicado",
-      draftLabel: "Brouillon",
+      draftLabel: "Borrador",
       inquiriesTitle: "Solicitudes de servicios recibidas",
       noInquiries: "Sin solicitudes por ahora.",
       whatsappShort: "WhatsApp:",
@@ -1788,64 +1789,139 @@ function SiteFooter({ onNavigate, t }) {
   );
 }
 
+const STORY_TTL_MS = 24 * 60 * 60 * 1000; // une story disparaît après 24 h
 const FREE_LIMIT = 20;
 const PRO_LIMIT = 80; // pour les comptes vérifiés
 const MAX_WIDTH = 1800; // px
 const WEBP_QUALITY = 0.8;
+
+// Réduit et convertit les photos en WebP avant l'envoi (économise stockage et bande passante)
+async function compressImage(file, maxSide = MAX_WIDTH, quality = WEBP_QUALITY) {
+  try {
+    if (!file || !file.type || !file.type.startsWith("image/")) return file;
+    if (file.type === "image/gif" || file.type === "image/svg+xml") return file;
+
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, width, height);
+    if (bitmap.close) bitmap.close();
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality),
+    );
+    // Navigateur sans export WebP, ou résultat plus lourd : on garde l'original
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) {
+      return file;
+    }
+    const baseName = (file.name || "photo").replace(/\.[^.]+$/, "");
+    return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
+// Les fichiers ne changent jamais de nom : le navigateur peut les garder 1 an en cache
+const STORAGE_CACHE = "31536000";
+const PAY_LABELS = {
+  fr: {
+    payPaypal: "Payer avec PayPal",
+    copy: "Copier",
+    copied: "Copié ✓",
+    bank: "Banque",
+    other: "Paiement",
+    zelleGuide: (value, name) =>
+      `Envoyez via Zelle depuis votre banque vers ${value}${name ? ` (${name})` : ""}, puis envoyez la capture sur WhatsApp.`,
+    disclaimer: "Paiement direct : vérifiez le nom du bénéficiaire avant envoi.",
+  },
+  en: {
+    payPaypal: "Pay with PayPal",
+    copy: "Copy",
+    copied: "Copied ✓",
+    bank: "Bank",
+    other: "Payment",
+    zelleGuide: (value, name) =>
+      `Send via Zelle in your banking app to ${value}${name ? ` (${name})` : ""}, then share the receipt on WhatsApp.`,
+    disclaimer: "Direct payment: verify the recipient name before sending.",
+  },
+  es: {
+    payPaypal: "Pagar con PayPal",
+    copy: "Copiar",
+    copied: "Copiado ✓",
+    bank: "Banco",
+    other: "Pago",
+    zelleGuide: (value, name) =>
+      `Envía por Zelle desde tu banco a ${value}${name ? ` (${name})` : ""} y manda el comprobante por WhatsApp.`,
+    disclaimer: "Pago directo: verifica el nombre del titular antes de enviar.",
+  },
+};
+
+const PAY_METHODS = [
+  { key: "paypal", name: "PayPal", re: /paypal/i },
+  { key: "zelle", name: "Zelle", re: /zelle/i },
+  { key: "moncash", name: "MonCash", re: /mon\s?cash/i },
+  { key: "cashapp", name: "CashApp", re: /cash\s?app/i },
+  { key: "interac", name: "Interac", re: /interac/i },
+];
+
+// Sépare le champ libre « MonCash 509… | Zelle … | PayPal … » en moyens de paiement distincts
+function parseMobileMethods(raw) {
+  const methods = [];
+  raw
+    .split(/\n|\|/)
+    .map((seg) => seg.trim())
+    .filter(Boolean)
+    .forEach((seg) => {
+      const matched = PAY_METHODS.filter((m) => m.re.test(seg));
+      const urlMatch = seg.match(/https?:\/\/[^\s|]+/i);
+      const paypalMe = seg.match(/paypal\.me\/[^\s|]+/i);
+      const emailMatch = seg.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+      const phoneMatch = seg.match(/\+?\d[\d\s\-().]{6,}\d/);
+      const url = urlMatch
+        ? urlMatch[0]
+        : paypalMe
+          ? `https://${paypalMe[0]}`
+          : "";
+      const value = url
+        ? url
+        : emailMatch
+          ? emailMatch[0]
+          : phoneMatch
+            ? phoneMatch[0].trim()
+            : seg;
+
+      if (matched.length === 0) {
+        methods.push({ key: "other", name: "", value, url });
+        return;
+      }
+      matched.forEach((m) => {
+        if (!methods.some((x) => x.key === m.key && x.value === value)) {
+          methods.push({ key: m.key, name: m.name, value, url });
+        }
+      });
+    });
+  return methods;
+}
+
+function cleanCopyValue(value) {
+  return /^\+?[\d\s().-]+$/.test(value) ? value.replace(/[\s().-]/g, "") : value;
+}
+
 function PaymentActionBar({ bankInfo, mobileInfo, recipientName, lang = "fr" }) {
   const [copiedKey, setCopiedKey] = useState("");
-  const [showZelleGuide, setShowZelleGuide] = useState(false);
+  const [zelleGuideFor, setZelleGuideFor] = useState("");
 
-  const rawMobile = (mobileInfo || "").trim();
+  const L = PAY_LABELS[lang] || PAY_LABELS.fr;
   const rawBank = (bankInfo || "").trim();
-  if (!rawMobile && !rawBank) return null;
-
-  const urlMatch = rawMobile.match(/https?:\/\/[^\s|]+/i);
-  const paypalMeMatch = rawMobile.match(/(?:paypal\.me\/[^\s|]+)/i);
-  const paypalUrl = urlMatch
-    ? urlMatch[0]
-    : paypalMeMatch
-      ? `https://${paypalMeMatch[0]}`
-      : "";
-
-  const phoneMatch = rawMobile.match(/(\+?\d[\d\s\-().]{6,}\d)/);
-  const copyValue = phoneMatch ? phoneMatch[1].replace(/\s+/g, "") : rawMobile;
-
-  const labels = {
-    fr: {
-      paypal: "Payer avec PayPal",
-      zelle: "Zelle (copier & voir)",
-      copiedZelle: "Zelle copié ✓",
-      moncash: "Copier MonCash",
-      copiedMoncash: "MonCash copié ✓",
-      bank: "Copier Banque",
-      copiedBank: "Banque copiée ✓",
-      zelleGuide: `Envoyez via Zelle depuis votre banque vers ${copyValue || rawMobile} (${recipientName || ""}) et envoyez la capture sur WhatsApp.`,
-      disclaimer: "Paiement direct : vérifiez le nom du bénéficiaire avant envoi.",
-    },
-    en: {
-      paypal: "Pay with PayPal",
-      zelle: "Zelle (copy & info)",
-      copiedZelle: "Zelle copied ✓",
-      moncash: "Copy MonCash",
-      copiedMoncash: "MonCash copied ✓",
-      bank: "Copy Bank",
-      copiedBank: "Bank copied ✓",
-      zelleGuide: `Send via Zelle in your banking app to ${copyValue || rawMobile} (${recipientName || ""}) and share the receipt on WhatsApp.`,
-      disclaimer: "Direct payment: verify the recipient name before sending.",
-    },
-    es: {
-      paypal: "Pagar con PayPal",
-      zelle: "Zelle (copiar y ver)",
-      copiedZelle: "Zelle copiado ✓",
-      moncash: "Copiar MonCash",
-      copiedMoncash: "MonCash copiado ✓",
-      bank: "Copiar Banco",
-      copiedBank: "Banco copiado ✓",
-      zelleGuide: `Envía por Zelle desde tu banco a ${copyValue || rawMobile} (${recipientName || ""}) y envía el comprobante por WhatsApp.`,
-      disclaimer: "Pago directo: verifica el nombre del titular antes de enviar.",
-    },
-  }[lang] || {};
+  const methods = parseMobileMethods((mobileInfo || "").trim());
+  if (!rawBank && methods.length === 0) return null;
 
   const copyToClipboard = async (key, text) => {
     if (!text) return;
@@ -1861,47 +1937,44 @@ function PaymentActionBar({ bankInfo, mobileInfo, recipientName, lang = "fr" }) 
   return (
     <div style={{ marginTop: "10px" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-        {paypalUrl && (
-          <a
-            href={paypalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-primary"
-            style={{ textDecoration: "none", fontSize: "0.84rem" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {labels.paypal}
-          </a>
-        )}
+        {methods.map((m, idx) => {
+          const id = `${m.key}-${idx}`;
+          const label = m.name || L.other;
 
-        {rawMobile && (
-          <button
-            type="button"
-            className="btn"
-            style={{ fontSize: "0.84rem" }}
-            onClick={(e) => {
-              e.stopPropagation();
-              copyToClipboard("zelle", copyValue || rawMobile);
-              setShowZelleGuide((prev) => !prev);
-            }}
-          >
-            {copiedKey === "zelle" ? labels.copiedZelle : labels.zelle}
-          </button>
-        )}
+          if (m.key === "paypal" && m.url) {
+            return (
+              <a
+                key={id}
+                href={m.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary"
+                style={{ textDecoration: "none", fontSize: "0.84rem" }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {L.payPaypal}
+              </a>
+            );
+          }
 
-        {rawMobile && (
-          <button
-            type="button"
-            className="btn"
-            style={{ fontSize: "0.84rem" }}
-            onClick={(e) => {
-              e.stopPropagation();
-              copyToClipboard("moncash", copyValue || rawMobile);
-            }}
-          >
-            {copiedKey === "moncash" ? labels.copiedMoncash : labels.moncash}
-          </button>
-        )}
+          return (
+            <button
+              key={id}
+              type="button"
+              className="btn"
+              style={{ fontSize: "0.84rem" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                copyToClipboard(id, cleanCopyValue(m.value));
+                if (m.key === "zelle") {
+                  setZelleGuideFor((prev) => (prev === id ? "" : id));
+                }
+              }}
+            >
+              {copiedKey === id ? `${label} ${L.copied}` : `${L.copy} ${label}`}
+            </button>
+          );
+        })}
 
         {rawBank && (
           <button
@@ -1913,22 +1986,29 @@ function PaymentActionBar({ bankInfo, mobileInfo, recipientName, lang = "fr" }) 
               copyToClipboard("bank", rawBank);
             }}
           >
-            {copiedKey === "bank" ? labels.copiedBank : labels.bank}
+            {copiedKey === "bank" ? `${L.bank} ${L.copied}` : `${L.copy} ${L.bank}`}
           </button>
         )}
       </div>
 
-      {showZelleGuide && (
-        <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "8px" }}>
-          {labels.zelleGuide}
-        </p>
+      {methods.map((m, idx) =>
+        m.key === "zelle" && zelleGuideFor === `${m.key}-${idx}` ? (
+          <p
+            key={`guide-${idx}`}
+            style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "8px" }}
+          >
+            {L.zelleGuide(m.value, recipientName)}
+          </p>
+        ) : null,
       )}
+
       <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "6px" }}>
-        {labels.disclaimer}
+        {L.disclaimer}
       </p>
     </div>
   );
 }
+
 export default function App() {
   const [lang, setLang] = useState(() => getInitialLanguage());
   const t = UI_COPY[lang] || UI_COPY.fr;
@@ -2058,9 +2138,6 @@ export default function App() {
   const [authMsg, setAuthMsg] = useState("");
   const [authSuccess, setAuthSuccess] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-const [rememberMe, setRememberMe] = useState(true);
-const [resetSentMsg, setResetSentMsg] = useState("");
 
   const [myProfile, setMyProfile] = useState(null);
   const [customDashboardCity, setCustomDashboardCity] = useState("");
@@ -2112,6 +2189,14 @@ const [resetSentMsg, setResetSentMsg] = useState("");
   const [storyCity, setStoryCity] = useState("");
   const [uploadingStory, setUploadingStory] = useState(false);
   const [activeStory, setActiveStory] = useState(null);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  // Horloge : retire les stories de plus de 24 h sans recharger la page
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -2119,8 +2204,12 @@ const [resetSentMsg, setResetSentMsg] = useState("");
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         setSession(session);
+        if (event === "PASSWORD_RECOVERY") {
+          setRecoveryMode(true);
+          setView("auth");
+        }
       },
     );
 
@@ -2204,7 +2293,7 @@ const [resetSentMsg, setResetSentMsg] = useState("");
   const fetchWorkLikes = async () => {
     const { data, error } = await supabase
       .from("portfolio_work_likes")
-      .select("work_id, user_id, visitor_token");
+      .select("work_id, liker_user_id, visitor_token");
 
     if (!error && data) {
       setWorkLikesList(data);
@@ -2219,7 +2308,7 @@ const [resetSentMsg, setResetSentMsg] = useState("");
     return workLikesList.some(
       (item) =>
         item.work_id === workId &&
-        ((userId && item.user_id === userId) ||
+        ((userId && item.liker_user_id === userId) ||
           (!userId && item.visitor_token === visitorToken)),
     );
   };
@@ -2240,9 +2329,9 @@ const [resetSentMsg, setResetSentMsg] = useState("");
           .eq("work_id", work.id);
 
         if (userId) {
-          query = query.eq("user_id", userId);
+          query = query.eq("liker_user_id", userId);
         } else {
-          query = query.eq("visitor_token", visitorToken).is("user_id", null);
+          query = query.eq("visitor_token", visitorToken).is("liker_user_id", null);
         }
 
         const { error } = await query;
@@ -2252,7 +2341,7 @@ const [resetSentMsg, setResetSentMsg] = useState("");
               (item) =>
                 !(
                   item.work_id === work.id &&
-                  ((userId && item.user_id === userId) ||
+                  ((userId && item.liker_user_id === userId) ||
                     (!userId && item.visitor_token === visitorToken))
                 ),
             ),
@@ -2260,13 +2349,13 @@ const [resetSentMsg, setResetSentMsg] = useState("");
         }
       } else {
         const payload = userId
-          ? { work_id: work.id, user_id: userId, visitor_token: visitorToken }
-          : { work_id: work.id, user_id: null, visitor_token: visitorToken };
+          ? { work_id: work.id, liker_user_id: userId, visitor_token: visitorToken }
+          : { work_id: work.id, liker_user_id: null, visitor_token: visitorToken };
 
         const { data, error } = await supabase
           .from("portfolio_work_likes")
           .insert(payload)
-          .select("work_id, user_id, visitor_token")
+          .select("work_id, liker_user_id, visitor_token")
           .single();
 
         if (!error && data) {
@@ -2587,18 +2676,25 @@ const [resetSentMsg, setResetSentMsg] = useState("");
     if (profile) {
       setMyProfile(profile);
     } else {
+      const meta = session?.user?.user_metadata || {};
       const resolvedInitialCity =
-        city === "__custom__"
+        meta.current_city ||
+        (city === "__custom__"
           ? customSignUpCity.trim() || "Port-au-Prince"
-          : city || "Port-au-Prince";
+          : city || "Port-au-Prince");
 
       const { data: created } = await supabase
         .from("photographers")
         .insert({
           id: userId,
-          full_name: fullName || userEmail.split("@")[0] || "Photographe",
-          gender: gender || "Homme",
-          whatsapp: whatsapp || "",
+          full_name:
+            meta.full_name ||
+            fullName ||
+            meta.name ||
+            userEmail.split("@")[0] ||
+            "Photographe",
+          gender: meta.gender || gender || "Homme",
+          whatsapp: meta.whatsapp || whatsapp || "",
           current_city: resolvedInitialCity,
           is_available_now: true,
         })
@@ -2693,17 +2789,6 @@ const [resetSentMsg, setResetSentMsg] = useState("");
 
     try {
       if (isSignUp) {
-        if (!signUpSelfieFile) {
-          setAuthMsg(
-            lang === "en"
-              ? "Please take or select a live selfie to verify your identity."
-              : lang === "es"
-                ? "Por favor toma o selecciona una selfie en vivo para verificar tu identidad."
-                : "Veuillez prendre ou sélectionner un selfie en direct pour vérifier votre identité.",
-          );
-          return;
-        }
-
         const resolvedCity =
           city === "__custom__"
             ? customSignUpCity.trim() || "Port-au-Prince"
@@ -2727,7 +2812,8 @@ const [resetSentMsg, setResetSentMsg] = useState("");
           return;
         }
 
-        if (signUpData?.user) {
+        let selfieSaved = false;
+        if (signUpData?.session && signUpData?.user && signUpSelfieFile) {
           const ext = signUpSelfieFile.name.split(".").pop() || "jpg";
           const selfiePath = `verifications/${signUpData.user.id}/selfie-${Date.now()}.${ext}`;
           const { error: upErr } = await supabase.storage
@@ -2751,11 +2837,18 @@ const [resetSentMsg, setResetSentMsg] = useState("");
             verification_selfie_url: selfieUrl,
             is_available_now: true,
           });
+          selfieSaved = Boolean(selfieUrl);
         }
 
         setSignUpSelfieFile(null);
         setAuthSuccess(
-          lang === "en"
+          !selfieSaved
+            ? lang === "en"
+              ? `Account created! A confirmation email was sent to ${email} (check spam too). Once confirmed, sign in and add your verification selfie in your Photographer Space.`
+              : lang === "es"
+                ? `¡Cuenta creada! Se envió un correo de confirmación a ${email} (revisa también el correo no deseado). Una vez confirmado, inicia sesión y añade tu selfie de verificación en tu Espacio de Fotógrafo.`
+                : `Compte créé ! Un e-mail de confirmation a été envoyé à ${email} (vérifiez aussi les spams). Une fois confirmé, connectez-vous et ajoutez votre selfie de vérification dans votre Espace Photographe.`
+            : lang === "en"
             ? `Account created and selfie saved for identity verification! A confirmation email was sent to ${email}.`
             : lang === "es"
               ? `¡Cuenta creada y selfie guardada para verificación de identidad! Se envió un correo de confirmación a ${email}.`
@@ -2794,12 +2887,17 @@ const [resetSentMsg, setResetSentMsg] = useState("");
     setBadgeMsg("");
 
     try {
-      const ext = selfieFile.name.split(".").pop() || "jpg";
+      const selfieToSend = await compressImage(selfieFile, 1200);
+      const ext = selfieToSend.name.split(".").pop() || "jpg";
       const filePath = `verifications/${myProfile.id}/selfie-${Date.now()}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("portfolios")
-        .upload(filePath, selfieFile, { upsert: true });
+        .upload(filePath, selfieToSend, {
+          upsert: true,
+          contentType: selfieToSend.type,
+          cacheControl: STORAGE_CACHE,
+        });
 
       if (uploadError) {
         setBadgeMsg(
@@ -2994,12 +3092,17 @@ const [resetSentMsg, setResetSentMsg] = useState("");
     setUploadingAvatar(true);
 
     try {
-      const fileExt = avatarFile.name.split(".").pop();
+      const avatarToSend = await compressImage(avatarFile, 800);
+      const fileExt = avatarToSend.name.split(".").pop();
       const filePath = `${myProfile.id}/avatar-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("portfolios")
-        .upload(filePath, avatarFile, { upsert: true });
+        .upload(filePath, avatarToSend, {
+          upsert: true,
+          contentType: avatarToSend.type,
+          cacheControl: STORAGE_CACHE,
+        });
 
       if (uploadError) {
         alert(
@@ -3069,12 +3172,17 @@ const [resetSentMsg, setResetSentMsg] = useState("");
     setUploadingCover(true);
 
     try {
-      const fileExt = coverFile.name.split(".").pop();
+      const coverToSend = await compressImage(coverFile, 1600);
+      const fileExt = coverToSend.name.split(".").pop();
       const filePath = `${myProfile.id}/cover-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("portfolios")
-        .upload(filePath, coverFile, { upsert: true });
+        .upload(filePath, coverToSend, {
+          upsert: true,
+          contentType: coverToSend.type,
+          cacheControl: STORAGE_CACHE,
+        });
 
       if (uploadError) {
         alert(
@@ -3174,12 +3282,16 @@ if (myWorks.length >= maxWorks) {
     setSaving(true);
 
     try {
-      const fileExt = workFile.name.split(".").pop();
+      const workToSend = await compressImage(workFile);
+      const fileExt = workToSend.name.split(".").pop();
       const filePath = `${myProfile.id}/${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("portfolios")
-        .upload(filePath, workFile);
+        .upload(filePath, workToSend, {
+          contentType: workToSend.type,
+          cacheControl: STORAGE_CACHE,
+        });
 
       if (uploadError) {
         setWorkError(
@@ -3258,6 +3370,7 @@ if (myWorks.length >= maxWorks) {
     const { data, error } = await supabase
       .from("photographer_stories")
       .select("*")
+      .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
 
     if (!error && data) {
@@ -3283,29 +3396,31 @@ if (myWorks.length >= maxWorks) {
       return;
     }
 
-    const maxBytes = 40 * 1024 * 1024;
+    const maxBytes = 20 * 1024 * 1024;
     if (storyFile.size > maxBytes) {
       alert(
         lang === "en"
-          ? "The file is too large (40 MB max)."
+          ? "The file is too large (20 MB max)."
           : lang === "es"
-            ? "El archivo es demasiado pesado (máximo 40 MB)."
-            : "Le fichier est trop lourd (maximum 40 Mo).",
+            ? "El archivo es demasiado pesado (máximo 20 MB)."
+            : "Le fichier est trop lourd (maximum 20 Mo).",
       );
       return;
     }
 
     setUploadingStory(true);
     try {
+      const storyToSend = isImage ? await compressImage(storyFile, 1280) : storyFile;
       const ext =
-        storyFile.name.split(".").pop()?.toLowerCase() ||
+        storyToSend.name.split(".").pop()?.toLowerCase() ||
         (isVideo ? "mp4" : "jpg");
       const filePath = `${session.user.id}/${Date.now()}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("stories-media")
-        .upload(filePath, storyFile, {
-          contentType: storyFile.type,
+        .upload(filePath, storyToSend, {
+          contentType: storyToSend.type,
+          cacheControl: STORAGE_CACHE,
           upsert: false,
         });
 
@@ -3405,12 +3520,16 @@ if (myWorks.length >= maxWorks) {
     setPostingSale(true);
 
     try {
-      const fileExt = saleFile.name.split(".").pop();
+      const saleToSend = await compressImage(saleFile, 1600);
+      const fileExt = saleToSend.name.split(".").pop();
       const filePath = `sales/${session.user.id}/${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("portfolios")
-        .upload(filePath, saleFile);
+        .upload(filePath, saleToSend, {
+          contentType: saleToSend.type,
+          cacheControl: STORAGE_CACHE,
+        });
 
       if (uploadError) {
         setSaleError(
@@ -3562,13 +3681,17 @@ if (myWorks.length >= maxWorks) {
       const uploadedUrls = [];
 
       for (let i = 0; i < files.length; i += 1) {
-        const file = files[i];
+        const file = await compressImage(files[i], 1600);
         const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const filePath = `editorial/${session.user.id}/${Date.now()}-${i}-${cleanName}`;
 
         const { error: uploadError } = await supabase.storage
           .from("portfolios")
-          .upload(filePath, file, { upsert: false });
+          .upload(filePath, file, {
+            upsert: false,
+            contentType: file.type,
+            cacheControl: STORAGE_CACHE,
+          });
 
         if (uploadError) {
           setPostError(
@@ -3830,11 +3953,15 @@ if (myWorks.length >= maxWorks) {
       let publicImageUrl = null;
 
       if (itemFile) {
-        const fileExt = itemFile.name.split(".").pop();
+        const itemToSend = await compressImage(itemFile, 1400);
+        const fileExt = itemToSend.name.split(".").pop();
         const filePath = `marketplace/${session.user.id}/${Date.now()}.${fileExt}`;
         const { error: uploadErr } = await supabase.storage
           .from("portfolios")
-          .upload(filePath, itemFile);
+          .upload(filePath, itemToSend, {
+            contentType: itemToSend.type,
+            cacheControl: STORAGE_CACHE,
+          });
 
         if (uploadErr) {
           setMarketError(
@@ -3932,6 +4059,13 @@ if (myWorks.length >= maxWorks) {
   });
 
   const unreadNotifCount = notifications.filter((n) => !n.is_read).length;
+
+  const visibleStories = storiesList.filter((st) => {
+    const expiresAt = st.expires_at
+      ? new Date(st.expires_at).getTime()
+      : new Date(st.created_at).getTime() + STORY_TTL_MS;
+    return !expiresAt || nowTick < expiresAt;
+  });
 
   const profilePhotographer = activePhotographerId
     ? photographersById[activePhotographerId] ||
@@ -4348,17 +4482,19 @@ if (myWorks.length >= maxWorks) {
           {shareToast}
         </div>
       )}
-{view === "photographer_profile" && (
-        <main className="container" style={{ padding: "28px 20px" }}>
-          <button
-            type="button"
-            className="btn"
-            style={{ marginBottom: "16px" }}
-            onClick={() => navigateTo(previousView || "home")}
-          >
-            <ArrowLeft size={16} /> {t.profile.back}
-          </button>
-          
+
+      {view === "photographer_profile" && (
+        <main className="container" style={{ padding: "32px 20px" }}>
+          <div style={{ marginBottom: "18px" }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => navigateTo(previousView || "home")}
+            >
+              <ArrowLeft size={16} /> {t.profile.back}
+            </button>
+          </div>
+
           {!profilePhotographer ? (
             <div className="dashboard-box">
               <p style={{ color: "var(--muted)" }}>{t.profile.notFound}</p>
@@ -4379,7 +4515,7 @@ if (myWorks.length >= maxWorks) {
                     justifyContent: "center",
                   }}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={profileBannerUrl}
                     alt={`${t.profile.coverAltPrefix} ${profilePhotographer.studio_name || profilePhotographer.full_name}`}
                     style={{
@@ -4411,7 +4547,7 @@ if (myWorks.length >= maxWorks) {
                         minWidth: "240px",
                       }}
                     >
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={
                           profilePhotographer.avatar_url || DEFAULT_AVATAR_IMAGE
                         }
@@ -4649,6 +4785,17 @@ if (myWorks.length >= maxWorks) {
                           {profilePhotographer.moncash_info}
                         </div>
                       )}
+                      <div style={{ flexBasis: "100%" }}>
+                        <PaymentActionBar
+                          bankInfo={profilePhotographer.bank_info}
+                          mobileInfo={profilePhotographer.moncash_info}
+                          recipientName={
+                            profilePhotographer.studio_name ||
+                            profilePhotographer.full_name
+                          }
+                          lang={lang}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -4696,7 +4843,7 @@ if (myWorks.length >= maxWorks) {
                     {profileWorksFiltered.map((w) => (
                       <article key={w.id} className="card">
                         <div className="card-cover">
-                          <img src={w.image_url} alt={w.title} />
+                          <img loading="lazy" decoding="async" src={w.image_url} alt={w.title} />
                           <div className="live-badge">
                             {translateCategory(w.category)}
                           </div>
@@ -4813,7 +4960,7 @@ if (myWorks.length >= maxWorks) {
                       return (
                         <article key={sale.id} className="card">
                           <div className="card-cover">
-                            <img src={sale.image_url} alt={sale.title} />
+                            <img loading="lazy" decoding="async" src={sale.image_url} alt={sale.title} />
                             <div className="live-badge">
                               {isSold
                                 ? t.profile.sold
@@ -4894,7 +5041,7 @@ if (myWorks.length >= maxWorks) {
                       return (
                         <article key={item.id} className="card">
                           <div className="card-cover">
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={item.image_url || DEFAULT_AVATAR_IMAGE}
                               alt={item.title}
                             />
@@ -5295,7 +5442,7 @@ if (myWorks.length >= maxWorks) {
                 </span>
               </button>
 
-              {storiesList.map((st) => {
+              {visibleStories.map((st) => {
                 const author = photographersById[st.photographer_id];
                 const authorLabel =
                   author?.studio_name || author?.full_name || "Photographe";
@@ -5312,7 +5459,7 @@ if (myWorks.length >= maxWorks) {
                     onClick={() => setActiveStory(st)}
                   >
                     <div className="story-circle">
-                      <img src={thumbUrl} alt={authorLabel} />
+                      <img loading="lazy" decoding="async" src={thumbUrl} alt={authorLabel} />
                       <span className="story-mini-badge">
                         <Camera size={10} />
                       </span>
@@ -5425,7 +5572,7 @@ if (myWorks.length >= maxWorks) {
                       }}
                     />
                   ) : (
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={activeStory.media_url}
                       alt={activeStory.caption || "Story"}
                       style={{
@@ -5513,7 +5660,7 @@ if (myWorks.length >= maxWorks) {
             marginBottom: "28px",
           }}
         >
-          <img
+          <img loading="lazy" decoding="async"
             src={cardCoverUrl}
             alt={`Couverture ${p.studio_name || p.full_name}`}
             style={{
@@ -5525,7 +5672,7 @@ if (myWorks.length >= maxWorks) {
           />
 
           {/* Photo de profil superposée en bas à gauche */}
-          <img
+          <img loading="lazy" decoding="async"
             src={p.avatar_url || DEFAULT_AVATAR_IMAGE}
             alt={p.full_name}
             style={{
@@ -5608,7 +5755,17 @@ if (myWorks.length >= maxWorks) {
                   }}
                 >
                   {works.length}{" "}
-                  {works.length > 1 ? "photos" : "photo"} au portfolio
+                  {lang === "en"
+                    ? works.length > 1
+                      ? "photos in portfolio"
+                      : "photo in portfolio"
+                    : lang === "es"
+                      ? works.length > 1
+                        ? "fotos en el portafolio"
+                        : "foto en el portafolio"
+                      : works.length > 1
+                        ? "photos au portfolio"
+                        : "photo au portfolio"}
                 </div>
               )}
             </div>
@@ -5723,7 +5880,7 @@ if (myWorks.length >= maxWorks) {
                     style={{ cursor: "pointer" }}
                     onClick={() => openPhotographerPage(p)}
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={sale.image_url}
                       alt={sale.title}
                       style={{
@@ -5868,7 +6025,7 @@ if (myWorks.length >= maxWorks) {
               return (
                 <article key={w.id} className="card">
                   <div className="card-cover">
-                    <img src={w.image_url} alt={w.title} />
+                    <img loading="lazy" decoding="async" src={w.image_url} alt={w.title} />
                     <div className="live-badge">
                       {hasBlue
                         ? `${t.worksPage.featuredPrefix} • ${translateCategory(w.category)}`
@@ -6034,7 +6191,7 @@ if (myWorks.length >= maxWorks) {
               return (
                 <article key={sale.id} className="card">
                   <div className="card-cover">
-                    <img src={sale.image_url} alt={sale.title} />
+                    <img loading="lazy" decoding="async" src={sale.image_url} alt={sale.title} />
                     <div className="live-badge">
                       {isSold
                         ? t.shopPage.sold
@@ -6409,7 +6566,7 @@ if (myWorks.length >= maxWorks) {
               return (
                 <article key={post.id} className="card">
                   <div className="card-cover">
-                    <img src={postImages[0]} alt={post.title} />
+                    <img loading="lazy" decoding="async" src={postImages[0]} alt={post.title} />
                     <div className="live-badge">
                       {translatePostType(post.post_type) ||
                         t.newsPage.defaultNewsBadge}
@@ -6426,7 +6583,7 @@ if (myWorks.length >= maxWorks) {
                         }}
                       >
                         {postImages.slice(1).map((imgUrl, idx) => (
-                          <img
+                          <img loading="lazy" decoding="async"
                             key={`${post.id}-img-${idx}`}
                             src={imgUrl}
                             alt={`${post.title} ${idx + 2}`}
@@ -6541,7 +6698,7 @@ if (myWorks.length >= maxWorks) {
               .map((u) => (
                 <article key={u.id} className="card">
                   <div className="card-cover">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={u.image_url || DEFAULT_COVER_IMAGE}
                       alt={u.title}
                     />
@@ -6778,13 +6935,13 @@ if (myWorks.length >= maxWorks) {
                 return (
                   <article key={item.id} className="card">
                     <div className="card-cover">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={item.image_url || DEFAULT_COVER_IMAGE}
                         alt={item.title}
                       />
                       <div className="live-badge">
                         {item.status === "Vendu"
-                          ? t.marketPage.markSold
+                          ? t.shopPage.sold
                           : item.status || "OK"}
                       </div>
                     </div>
@@ -6881,269 +7038,51 @@ if (myWorks.length >= maxWorks) {
         </main>
       )}
 
-     {view === "auth" && (
-  <main className="container auth-split-shell">
-    <div className="auth-split-card">
-      <div
-        className="auth-visual-panel"
-        style={{ backgroundImage: `url('${HERO_PHOTOGRAPHER_IMAGE}')` }}
-      >
-        <div className="auth-visual-overlay" />
-        <div className="auth-visual-top">
-          <div className="auth-brand-pill">
-            <Camera size={16} color="var(--accent)" />
-            Fotograf<span>Ayiti</span>
-          </div>
-        </div>
-        <div className="auth-visual-bottom">
-          <h2>
-            {isSignUp
-              ? "Capturez l'instant."
-              : "Explorez de nouveaux horizons."}
-          </h2>
-          <p>
-            Réseau mondial des photographes haïtiens — portfolios, boutique
-            photos et réservations en temps réel en Haïti et dans la diaspora.
-          </p>
-        </div>
-      </div>
-
-      <div className="auth-form-panel">
-        <div className="auth-eyebrow">
-          <BadgeCheck size={14} /> Espace Vérifié
-        </div>
-        <h1>
-          {isSignUp ? t.authPage.signUpTitle : t.authPage.signInTitle}
-        </h1>
-        <p className="auth-subtitle">
-          {isSignUp
-            ? t.authPage.signUpSubtitle
-            : t.authPage.signInSubtitle}
-        </p>
-
-        <form
+      {view === "auth" && (
+        <AuthPage
+          t={t}
+          lang={lang}
+          isSignUp={isSignUp}
+          setIsSignUp={setIsSignUp}
+          email={email}
+          setEmail={setEmail}
+          password={password}
+          setPassword={setPassword}
+          fullName={fullName}
+          setFullName={setFullName}
+          gender={gender}
+          setGender={setGender}
+          whatsapp={whatsapp}
+          setWhatsapp={setWhatsapp}
+          signUpCountry={signUpCountry}
+          setSignUpCountry={setSignUpCountry}
+          city={city}
+          setCity={setCity}
+          customSignUpCity={customSignUpCity}
+          setCustomSignUpCity={setCustomSignUpCity}
+          setSignUpSelfieFile={setSignUpSelfieFile}
+          authMsg={authMsg}
+          authSuccess={authSuccess}
+          authLoading={authLoading}
           onSubmit={handleAuth}
-          style={{ display: "flex", flexDirection: "column", gap: "12px" }}
-        >
-          {isSignUp && (
-            <>
-              <input
-                type="text"
-                placeholder={t.authPage.fullNamePlaceholder}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
-              <select
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-              >
-                {GENDER_OPTIONS.map((g) => (
-                  <option key={g} value={g}>
-                    {t.authPage.genderPrefix} {translateGender(g)}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                placeholder={t.authPage.whatsappPlaceholder}
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                required
-              />
-              <select
-                value={signUpCountry}
-                onChange={(e) => {
-                  const nextCountry = e.target.value;
-                  setSignUpCountry(nextCountry);
-                  const firstCity =
-                    COUNTRIES_AND_CITIES[nextCountry]?.[0] || "";
-                  setCity(firstCity);
-                }}
-              >
-                {COUNTRY_LIST.map((country) => (
-                  <option key={country} value={country}>
-                    {t.authPage.countryPrefix} {translateCountry(country)}
-                  </option>
-                ))}
-              </select>
-              <select value={city} onChange={(e) => setCity(e.target.value)}>
-                {(COUNTRIES_AND_CITIES[signUpCountry] || []).map((c) => (
-                  <option key={c} value={c}>
-                    {translateCity(c)}
-                  </option>
-                ))}
-                <option value="__custom__">{t.authPage.otherCityOpt}</option>
-              </select>
-              {city === "__custom__" && (
-                <input
-                  type="text"
-                  placeholder={t.authPage.customCityPlaceholder}
-                  value={customSignUpCity}
-                  onChange={(e) => setCustomSignUpCity(e.target.value)}
-                  required
-                />
-              )}
-              <div>
-                <label
-                  style={{
-                    fontSize: "0.82rem",
-                    color: "#5c564f",
-                    display: "block",
-                    marginBottom: "6px",
-                    fontWeight: 600,
-                  }}
-                >
-                  {t.authPage.selfieLabel}
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="user"
-                  onChange={(e) =>
-                    setSignUpSelfieFile(e.target.files?.[0] || null)
-                  }
-                  required
-                />
-              </div>
-            </>
-          )}
-
-          <input
-            type="email"
-            placeholder={t.authPage.emailPlaceholder}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-
-          <div className="auth-password-wrap">
-            <input
-              type={showPassword ? "text" : "password"}
-              placeholder={t.authPage.passwordPlaceholder}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            <button
-              type="button"
-              className="auth-eye-btn"
-              aria-label="Afficher ou masquer le mot de passe"
-              onClick={() => setShowPassword((prev) => !prev)}
-            >
-              {showPassword ? "Masquer" : "Voir"}
-            </button>
-          </div>
-
-          {!isSignUp && (
-            <div className="auth-meta-row">
-              <label className="auth-remember">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                />
-                <span>Se souvenir de moi</span>
-              </label>
-              <button
-                type="button"
-                className="auth-link-btn"
-                onClick={async () => {
-                  setResetSentMsg("");
-                  setAuthMsg("");
-                  if (!email.trim()) {
-                    setAuthMsg("Entrez votre adresse email d'abord.");
-                    return;
-                  }
-                  const { error } =
-                    await supabase.auth.resetPasswordForEmail(email.trim(), {
-                      redirectTo: window.location.origin,
-                    });
-                  if (error) setAuthMsg(error.message);
-                  else
-                    setResetSentMsg(
-                      "Lien de réinitialisation envoyé par email.",
-                    );
-                }}
-              >
-                Mot de passe oublié ?
-              </button>
-            </div>
-          )}
-
-          {authMsg && (
-            <p style={{ color: "var(--red)", fontSize: "0.88rem" }}>
-              {authMsg}
-            </p>
-          )}
-          {resetSentMsg && (
-            <p style={{ color: "#15803d", fontSize: "0.88rem" }}>
-              {resetSentMsg}
-            </p>
-          )}
-          {authSuccess && (
-            <p style={{ color: "#15803d", fontSize: "0.88rem" }}>
-              {authSuccess}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="btn auth-submit-btn"
-            disabled={authLoading}
-          >
-            {authLoading
-              ? t.authPage.processing
-              : isSignUp
-                ? t.authPage.createAndVerify
-                : t.authPage.signInBtn}
-          </button>
-        </form>
-
-        <div className="auth-divider">Ou continuer avec</div>
-
-        <div className="auth-oauth-grid">
-          {["google", "apple"].map((provider) => (
-            <button
-              key={provider}
-              type="button"
-              className="btn auth-oauth-btn"
-              onClick={async () => {
-                setAuthMsg("");
-                const { error } = await supabase.auth.signInWithOAuth({
-                  provider,
-                  options: { redirectTo: window.location.origin },
-                });
-                if (error) {
-                  setAuthMsg(
-                    `Connexion ${provider} non activée dans Supabase : ${error.message}`,
-                  );
-                }
-              }}
-            >
-              {provider === "google" ? "Google" : "Apple"}
-            </button>
-          ))}
-        </div>
-
-        <div className="auth-switch-footer">
-          <button
-            type="button"
-            className="auth-link-btn"
-            onClick={() => {
-              setAuthMsg("");
-              setAuthSuccess("");
-              setResetSentMsg("");
-              setIsSignUp(!isSignUp);
-            }}
-          >
-            {isSignUp ? t.authPage.alreadyRegistered : t.authPage.noAccount}
-          </button>
-        </div>
-      </div>
-    </div>
-  </main>
-)}
+          onClearMessages={() => {
+            setAuthMsg("");
+            setAuthSuccess("");
+          }}
+          recovery={recoveryMode}
+          onRecoveryDone={() => {
+            setRecoveryMode(false);
+            setTimeout(() => navigateTo("dashboard"), 1500);
+          }}
+          countriesAndCities={COUNTRIES_AND_CITIES}
+          genderOptions={GENDER_OPTIONS}
+          showSelfie={false}
+          translateCountry={translateCountry}
+          translateCity={translateCity}
+          translateGender={translateGender}
+          heroImage={HERO_PHOTOGRAPHER_IMAGE}
+        />
+      )}
 
       {view === "dashboard" && !myProfile && (
         <main className="container" style={{ padding: "48px 20px" }}>
@@ -7214,7 +7153,7 @@ if (myWorks.length >= maxWorks) {
                           }}
                         >
                           {cand.verification_selfie_url && (
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={cand.verification_selfie_url}
                               alt={`Selfie ${cand.full_name}`}
                               style={{
@@ -7480,6 +7419,21 @@ if (myWorks.length >= maxWorks) {
               >
                 {t.dashboard.selfieVerifyLabel}
               </label>
+              {!myProfile.verification_selfie_url && (
+                <p
+                  style={{
+                    fontSize: "0.85rem",
+                    color: "var(--accent)",
+                    marginBottom: "8px",
+                  }}
+                >
+                  {lang === "en"
+                    ? "Add your selfie to get your identity verified."
+                    : lang === "es"
+                      ? "Añade tu selfie para verificar tu identidad."
+                      : "Ajoutez votre selfie pour faire vérifier votre identité."}
+                </p>
+              )}
               <div
                 style={{
                   display: "flex",
@@ -7489,7 +7443,7 @@ if (myWorks.length >= maxWorks) {
                 }}
               >
                 {myProfile.verification_selfie_url && (
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={myProfile.verification_selfie_url}
                     alt={myProfile.full_name}
                     style={{
@@ -7821,7 +7775,7 @@ if (myWorks.length >= maxWorks) {
                     flexWrap: "wrap",
                   }}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={myProfile.avatar_url || DEFAULT_AVATAR_IMAGE}
                     alt={myProfile.full_name}
                     style={{
@@ -7871,7 +7825,7 @@ if (myWorks.length >= maxWorks) {
                     flexWrap: "wrap",
                   }}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={myProfile.cover_url || DEFAULT_COVER_IMAGE}
                     alt={`${t.profile.coverAltPrefix} ${myProfile.full_name}`}
                     style={{
@@ -7987,7 +7941,7 @@ if (myWorks.length >= maxWorks) {
               {visibleMyWorks.map((w) => (
                 <article key={w.id} className="card">
                   <div className="card-cover">
-                    <img src={w.image_url} alt={w.title} />
+                    <img loading="lazy" decoding="async" src={w.image_url} alt={w.title} />
                   </div>
                   <div className="card-body">
                     <div
@@ -8270,7 +8224,7 @@ if (myWorks.length >= maxWorks) {
                         key={`${url}-${idx}`}
                         style={{ position: "relative" }}
                       >
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={url}
                           alt={`Aperçu ${idx + 1}`}
                           style={{
@@ -8487,7 +8441,8 @@ if (myWorks.length >= maxWorks) {
           </div>
         </main>
       )}
-<SiteFooter onNavigate={navigateTo} t={t} />
+
+      <SiteFooter onNavigate={navigateTo} t={t} />
     </div>
   );
 }
